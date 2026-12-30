@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Theme switches that take your page apart. Each one is a shader, playing over the real page.">
+<title>Afterdark</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pinch-zoom;background:#fff;color:#141414}
+@media (prefers-color-scheme:dark){html,body{background:#101012;color:#f4f3f0}}
+#status{position:fixed;inset:0;display:grid;place-items:center;font:14px system-ui}
+:focus-visible{outline:2px solid var(--rune-focus,Highlight);outline-offset:2px}
+</style>
+<main id="status" aria-live="polite">Loading Afterdark</main>
+<script type="module">
+const status = document.querySelector('#status');
+try {
+    // With a real GPU, go straight to it. Without one, Rune draws on the CPU and the theme still switches.
+    const gpu = await navigator.gpu?.requestAdapter().catch(() => null);
+    globalThis.RUNE_CPU_FIRST ??= gpu ? '0' : 'only';
+    const { default: init } = await import('./app.js');
+    await init({ module_or_path: './app_bg.wasm' });
+    status.remove();
+} catch (error) {
+    status.textContent = 'Afterdark could not start: ' + error;
+    console.error(error);
+}
+</script>
+</html>

@@ -6,7 +6,7 @@ mod style;
 
 use afterdark::{Afterdark, EFFECTS, Look};
 use reel::Reel;
-use rune::{AppSpec, Cursor, Cx, Drag, El, Phase, Pixels, ScrollSpec, Tx, col, el, row, text};
+use rune::{AppSpec, Cursor, Cx, Drag, El, Phase, Pixels, RenderTier, ScrollSpec, Tx, col, el, row, text};
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 use style::{Ink, ink, inter, mono, orb};
@@ -41,6 +41,11 @@ pub struct State {
     booted: bool,
     night: Cell<bool>,
     quiet: bool,
+    /// What is drawing the page: `None` while the GPU is still taking over.
+    tier: Cell<Option<RenderTier>>,
+    /// Which effects have compiled.
+    ready: Cell<[bool; N]>,
+    warmed: bool,
 }
 
 impl Default for State {
@@ -64,6 +69,9 @@ impl Default for State {
             booted: false,
             night: Cell::new(false),
             quiet: false,
+            tier: Cell::new(None),
+            ready: Cell::new([false; N]),
+            warmed: false,
         }
     }
 }
@@ -133,7 +141,7 @@ fn home(s: &State, cx: &Cx<State>, i: &Ink, wide: f32, tall: f32) -> El {
             }
             strike(s, tx);
         })
-        .child(s.hero.view(cx).radius(28.0));
+        .child(s.hero.view(cx).clip_rounded(28.0));
     let size = if phone { 22.0 } else { 28.0 };
     let cards = EFFECTS.iter().enumerate().map(|(n, e)| {
         let each = ((wide - gap * (across(n) - 1) as f32) / across(n) as f32).floor();
@@ -147,17 +155,17 @@ fn home(s: &State, cx: &Cx<State>, i: &Ink, wide: f32, tall: f32) -> El {
                 open(s, n);
                 let _ = tx.push_url(&format!("?c={}", EFFECTS[n].id));
             })
-            .child(el().w_full().h(tall).child(s.cards[n].view(cx).radius(20.0)))
+            .child(el().w_full().h(tall).child(s.cards[n].view(cx).clip_rounded(20.0)))
             .child(col().w_full().gap(2.0)
                 .child(text(e.name).font(inter(16.0, 500.0, 24.0, -0.2)).color(i.text))
                 .child(text(e.line).font(inter(14.0, 400.0, 21.0, -0.14)).color(i.muted).w_full().wrap()))
     });
     col().w_full()
         .child(hero)
-        .child(text("Theme switches that take your page apart. Every one is a shader written in Rune, running on the page you are looking at.")
-            .font(inter(size, 400.0, size * 1.3, -size * 0.03)).color(i.text).w_full().max_w(760.0).wrap().mt(if phone { 36.0 } else { 56.0 }))
+        .child(text("Theme switches that take your page apart. Each one is a shader, playing over the real page.")
+            .font(inter(size, 400.0, size * 1.3, -size * 0.03)).color(i.text).w_full().max_w(620.0).wrap().mt(if phone { 36.0 } else { 56.0 }))
         .child(row().w_full().flex_wrap().gap(gap).items_start().mt(if phone { 36.0 } else { 56.0 }).children(cards))
-        .child(text("Pick one to tune it. Rust and WGSL, no images.").font(inter(14.0, 400.0, 21.0, -0.14)).color(i.muted).mt(56.0))
+        .child(text(if s.tier.get().is_some_and(RenderTier::is_cpu) { "This browser gave the page no GPU, so the effects are off. The theme still switches." } else { "Pick one to tune it. Rust and WGSL, no images." }).font(inter(14.0, 400.0, 21.0, -0.14)).color(i.muted).w_full().wrap().mt(56.0))
 }
 
 fn scrub(s: &State, i: &Ink) -> El {
@@ -217,7 +225,7 @@ fn studio(s: &State, cx: &Cx<State>, i: &Ink, wide: f32, tall: f32) -> El {
                 s.replay = None;
                 Reel::play(s, tx, |s| &mut s.studio);
             })
-            .child(s.studio.view(cx).radius(24.0)))
+            .child(s.studio.view(cx).clip_rounded(24.0)))
         .child(row().w_full().gap(10.0)
             .child(pill("play", "Play", true, i).on_press(|s: &mut State, tx: &mut Tx| {
                 s.replay = None;
@@ -248,6 +256,8 @@ fn studio(s: &State, cx: &Cx<State>, i: &Ink, wide: f32, tall: f32) -> El {
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     *s.url.borrow_mut() = cx.current_url().map(str::to_string);
     s.night.set(cx.system_dark());
+    s.tier.set(cx.render_tier());
+    s.ready.set(EFFECTS.map(|e| cx.is_shader_ready(&e.shader())));
     if cx.current_url().is_some_and(|u| u.contains("slow")) {
         cx.time_scale(0.08);
     }
@@ -299,11 +309,21 @@ fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
         s.theme.dark = s.night.get();
         s.quiet = url.contains("still");
         s.next.1 = clock + 1.2;
-        tx.prewarm_shaders(EFFECTS.iter().map(|e| e.shader()));
         route(s, &url);
         changed = true;
     }
     changed |= s.theme.tick(clock, tx);
+    let gpu = s.tier.get().is_some_and(|t| !t.is_cpu());
+    if gpu && !s.warmed {
+        s.warmed = true;
+        tx.prewarm_shaders(EFFECTS.iter().map(|e| e.shader()));
+    }
+    let ready = if gpu { s.ready.get() } else { [false; N] };
+    if s.tier.get().is_none() || (gpu && ready.contains(&false)) {
+        // Nothing announces a finished compile, so look again shortly.
+        tx.wake_after(Duration::from_millis(80));
+        changed = true;
+    }
     if s.copied.is_some_and(|until| clock >= until) {
         s.copied = None;
         changed = true;
@@ -314,7 +334,8 @@ fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
             tx.wake_after(Duration::from_millis(30));
             return true;
         }
-        if let Some(at) = s.replay.filter(|at| clock >= *at) {
+        let able = s.open.is_some_and(|n| ready[n]);
+        if let Some(at) = s.replay.filter(|at| able && clock >= *at) {
             s.replay = None;
             if s.quiet {
                 let pose = s.studio.look.effect.pose;
@@ -330,27 +351,26 @@ fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
         return changed;
     }
     changed |= s.hero.tick(clock, tx);
-    for n in 0..s.cards.len() {
+    for n in 0..N {
         changed |= s.cards[n].tick(clock, tx);
-        if !s.cards[n].measured() {
-            continue;
-        }
-        let card = &s.cards[n];
-        if s.over == Some(n) && !card.busy() {
-            s.cards[n].dark = false;
-            Reel::play(s, tx, move |s| &mut s.cards[n]);
-            changed = true;
-        } else if s.over != Some(n) && !card.busy() && (card.held.is_none() || card.resized()) {
-            let pose = card.look.effect.pose;
-            Reel::pose(s, tx, pose, move |s| &mut s.cards[n]);
-            changed = true;
-        }
+    }
+    if let Some(n) = s.over.filter(|n| ready[*n] && !s.cards[*n].busy()) {
+        s.cards[n].dark = false;
+        Reel::play(s, tx, move |s| &mut s.cards[n]);
+        changed = true;
+    }
+    // One picture at a time, so opening the page never asks the GPU for five at once.
+    if !s.cards.iter().any(Reel::busy) && !s.hero.busy()
+        && let Some(n) = (0..N).find(|n| ready[*n] && s.cards[*n].undeveloped())
+    {
+        Reel::develop(s, tx, move |s| &mut s.cards[n]);
+        changed = true;
     }
     if !s.hero.measured() || !s.cards.iter().all(Reel::measured) {
         tx.wake_after(Duration::from_millis(30));
         return true;
     }
-    if !s.quiet && !s.theme.is_running() && !s.hero.busy() {
+    if !s.quiet && ready[s.next.0] && !s.theme.is_running() && !s.hero.busy() {
         if clock >= s.next.1 {
             s.hero.from = STRIKES[s.next.0];
             strike(s, tx);

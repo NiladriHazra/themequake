@@ -9,7 +9,7 @@
 
 mod effects;
 
-pub use effects::{Control, EFFECTS, Effect, HAMMERFALL, HEAT_VISION, Look, SYMBIOTE};
+pub use effects::{Control, EFFECTS, Effect, HAMMERFALL, HEAT_VISION, LIQUID_ECLIPSE, Look, NINE_LIVES, SYMBIOTE};
 pub use rune;
 
 use rune::{Cx, El, Pixels, Tween, Tx};

@@ -14,18 +14,22 @@ pub struct Reel {
     pub held: Option<f32>,
     pub from: [f32; 2],
     was: Option<Pixels>,
+    /// The best frame, kept as a picture so a resting card costs nothing.
+    print: Option<Pixels>,
     play: Option<(Tween<f32>, f64)>,
     waiting: bool,
     size: Cell<(f32, f32)>,
     shot: (f32, f32),
     still: Cell<bool>,
+    /// How many pictures came back empty in a row.
+    blanks: u8,
 }
 
 impl Reel {
     pub fn new(key: &'static str, title: &'static str, look: Look) -> Self {
         Self {
-            key, title, look, dark: false, held: None, from: [0.8, 0.16], was: None, play: None, waiting: false,
-            size: Cell::new((0.0, 0.0)), shot: (0.0, 0.0), still: Cell::new(false),
+            key, title, look, dark: false, held: None, from: [0.8, 0.16], was: None, print: None, play: None, waiting: false,
+            size: Cell::new((0.0, 0.0)), shot: (0.0, 0.0), still: Cell::new(false), blanks: 0,
         }
     }
 
@@ -42,6 +46,9 @@ impl Reel {
         let frame = el().key(self.key).w_full().h_full();
         if w <= 0.0 {
             return frame;
+        }
+        if let (Some(print), None) = (&self.print, &self.play) {
+            return frame.child(el().key("print").w_full().h_full().pixels(print));
         }
         let page = page(self.title, self.dark, w, h).key("sheet");
         frame.child(match (&self.was, self.held, &self.play) {
@@ -97,6 +104,41 @@ impl Reel {
         });
     }
 
+    /// Draws the best frame once, off the page, and keeps the picture.
+    pub fn develop<S: 'static>(s: &mut S, tx: &mut Tx, of: impl Fn(&mut S) -> &mut Reel + 'static) {
+        let me = of(s);
+        if me.waiting {
+            return;
+        }
+        me.play = None;
+        me.waiting = true;
+        me.shot = me.size.get();
+        let (w, h) = me.shot;
+        tx.capture_el(page(me.title, false, w, h), (w, h), 2.0, move |s: &mut S, was, tx| {
+            let me = of(s);
+            let Ok(was) = was else {
+                me.waiting = false;
+                me.blanks += 1;
+                tx.wake_after(Duration::from_millis(120));
+                return;
+            };
+            let sheet = page(me.title, true, w, h).shader(me.look.still(&was, me.look.effect.pose, true, me.from).hide_while_compiling());
+            tx.capture_el(sheet, (w, h), 2.0, move |s: &mut S, print, tx| {
+                let me = of(s);
+                me.waiting = false;
+                // A capture can need its own compile, and is empty until that is done.
+                me.print = print.ok().filter(|p| p.to_rgba().is_some_and(|(_, _, px)| px.get(px.len() / 8 * 4 + 3).is_some_and(|a| *a > 0)));
+                me.blanks = if me.print.is_some() { 0 } else { me.blanks + 1 };
+                tx.wake_after(Duration::from_millis(120));
+            });
+        });
+    }
+
+    /// Whether the kept picture is missing or the wrong size.
+    pub fn undeveloped(&self) -> bool {
+        self.measured() && self.blanks < 40 && (self.print.is_none() || self.shot != self.size.get())
+    }
+
     fn shoot<S: 'static>(&self, tx: &mut Tx, dark: bool, then: impl for<'a> FnOnce(&'a mut S, &mut Tx) -> &'a mut Reel + 'static) {
         let (w, h) = self.size.get();
         tx.capture_el(page(self.title, dark, w, h), (w, h), 2.0, move |s: &mut S, was, tx| {
@@ -107,10 +149,6 @@ impl Reel {
 
     pub fn measured(&self) -> bool {
         self.size.get().0 > 0.0
-    }
-
-    pub fn resized(&self) -> bool {
-        self.held.is_some() && self.shot != self.size.get() && !self.waiting
     }
 
     /// Lets go of a finished run. True when something changed.
