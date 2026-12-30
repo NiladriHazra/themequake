@@ -12,7 +12,7 @@ mod effects;
 pub use effects::{Control, EFFECTS, Effect, HAMMERFALL, HEAT_VISION, Look, SYMBIOTE};
 pub use rune;
 
-use rune::{Cx, El, ElementShader, Pixels, ShaderSpec, ShaderUniforms, Tween, Tx};
+use rune::{Cx, El, Pixels, Tween, Tx};
 use std::cell::Cell;
 use std::time::Duration;
 
@@ -33,8 +33,8 @@ pub struct Afterdark {
 struct Run {
     was: Pixels,
     progress: Tween<f32>,
-    shader: ShaderSpec,
-    fixed: Vec<f32>,
+    look: Look,
+    from: [f32; 2],
     ends: f64,
 }
 
@@ -58,12 +58,10 @@ impl Afterdark {
         self.still.set(cx.is_reduced_motion());
         let page = page.key(PAGE);
         let Some(run) = &self.run else { return page };
-        let start = match self.held {
-            Some(at) => ShaderUniforms::new().f32(at),
-            None => ShaderUniforms::new().live_f32(&run.progress),
-        };
-        let uniforms = run.fixed.iter().fold(start, |u, v| u.f32(*v));
-        page.shader(ElementShader::new(&run.shader).texture(&run.was).uniforms(uniforms))
+        page.shader(match self.held {
+            Some(at) => run.look.still(&run.was, at, self.dark, run.from),
+            None => run.look.playing(&run.was, &run.progress, self.dark, run.from),
+        })
     }
 
     /// Flips the theme with the current look, starting from the press. Under reduced motion, or
@@ -87,13 +85,11 @@ impl Afterdark {
             me.dark = !me.dark;
             let Ok(was) = was else { return };
             let seconds = me.look.effect.seconds;
-            let mut fixed = vec![f32::from(u8::from(me.dark)), x / w, y / h];
-            fixed.extend_from_slice(me.look.values());
             me.run = Some(Run {
                 was,
                 progress: Tween::linear(0.0, 1.0, Duration::from_secs_f32(seconds)),
-                shader: me.look.effect.shader(),
-                fixed,
+                look: me.look.clone(),
+                from: [x / w, y / h],
                 ends: tx.clock() + f64::from(seconds),
             });
             tx.wake_after(Duration::from_secs_f32(seconds));
