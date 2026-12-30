@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Afterdark",
+  "mode": "serverless",
+  "subdomain": "afterdark",
+  "build": { "dockerfile": "Dockerfile" },
+  "port": 8080,
+  "healthPath": "/api/health"
+}
