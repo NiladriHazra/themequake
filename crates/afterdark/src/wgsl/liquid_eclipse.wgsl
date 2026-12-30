@@ -90,7 +90,7 @@ fn box(q: vec2f, b: vec2f, s: f32) -> f32 {
             let air = max(r - 1.0, 0.0);
             var halo = sun * exp(-air * 2.6) * 0.55 + mix(sun, vec3f(1.0), 0.45) * exp(-air * 9.0) * 0.55;
             halo += mix(sun, vec3f(1.0, 0.96, 0.9), 0.65) * rays * exp(-air * mix(4.5, 1.9, hidden)) * mix(0.35, 1.15, hidden);
-            s += halo * fire * step(1.0, r) * gone;
+            s += halo * fire * gone;
             if (r < 1.0) {
                 let z = sqrt(1.0 - r * r); let u = q / (0.55 + 0.45 * z);
                 let boil = fbm(u * 5.0 + vec2f(T * 0.5, -T * 0.3)) * 0.6 + fbm(u * 13.0 - T * 0.7) * 0.4;

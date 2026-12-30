@@ -24,7 +24,10 @@ const server = Bun.serve({
     if (!file) return new Response("Not found", { status: 404 });
     const headers: Record<string, string> = { "content-type": file.type, "cache-control": "no-cache", etag: file.etag, vary: "accept-encoding" };
     if (request.headers.get("if-none-match")?.includes(file.etag)) return new Response(null, { status: 304, headers });
-    const br = file.small && /\bbr\b/.test(request.headers.get("accept-encoding") ?? "");
+    // The preview proxy replaces the browser's header with a bare "gzip" and unpacks gzip itself,
+    // so the full file would go down the wire. No browser sends exactly that, and all of them read brotli.
+    const wants = request.headers.get("accept-encoding") ?? "";
+    const br = file.small && (wants === "gzip" || /\bbr\b/.test(wants));
     if (br) headers["content-encoding"] = "br";
     return new Response(br ? file.small : file.raw, { headers });
   },
