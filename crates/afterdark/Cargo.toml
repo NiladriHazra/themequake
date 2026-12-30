@@ -1,0 +1,9 @@
+[package]
+name = "afterdark"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Theme switches for Rune that destroy the page and leave the other theme standing."
+
+[dependencies]
+rune = { workspace = true, features = ["full-runtime"] }

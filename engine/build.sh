@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-rustc --edition 2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols lib.rs -o ../apps/web/static/afterdark/motion.wasm
+cargo build --release --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/afterdark.wasm ../apps/web/src/lib/afterdark/motion.wasm

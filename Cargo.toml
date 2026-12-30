@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/afterdark", "crates/site"]
+exclude = ["engine"]
+
+[workspace.dependencies]
+rune = { path = "/home/user/dusk-study/rune/repo/crates/rune", default-features = false }
+
+[profile.release]
+opt-level = 2
+debug = 0
+strip = "debuginfo"
+codegen-units = 16
+incremental = true
