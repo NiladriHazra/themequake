@@ -19,7 +19,7 @@ void main(){ vec2 p=v_uv*u_size; float H=u_size.y; float best=-1e5,side=1e5,age=
 export default define({
   id: "joyride",
   name: "Joyride",
-  line: "A little red coupe drifts across the page, and night pours out of the tyre smoke.",
+  line: "A little yellow coupe drifts across the page, and night pours out of the tyre smoke.",
   seconds: 3.1,
   ends: 0.98,
   controls: {

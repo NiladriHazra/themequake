@@ -61,7 +61,7 @@
     {#if set === "all"}
       <li>
         <button class="any" onclick={any}>
-          <Film id="any" soon still={false} />
+          <Film id="any" soon />
           <span class="serif">Surprise me</span>
         </button>
       </li>

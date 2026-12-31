@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A little red coupe drifts across the page, and night pours out of the tyre smoke. */
+/** A little yellow coupe drifts across the page, and night pours out of the tyre smoke. */
 declare const effect: Effect<{
   /** Headlights. A hex colour, #ffe9b8 as made. */
   lamps?: string;

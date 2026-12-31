@@ -213,7 +213,7 @@ export function stage() {
     o=vec4(c/16.*u_k,1.); }`));
   const last = program(gl, FULL, FS(`uniform sampler2D u_a,u_b; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split; uniform vec3 u_flash; void main(){
     vec2 uv=clamp(v_uv+u_shake,vec2(.0005),vec2(.9995)); uv.y=1.-uv.y; vec3 c;
-    if(u_split>.00001){ vec2 d=(v_uv-u_from)*vec2(1.,-1.)*u_split; c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
+    if(u_split>.00001){ vec2 g=min(uv,1.-uv),d=(v_uv-u_from)*vec2(1.,-1.)*u_split*smoothstep(0.,.05,min(g.x,g.y)); c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
     c+=texture(u_b,uv).rgb*u_bloom+u_flash;
     // too bright goes the way film does: orange to yellow to white, never orange to pink
     float m=max(c.r,max(c.g,c.b)); if(m>1.){ vec3 k=min(mix(c/m,c,.6),1.); c=mix(k,vec3(1.),1.-1./(1.+max(m-1.6,0.)*.3)); }

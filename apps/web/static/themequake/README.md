@@ -45,7 +45,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Departures | `departures.js` | An old airport board clatters through every wrong page to find the right one. |
 | Meteor | `meteor.js` | A rock comes in hot, lands where you clicked, and the page burns away from it. |
 | Moonhop | `moonhop.js` | A rabbit crosses on your own words. Night opens under every landing. |
-| Joyride | `joyride.js` | A little red coupe drifts across the page, and night pours out of the tyre smoke. |
+| Joyride | `joyride.js` | A little yellow coupe drifts across the page, and night pours out of the tyre smoke. |
 | Sentinel | `sentinel.js` | A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way. |
 | Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
 | Hyperjump | `hyperjump.js` | Punch it. The page stretches into starlight and comes out the other side. |

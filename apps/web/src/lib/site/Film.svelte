@@ -4,7 +4,8 @@
   import { calm } from "$themequake/core/page.js";
   import { stage } from "$lib/stage.svelte";
 
-  let { id, soon = false, still = true }: { id: string; soon?: boolean; still?: boolean } = $props();
+  // `at` is the moment the still shows, in seconds, so the film carries on from the picture
+  let { id, soon = false, at = 0 }: { id: string; soon?: boolean; at?: number } = $props();
   let film: HTMLVideoElement;
   let seen = $state(false);
   let quiet = $state(true);
@@ -21,14 +22,12 @@
     else film.pause();
   });
   function begin() {
-    if (still && document.documentElement.classList.contains("dark")) film.currentTime = film.duration / 2;
+    film.currentTime = at + (at && document.documentElement.classList.contains("dark") ? film.duration / 2 : 0);
   }
 </script>
 
-{#if still}
-  <img class="day" src="/films/{id}.webp" alt="" width="1280" height="720" loading={soon ? "eager" : "lazy"} />
-  <img class="night" src="/films/{id}-night.webp" alt="" width="1280" height="720" loading="lazy" />
-{/if}
+<img class="day" src="/films/{id}.webp" alt="" width="960" height="540" loading={soon ? "eager" : "lazy"} />
+<img class="night" src="/films/{id}-night.webp" alt="" width="960" height="540" loading="lazy" />
 <video bind:this={film} src="/films/{id}.mp4" muted loop playsinline preload={soon ? "auto" : "none"} disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
