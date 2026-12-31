@@ -1,5 +1,5 @@
 import { calm, isDark, origin, paint, pressed, root, site } from "./core/page.js";
-export { hold, playing, scene, shoot } from "./core/show.js";
+export { hand, hold, playing, scene, shoot } from "./core/show.js";
 export { define } from "./core/show.js";
 export { isDark };
 

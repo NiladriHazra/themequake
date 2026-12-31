@@ -3,7 +3,7 @@
 Twelve theme switches that take the real page apart: your words, pictures and buttons get smashed, unzipped, eaten or blown away, and the other theme is underneath.
 
 - **The library**: [apps/web/static/afterdark](apps/web/static/afterdark). Plain JavaScript and WebGL2, no dependencies. Read its [README](apps/web/static/afterdark/README.md) to use it.
-- **The site**: `apps/web`, SvelteKit. The wall of effects on `/`, and an editor for each one on `/studio/<effect>`. It runs the very files people download.
+- **The site**: `apps/web`, SvelteKit. The wall of effects on `/`, and `/studio/<effect>`, where the effect runs on a full demo page with the controls floating over it. Both run the very files people download. The controls are one small set in `src/lib/kit`; `scripts/bake.py` makes the strips and stills from the effects themselves.
 - **The physics**: `engine`, Rust compiled to one 64 KB Wasm file. Shattering glass, falling letters and cloth. Only the effects that need it load it.
 
 ## Work on it

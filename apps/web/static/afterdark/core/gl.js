@@ -191,6 +191,8 @@ export function target(gl, w, h) {
 
 let kit = null;
 
+/** Takes the glass off the page, if there ever was one. */
+export const away = () => kit?.canvas.remove();
 export function stage() {
   if (kit && !kit.gl.isContextLost()) return kit;
   const canvas = document.createElement("canvas");

@@ -1,6 +1,6 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { capture, warmCapture } from "./capture.js";
-import { begin, end, fit, mesh, picture, sat, stage } from "./gl.js";
+import { away, begin, end, fit, mesh, picture, sat, stage } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -48,7 +48,7 @@ function listen() {
   const moved = () => (now ? now.cut() : later());
   addEventListener("scroll", moved, { passive: true });
   addEventListener("resize", moved);
-  addEventListener("input", () => (stale = true), true);
+  addEventListener("input", (e) => e.target.closest?.("[data-afterdark]") || (stale = true), true);
   // looked at again only when a hand comes near the button, so a busy page costs nothing
   new MutationObserver((all) => {
     if (!now && all.some((m) => !(m.target.closest?.("[data-afterdark]") || [...m.addedNodes, ...m.removedNodes].some((n) => n.dataset?.afterdark !== undefined)))) stale = true;
@@ -153,20 +153,134 @@ async function run(fx, opts, { toDark, origin, flip }) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } finally {
     now = null;
-    stage().canvas.remove();
+    away();
     later(300);
   }
 }
 
-/** Holds one moment of an effect over the page: for a studio, a test or a poster. Call the result with t, or with nothing to let go. */
+/** Holds one moment of an effect over the page: for a test or a poster. Call the result with t, or with nothing to let go. */
 export async function hold(effect, { toDark = !isDark(), from } = {}) {
-  const pics = await shoot();
+  const pics = await shoot(stale);
   const draw = await scene(effect.fx, effect.opts, { ...pics, origin: origin(null, from), toDark });
   const k = stage();
   return (t, sec = t * effect.fx.seconds) => {
     if (t === undefined) return k.canvas.remove();
     draw(t, sec);
     cover(k, pics.w, pics.h);
+  };
+}
+
+/**
+ * An effect in your hand: drag it, stop it half way, change its settings while the page hangs there, then let it finish or fall back.
+ * Everything is told in how far the change has come: 0 is the page as it is, 1 is the other theme.
+ */
+export function hand(effect, { flip, onmove = () => {} } = {}) {
+  let made = effect;
+  let version = 0;
+  let me = null;
+  const settle = 1 / 0.11;
+
+  function lift(from, el) {
+    const toDark = !isDark();
+    const mine = { t: 0, dir: 0, goal: null, sec: 0, toDark, at: origin(el, from), draw: null, built: -1, free: false };
+    // the page moved under it: finish at once
+    mine.cut = () => drop(mine, mine.dir > 0);
+    now = me = mine;
+    const build = async () => {
+      mine.pics ||= await (shots?.key === view().key && !stale ? shots : shoot(true));
+      while (!mine.free && mine.built !== version) {
+        const v = version;
+        const m = made;
+        const draw = await prepare(m.fx, m.opts, mine.pics, mine.at, toDark);
+        Object.assign(mine, { draw, made: m, built: v });
+      }
+    };
+    let last = performance.now();
+    const tick = (time) => {
+      if (mine.free) return;
+      try {
+        const dt = sat((time - last) / 1000, 0, 0.034);
+        last = time;
+        if (mine.built !== version && !mine.busy) {
+          mine.busy = true;
+          build().catch(fail).finally(() => (mine.busy = false));
+        }
+        if (mine.draw) {
+          mine.sec += dt;
+          if (mine.goal !== null) {
+            mine.t += (mine.goal - mine.t) * (1 - Math.exp(-dt * settle));
+            if (Math.abs(mine.goal - mine.t) < 0.002) (mine.t = mine.goal), (mine.goal = null);
+          } else if (mine.dir) mine.t = sat(mine.t + (dt * mine.dir * (mine.made.opts.speed || 1) * site.speed) / mine.made.fx.seconds);
+          onmove(mine.t, toDark, true);
+          if (mine.dir && mine.t === (mine.dir > 0 ? 1 : 0)) return drop(mine, mine.dir > 0);
+          mine.draw(mine.t, mine.sec);
+          cover(stage(), mine.pics.w, mine.pics.h);
+        }
+        requestAnimationFrame(tick);
+      } catch (e) {
+        fail(e);
+      }
+    };
+    const fail = (e) => {
+      console.warn("[afterdark]", e);
+      drop(mine, true);
+    };
+    requestAnimationFrame(tick);
+    return mine;
+  }
+  function drop(mine, change) {
+    if (mine.free) return;
+    mine.free = true;
+    if (change && isDark() !== mine.toDark) still(() => flip(mine.toDark));
+    onmove(0, !isDark(), false);
+    const end = () => {
+      if (now === mine) now = me = null;
+      if (!now) away();
+      later(300);
+      mine.done?.();
+    };
+    // the real page is painted before the picture of it goes
+    document.hidden ? end() : requestAnimationFrame(() => requestAnimationFrame(end));
+  }
+  const held = (from, el) => (me && !me.free ? me : now ? null : lift(from, el));
+  return {
+    get held() {
+      return !!me && !me.free;
+    },
+    get toDark() {
+      return me && !me.free ? me.toDark : !isDark();
+    },
+    /** Under the finger. glide takes it there softly. */
+    to(t, { from, el, glide } = {}) {
+      const m = held(from, el);
+      if (!m) return;
+      m.dir = 0;
+      if (glide) m.goal = sat(t);
+      else (m.goal = null), (m.t = sat(t));
+    },
+    /** Runs on by itself: 1 to finish, -1 to go back. */
+    run(dir = 1, { from, el } = {}) {
+      const m = held(from, el);
+      if (!m) return Promise.resolve();
+      m.goal = null;
+      m.dir = dir;
+      return new Promise((r) => (m.done = r));
+    },
+    turn() {
+      if (me && !me.free) me.dir = me.dir > 0 ? -1 : 1;
+    },
+    /** Other settings, or another effect, at the same moment. */
+    use(next) {
+      made = next;
+      version++;
+    },
+    /** Starts from somewhere else. */
+    move(from) {
+      if (!me || me.free) return;
+      me.at = origin(null, from);
+      version++;
+    },
+    drop: () => me && drop(me, false),
   };
 }
 

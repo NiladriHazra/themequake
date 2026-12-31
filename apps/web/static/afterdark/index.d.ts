@@ -73,6 +73,18 @@ export interface Film {
 export function scene(fx: unknown, opts: Record<string, Setting>, pictures: Pictures & { origin: [number, number]; toDark: boolean; loose?: boolean }): Promise<Film>;
 /** Holds one moment of an effect over the page. */
 export function hold(effect: Made, options?: { toDark?: boolean; from?: Place }): Promise<(t?: number, seconds?: number) => void>;
+export interface Hand {
+  readonly held: boolean;
+  readonly toDark: boolean;
+  to(t: number, how?: { from?: Place | null; el?: Element | null; glide?: boolean }): void;
+  run(dir?: 1 | -1, how?: { from?: Place | null; el?: Element | null }): Promise<void>;
+  turn(): void;
+  use(next: Made): void;
+  move(from: Place | null): void;
+  drop(): void;
+}
+/** An effect in your hand: drag it, stop it half way, change its settings while the page hangs there, then let it finish or fall back. */
+export function hand(effect: Made, options: { flip: (dark: boolean) => void; onmove?: (t: number, toDark: boolean, held: boolean) => void }): Hand;
 export function shoot(force?: boolean): Promise<Pictures>;
 export function playing(): boolean;
 export function isDark(): boolean;

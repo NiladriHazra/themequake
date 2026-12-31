@@ -1,0 +1,18 @@
+<script lang="ts">
+  import Button from "./Button.svelte";
+  let { text, label = "Copy", kind = "soft", size = "s" }: { text: string; label?: string; kind?: "main" | "soft" | "bare"; size?: "s" | "m" | "l" } = $props();
+  let said = $state("");
+  let timer = 0;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      said = "Copied";
+    } catch {
+      said = "Couldn't copy";
+    }
+    clearTimeout(timer);
+    timer = window.setTimeout(() => (said = ""), 1600);
+  }
+</script>
+
+<Button {kind} {size} icon={said === "Copied" ? "check" : "copy"} onclick={copy}><span aria-live="polite">{said || label}</span></Button>

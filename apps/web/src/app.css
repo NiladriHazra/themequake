@@ -5,33 +5,47 @@
   font-display: swap;
 }
 @font-face {
+  font-family: "Mona Sans";
+  src: url("/fonts/mona-sans-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+@font-face {
   font-family: "Geist Mono";
   src: url("/fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
 :root {
-  --ground: #f1f1ef;
+  --ground: #ffffff;
   --raised: #ffffff;
-  --sunk: #e6e6e3;
-  --ink: #121211;
-  --muted: #66655f;
-  --line: #dadad5;
-  --lit: #f2551b;
+  --soft: #f1f3f7;
+  --press: #e3e7ee;
+  --ink: #0b0e1a;
+  --muted: #5a6074;
+  --line: #dfe3eb;
+  --lamp: #ffc71f;
+  --ring: #2563ff;
+  --float: 0 0 0 1px #0b0e1a14, 0 2px 4px #0b0e1a0d, 0 18px 40px -8px #0b0e1a38;
   --sans: "Inter", system-ui, sans-serif;
+  --show: "Mona Sans", "Inter", system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, monospace;
-  --edge: clamp(20px, 2.8vw, 44px);
+  --edge: clamp(18px, 2.4vw, 40px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: linear(0, 0.29 9%, 0.77 21%, 1.02 31%, 1.09 39%, 1.08 47%, 1.01 65%, 0.995 78%, 1);
   color-scheme: light;
 }
 .dark {
-  --ground: #0b0b0c;
-  --raised: #17171a;
-  --sunk: #1f1f23;
-  --ink: #f2f1ed;
-  --muted: #9b9a94;
-  --line: #29292d;
-  --lit: #ff7a3d;
+  --ground: #080a12;
+  --raised: #151824;
+  --soft: #1e2230;
+  --press: #2a2f41;
+  --ink: #f2f4fb;
+  --muted: #9ba2b8;
+  --line: #242939;
+  --ring: #7da2ff;
+  --float: 0 0 0 1px #ffffff17, inset 0 1px #ffffff12, 0 18px 44px -8px #000000b8;
   color-scheme: dark;
 }
 *,
@@ -41,7 +55,6 @@
 }
 html {
   background: var(--ground);
-  scroll-padding-top: 84px;
 }
 body {
   margin: 0;
@@ -60,11 +73,6 @@ pre,
 ul {
   margin: 0;
   padding: 0;
-}
-h1,
-h2 {
-  font-weight: 600;
-  text-wrap: balance;
 }
 ul {
   list-style: none;
@@ -85,46 +93,25 @@ button {
   padding: 0;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-svg {
+svg,
+img {
   display: block;
 }
 :focus-visible {
-  outline: 2px solid var(--lit);
-  outline-offset: 3px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 ::selection {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--lamp);
+  color: #0b0e1a;
 }
-.pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 22px;
-  font-weight: 550;
-  white-space: nowrap;
-  background: var(--ink);
-  color: var(--ground);
-  transition: scale 0.2s var(--ease), background-color 0.15s;
-}
-.pill.quiet {
-  background: var(--sunk);
-  color: var(--ink);
-}
-.pill:active {
-  scale: 0.96;
-}
-@media (hover: hover) {
-  .pill:hover {
-    background: color-mix(in srgb, var(--ink) 84%, var(--ground));
-  }
-  .pill.quiet:hover {
-    background: var(--line);
-  }
+.show {
+  font-family: var(--show);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.045em;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

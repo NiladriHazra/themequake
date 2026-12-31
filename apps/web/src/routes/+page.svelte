@@ -2,21 +2,31 @@
   import { onMount } from "svelte";
   import { code, flavours, type Flavour } from "$lib/code";
   import { effects, find } from "$lib/effects";
-  import { lights } from "$lib/lights.svelte";
-  import Code from "$lib/ui/Code.svelte";
-  import Copy from "$lib/ui/Copy.svelte";
-  import Mark from "$lib/ui/Mark.svelte";
-  import Rocker from "$lib/ui/Rocker.svelte";
-  import Wall from "$lib/ui/Wall.svelte";
+  import Button from "$lib/kit/Button.svelte";
+  import Code from "$lib/kit/Code.svelte";
+  import Copy from "$lib/kit/Copy.svelte";
+  import Mark from "$lib/kit/Mark.svelte";
+  import Seg from "$lib/kit/Seg.svelte";
+  import Strip from "$lib/kit/Strip.svelte";
+  import Switch from "$lib/kit/Switch.svelte";
+  import Dock from "$lib/site/Dock.svelte";
+  import Hero from "$lib/site/Hero.svelte";
+  import Panel from "$lib/site/Panel.svelte";
+  import { stage } from "$lib/stage.svelte";
 
-  onMount(() => lights.start());
+  onMount(() => stage.start());
 
+  let act = $state("symbiote");
   let how = $state<Flavour>("html");
-  const now = $derived(find(lights.loaded) ?? effects[0]!);
-  const snippet = $derived(code(now, {}, null, how));
-  function hit(id: string) {
-    lights.load(id);
-    lights.play(undefined, document.querySelector(".hero [data-switch]") ?? undefined);
+  const snippet = $derived(code(stage.e, stage.opts, stage.from, how));
+  function play(id: string, e: MouseEvent | PointerEvent) {
+    if (stage.held) return stage.play();
+    stage.load(id);
+    stage.play(e.currentTarget as Element | null, e.clientX ? [e.clientX, e.clientY] : undefined);
+  }
+  function tune(id: string) {
+    stage.load(id);
+    stage.panel = true;
   }
 </script>
 
@@ -26,322 +36,222 @@
 </svelte:head>
 
 <header>
-  <a class="brand" href="/"><Mark />Afterdark</a>
+  <a class="brand" href="/"><Mark size={28} />Afterdark</a>
   <nav>
-    <a href="#effects">Effects</a>
-    <a href="/studio/{now.id}">Studio</a>
-    <a href="#use">Use it</a>
+    <Button kind="bare" href="#use">Install</Button>
+    <Button kind="bare" href="/studio/{stage.id}">Studio</Button>
   </nav>
-  <button class="small" data-switch aria-label="Switch between light and dark"><i></i></button>
+  <Switch />
 </header>
 
 <main>
-  <section class="hero">
-    <div class="say">
-      <h1>Lights out, properly.</h1>
-      <p>Theme switches that take your actual page apart. Your words, your pictures, your buttons. Go on, hit it.</p>
-    </div>
-    <div class="switch"><Rocker /></div>
-    <div class="load">
-      <h2>Wired to</h2>
-      <ul>
-        {#each effects as e (e.id)}
-          <li><button class:on={e.id === lights.loaded} aria-pressed={e.id === lights.loaded} onclick={() => hit(e.id)}>{e.name}</button></li>
-        {/each}
-      </ul>
-    </div>
-  </section>
+  <Hero onact={(id) => (act = id)} />
+  <div class="intro">
+    <p>Twelve theme switches that wreck your real page on the way to the other side. Drag along any strip and this page goes with you.</p>
+    <Button kind="main" size="l" icon="play" onclick={(e: MouseEvent) => play(act, e)}>Try {find(act)?.name} on this page</Button>
+  </div>
 
-  <section class="effects" id="effects">
-    <div class="head">
-      <h2>Twelve ways to end the day</h2>
-      <p>Click one and it takes this whole page.</p>
-    </div>
-    <Wall />
-  </section>
+  <ul class="wall">
+    {#each effects as e (e.id)}
+      <li>
+        <button class="name show" onclick={(ev) => play(e.id, ev)}>{e.name}</button>
+        <div class="strip"><Strip id={e.id} name={e.name} tall="100%" onpick={(ev) => play(e.id, ev)} /></div>
+        <p>{e.line}</p>
+        <Button size="s" icon="tune" onclick={() => tune(e.id)}>Customize</Button>
+      </li>
+    {/each}
+  </ul>
 
   <section class="use" id="use">
-    <div class="head">
-      <h2>One button, one line</h2>
-      <p>Put the folder in your site and point it at the button you already have. It reads your page as it is, so there is nothing to mark up. Click again halfway and it runs backwards.</p>
-      <div class="get">
-        <a class="pill" href="/afterdark.zip" download>Download the library</a>
-        <a class="pill quiet" href="/studio/{now.id}">Customize {now.name}</a>
-      </div>
+    <div>
+      <h2 class="show">Point it at the button you have</h2>
+      <p>Drop the folder in your site. It reads your page as it is, so there is nothing to mark up. No dependencies, no build step.</p>
+      <Button kind="main" size="l" icon="get" href="/afterdark.zip" download>Download the library</Button>
     </div>
     <div class="box">
-      <div class="tabs" role="group" aria-label="Framework">
-        {#each flavours as f (f.id)}
-          <button class:on={how === f.id} aria-pressed={how === f.id} onclick={() => (how = f.id)}>{f.name}</button>
-        {/each}
-        <span><Copy text={snippet} /></span>
-      </div>
+      <div class="bar"><Seg label="Framework" items={flavours} value={how} onset={(v) => (how = v)} /><Copy text={snippet} /></div>
       <Code text={snippet} />
     </div>
   </section>
 </main>
 
 <footer>
-  <p>Started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid, whose page capture lives on in here.</p>
-  <p>If someone asks for less motion, the theme just changes.</p>
+  <div class="word show" aria-hidden="true">Afterdark</div>
+  <p>Page capture started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid. If someone asks for less motion, the theme just changes.</p>
 </footer>
+
+{#if stage.panel}<Panel />{/if}
+<Dock />
 
 <style>
   header {
     display: flex;
     align-items: center;
-    gap: 30px;
-    height: 76px;
-    padding: 0 var(--edge);
+    gap: 12px;
+    padding: 13px var(--edge);
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 11px;
-    font-size: 19px;
-    font-weight: 650;
-    letter-spacing: -0.035em;
+    gap: 10px;
+    font: 750 20px var(--show);
+    font-stretch: 112%;
+    letter-spacing: -0.04em;
     margin-right: auto;
   }
   nav {
     display: flex;
-    gap: 26px;
-    font-weight: 500;
   }
-  nav a {
-    padding: 10px 0;
-    color: var(--muted);
-    transition: color 0.15s;
-  }
-  nav a:hover {
-    color: var(--ink);
-  }
-  .small {
-    width: 50px;
-    height: 30px;
-    border-radius: 15px;
-    padding: 4px;
-    background: var(--ink);
-  }
-  .small i {
-    display: block;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--ground);
-  }
-  :global(.dark) .small i {
-    margin-left: 20px;
-  }
-
-  .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto;
-    column-gap: 4vw;
-    min-height: min(calc(100svh - 76px), 940px);
-    padding: 0 var(--edge) 34px;
-  }
-  .say {
-    align-self: center;
-  }
-  h1 {
-    font-size: clamp(62px, 13.1vw, 236px);
-    line-height: 0.86;
-    letter-spacing: -0.06em;
-    margin-left: -0.05em;
-    padding-bottom: 0.1em;
-    text-wrap: wrap;
-  }
-  .say p {
-    font-size: clamp(17px, 1.6vw, 23px);
-    line-height: 1.4;
-    letter-spacing: -0.022em;
-    color: var(--muted);
-    max-width: 31em;
-    margin-top: 26px;
-    text-wrap: pretty;
-  }
-  .switch {
-    align-self: center;
-    --size: clamp(220px, min(25vw, 44svh), 400px);
-    padding: 12px 1.4vw 40px 0;
-  }
-  .load {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: baseline;
-    gap: 22px;
-    border-top: 1px solid var(--line);
-    padding-top: 16px;
-  }
-  .load h2 {
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .load ul {
-    flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 14px;
-  }
-  .load button {
-    padding: 7px 0;
-    font-weight: 550;
-    color: var(--muted);
-    transition: color 0.15s;
-  }
-  .load button:hover {
-    color: var(--ink);
-  }
-  .load .on {
-    color: var(--ink);
-    box-shadow: inset 0 -2px var(--lit);
-  }
-
-  .effects {
-    padding: 118px var(--edge) 0;
-  }
-  .head h2 {
-    font-size: clamp(38px, 5vw, 76px);
-    line-height: 1;
-    letter-spacing: -0.055em;
-  }
-  .head p {
-    color: var(--muted);
-    font-size: 17px;
-    letter-spacing: -0.018em;
-    max-width: 42ch;
-    text-wrap: pretty;
-  }
-  .effects .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    gap: 20px 40px;
-    margin-bottom: 40px;
-  }
-
-  .use {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 40px 5vw;
-    align-items: start;
-    padding: 150px var(--edge) 130px;
-  }
-  .use .head p {
-    margin-top: 22px;
-  }
-  .get {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 30px;
-  }
-  .box {
-    background: var(--raised);
-    border-radius: 22px;
-    padding: 14px 14px 26px 26px;
-    min-width: 0;
-  }
-  .box :global(pre) {
-    margin-top: 16px;
-  }
-  .tabs {
+  .intro {
     display: flex;
     align-items: center;
-    gap: 20px;
+    justify-content: space-between;
+    gap: 40px;
+    padding: 26px var(--edge) clamp(64px, 11svh, 120px);
   }
-  .tabs > button {
-    padding: 10px 0;
-    font-weight: 550;
+  .intro p,
+  .use p {
+    font-size: clamp(17px, 1.5vw, 22px);
+    line-height: 1.42;
+    letter-spacing: -0.02em;
     color: var(--muted);
+    max-width: 34em;
+    text-wrap: pretty;
   }
-  .tabs > .on {
-    color: var(--ink);
+  .wall {
+    padding: 0 var(--edge);
   }
-  .tabs span {
-    margin-left: auto;
+  .wall li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 28px;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .name {
+    grid-column: 1;
+    align-self: end;
+    font-size: clamp(34px, 4.75vw, 92px);
+    line-height: 0.98;
+    letter-spacing: -0.06em;
+    text-align: left;
+    white-space: nowrap;
+    transition: translate 0.5s var(--spring);
+  }
+  .wall p {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    margin-top: 10px;
+    color: var(--muted);
+    max-width: 40em;
+  }
+  .strip {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    height: clamp(120px, 11.5vw, 210px);
+  }
+  .wall :global(.b) {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+  @media (hover: hover) {
+    li:hover .name {
+      translate: 0.14em;
+    }
+  }
+  .use {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px clamp(28px, 5vw, 90px);
+    align-items: start;
+    padding: clamp(80px, 14svh, 160px) var(--edge);
+    border-top: 1px solid var(--line);
+  }
+  h2 {
+    font-size: clamp(38px, 5vw, 92px);
+    line-height: 0.94;
+    letter-spacing: -0.058em;
+    text-wrap: balance;
+  }
+  .use p {
+    margin: 24px 0 28px;
+  }
+  .box {
+    border-radius: 22px;
+    background: var(--soft);
+    padding: 14px;
+  }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .box :global(.seg),
+  .bar :global(.b) {
+    background: var(--press);
+  }
+  .box :global(pre) {
+    padding: 22px 10px 12px;
+    min-height: 296px;
   }
   footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px 40px;
-    padding: 24px var(--edge) 36px;
-    border-top: 1px solid var(--line);
+    overflow: hidden;
+    padding: 0 var(--edge) 104px;
     color: var(--muted);
+  }
+  .word {
+    font-size: 18.1vw;
+    line-height: 0.84;
+    letter-spacing: -0.07em;
+    margin-left: -0.05em;
+    padding-bottom: 0.1em;
+    color: var(--ink);
+    white-space: nowrap;
   }
   footer a {
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  @media (max-width: 900px) {
-    .use {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block: 100px 90px;
-    }
-  }
   @media (max-width: 760px) {
-    header {
-      height: 66px;
-      gap: 18px;
-    }
     nav {
-      gap: 18px;
-    }
-    nav a:first-child {
       display: none;
     }
-    .hero {
+    .intro {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 24px;
+    }
+    .wall li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: none;
+      row-gap: 12px;
+      padding: 18px 0 22px;
+    }
+    .name {
+      font-size: clamp(28px, 8.4vw, 56px);
+    }
+    .strip,
+    .wall p {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      margin: 0;
+    }
+    .strip {
+      height: 112px;
+    }
+    .wall :global(.b) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .use {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-      min-height: 0;
-      padding-bottom: 24px;
     }
-    .say {
-      padding-top: 26px;
-    }
-    h1 {
-      font-size: 24.5vw;
-      line-height: 0.84;
-    }
-    .say p {
-      margin-top: 20px;
-    }
-    .switch {
-      justify-self: center;
-      --size: 216px;
-      padding: 34px 0 52px;
-    }
-    .load {
-      display: block;
-    }
-    .load ul {
-      justify-content: start;
-      gap: 0 20px;
-      margin-top: 4px;
-    }
-    .load button {
-      padding: 11px 0;
-    }
-    .effects {
-      padding-top: 80px;
-    }
-    .effects .head {
-      display: block;
-      margin-bottom: 28px;
-    }
-    .effects .head p {
-      margin-top: 12px;
-    }
-    .box {
-      padding: 10px 10px 20px 18px;
-      border-radius: 18px;
+    footer {
+      padding-bottom: 92px;
     }
   }
 </style>

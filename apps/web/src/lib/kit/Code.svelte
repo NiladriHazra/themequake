@@ -15,11 +15,11 @@
   }
   .s,
   .n {
-    color: var(--lit);
+    color: #ffc71f;
   }
   :global(:root:not(.dark)) .s,
   :global(:root:not(.dark)) .n {
-    color: #b8380a;
+    color: #1d4fd8;
   }
   .w {
     color: var(--muted);
