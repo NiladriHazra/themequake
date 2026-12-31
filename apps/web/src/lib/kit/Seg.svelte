@@ -30,9 +30,7 @@
   .seg {
     position: relative;
     display: inline-flex;
-    padding: 3px;
-    border-radius: 12px;
-    background: var(--soft);
+    gap: 2px;
   }
   .wide {
     display: flex;
@@ -44,34 +42,30 @@
   .tab {
     position: absolute;
     left: 0;
-    top: 3px;
-    bottom: 3px;
-    border-radius: 9px;
-    background: var(--ground);
-    box-shadow: 0 0 0 0.5px #0b0e1a1f, 0 1px 3px #0b0e1a26;
+    top: 0;
+    bottom: 0;
+    border-radius: 6px;
+    background: var(--lamp);
     transition: translate 0.45s var(--spring), width 0.3s var(--ease);
-  }
-  :global(.dark) .tab {
-    background: #3a4057;
-    box-shadow: inset 0 1px #ffffff1c, 0 1px 3px #0006;
   }
   label {
     position: relative;
     display: grid;
     place-items: center;
     height: 32px;
-    padding: 0 14px;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 540;
+    padding: 0 12px;
+    border-radius: 6px;
     color: var(--muted);
     white-space: nowrap;
     cursor: pointer;
     transition: color 0.15s;
   }
-  label:hover,
-  [data-on] {
+  label:hover {
     color: var(--ink);
+  }
+  [data-on],
+  [data-on]:hover {
+    color: var(--on);
   }
   input {
     position: absolute;

@@ -1,17 +1,37 @@
-import type { Effect } from "$afterdark/index.js";
-import deadweight from "$afterdark/effects/deadweight.js";
-import departures from "$afterdark/effects/departures.js";
-import downpour from "$afterdark/effects/downpour.js";
-import eventHorizon from "$afterdark/effects/event-horizon.js";
-import hammerfall from "$afterdark/effects/hammerfall.js";
-import heatVision from "$afterdark/effects/heat-vision.js";
-import liquidEclipse from "$afterdark/effects/liquid-eclipse.js";
-import nightShift from "$afterdark/effects/night-shift.js";
-import nineLives from "$afterdark/effects/nine-lives.js";
-import symbiote from "$afterdark/effects/symbiote.js";
-import tablecloth from "$afterdark/effects/tablecloth.js";
-import zip from "$afterdark/effects/zip.js";
-import type { PageName } from "./pages";
+import type { Effect } from "$themequake/index.js";
+import blind from "$themequake/effects/blind.js";
+import deadweight from "$themequake/effects/deadweight.js";
+import departures from "$themequake/effects/departures.js";
+import downpour from "$themequake/effects/downpour.js";
+import eventHorizon from "$themequake/effects/event-horizon.js";
+import fetchIt from "$themequake/effects/fetch.js";
+import hammerfall from "$themequake/effects/hammerfall.js";
+import heatVision from "$themequake/effects/heat-vision.js";
+import hyperjump from "$themequake/effects/hyperjump.js";
+import joyride from "$themequake/effects/joyride.js";
+import liquidEclipse from "$themequake/effects/liquid-eclipse.js";
+import liquidGlass from "$themequake/effects/liquid-glass.js";
+import meteor from "$themequake/effects/meteor.js";
+import moonhop from "$themequake/effects/moonhop.js";
+import nightShift from "$themequake/effects/night-shift.js";
+import nineLives from "$themequake/effects/nine-lives.js";
+import portal from "$themequake/effects/portal.js";
+import sentinel from "$themequake/effects/sentinel.js";
+import spectrum from "$themequake/effects/spectrum.js";
+import symbiote from "$themequake/effects/symbiote.js";
+import tablecloth from "$themequake/effects/tablecloth.js";
+import webspinner from "$themequake/effects/webspinner.js";
+import zip from "$themequake/effects/zip.js";
+
+export const sets = [
+  { id: "all", name: "All" },
+  { id: "heroes", name: "Heroes" },
+  { id: "animals", name: "Animals" },
+  { id: "space", name: "Space" },
+  { id: "light", name: "Light and water" },
+  { id: "things", name: "Things" },
+] as const;
+export type SetId = (typeof sets)[number]["id"];
 
 export interface Entry {
   fx: Effect;
@@ -20,28 +40,38 @@ export interface Entry {
   line: string;
   /** What it is called in code. */
   code: string;
-  /** The sample page it is shown on. */
-  page: PageName;
+  set: SetId;
   /** The moment that sells it. */
   best: number;
 }
-const row = (fx: unknown, code: string, page: PageName, best: number): Entry => {
+const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
   const e = fx as Effect;
-  return { fx: e, id: e.id, name: e.title, line: e.line, code, page, best };
+  return { fx: e, id: e.id, name: e.title, line: e.line, code, set, best };
 };
 
 export const effects: Entry[] = [
-  row(hammerfall, "hammerfall", "radio", 0.6),
-  row(zip, "zip", "journal", 0.55),
-  row(symbiote, "symbiote", "kiosk", 0.45),
-  row(eventHorizon, "eventHorizon", "transit", 0.45),
-  row(nightShift, "nightShift", "journal", 0.41),
-  row(tablecloth, "tablecloth", "kiosk", 0.52),
-  row(nineLives, "nineLives", "radio", 0.52),
-  row(downpour, "downpour", "transit", 0.61),
-  row(heatVision, "heatVision", "kiosk", 0.49),
-  row(deadweight, "deadweight", "journal", 0.4),
-  row(liquidEclipse, "liquidEclipse", "transit", 0.54),
-  row(departures, "departures", "radio", 0.33),
+  row(webspinner, "webspinner", "animals", 0.62),
+  row(hammerfall, "hammerfall", "heroes", 0.4),
+  row(fetchIt, "fetchIt", "animals", 0.68),
+  row(eventHorizon, "eventHorizon", "space", 0.45),
+  row(symbiote, "symbiote", "heroes", 0.45),
+  row(blind, "blind", "animals", 0.5),
+  row(liquidGlass, "liquidGlass", "light", 0.5),
+  row(sentinel, "sentinel", "heroes", 0.55),
+  row(joyride, "joyride", "things", 0.45),
+  row(meteor, "meteor", "space", 0.45),
+  row(moonhop, "moonhop", "animals", 0.5),
+  row(portal, "portal", "heroes", 0.45),
+  row(spectrum, "spectrum", "light", 0.55),
+  row(zip, "zip", "things", 0.55),
+  row(nineLives, "nineLives", "animals", 0.52),
+  row(hyperjump, "hyperjump", "space", 0.4),
+  row(heatVision, "heatVision", "heroes", 0.49),
+  row(tablecloth, "tablecloth", "things", 0.52),
+  row(downpour, "downpour", "light", 0.61),
+  row(nightShift, "nightShift", "animals", 0.41),
+  row(liquidEclipse, "liquidEclipse", "space", 0.54),
+  row(departures, "departures", "things", 0.33),
+  row(deadweight, "deadweight", "things", 0.4),
 ];
 export const find = (id: string) => effects.find((e) => e.id === id);

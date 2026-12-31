@@ -78,7 +78,7 @@
     display: flex;
     align-items: center;
     height: 40px;
-    border-radius: 12px;
+    border-radius: 6px;
     background: var(--soft);
     transition: background-color 0.14s;
   }
@@ -92,15 +92,14 @@
     gap: 10px;
     height: 100%;
     padding-left: 7px;
-    font-size: 14px;
-    font-weight: 520;
+    
     text-align: left;
-    border-radius: 12px;
+    border-radius: 6px;
   }
   .name i {
     width: 26px;
     height: 26px;
-    border-radius: 8px;
+    border-radius: 4px;
     box-shadow: inset 0 0 0 1px #80808059, inset 0 1px #ffffff40;
   }
   input {
@@ -108,10 +107,10 @@
     height: 100%;
     padding: 0 12px 0 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 6px;
     background: none;
     text-align: right;
-    font: 450 13px var(--mono);
+    font: 400 12.5px var(--mono);
     color: var(--muted);
   }
   input:focus {
@@ -126,7 +125,7 @@
   .field {
     position: relative;
     height: 132px;
-    border-radius: 12px;
+    border-radius: 6px;
     background: linear-gradient(to top, #000, #0000), linear-gradient(to right, #fff, var(--hue));
     box-shadow: inset 0 0 0 1px #80808033;
     cursor: crosshair;

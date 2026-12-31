@@ -1,4 +1,4 @@
-import type { Setting } from "$afterdark/index.js";
+import type { Setting } from "$themequake/index.js";
 
 type Preset = { name: string; set: Record<string, Setting> };
 export const presets: Record<string, Preset[]> = {
@@ -49,5 +49,49 @@ export const presets: Record<string, Preset[]> = {
   departures: [
     { name: "Terminal 5", set: { rows: 26, flaps: 12, wrong: 1, gap: 0.4 } },
     { name: "Village halt", set: { rows: 6, flaps: 3, wave: 0.6, wrong: 0.2, accent: "#2fb36d" } },
+  ],
+  meteor: [
+    { name: "Ice comet", set: { fire: "#4fa8ff", tail: 14, sparks: 700 } },
+    { name: "Extinction", set: { size: 1.9, burn: 1.7, sparks: 900, shake: 2 } },
+  ],
+  moonhop: [
+    { name: "Bunny", set: { size: 0.6, hops: 6, high: 0.7 } },
+    { name: "Low gravity", set: { hops: 2, high: 1.9, ripple: 2 } },
+  ],
+  joyride: [
+    { name: "Toy car", set: { size: 0.6, drift: 0.3, smoke: 0.5 } },
+    { name: "Burnout", set: { drift: 1.5, smoke: 1.5, lamps: "#9fd2ff" } },
+  ],
+  sentinel: [
+    { name: "Quick throw", set: { bounces: 2, spin: 2.4, push: 1.6 } },
+    { name: "Trick shot", set: { bounces: 6, size: 0.7, sparks: "#8fd4ff" } },
+  ],
+  portal: [
+    { name: "Mirror world", set: { fire: "#5aa0ff", glyph: 1.8, spin: 0.5 } },
+    { name: "Unstable", set: { spin: 3, many: 3000, long: 2.2, ring: 1.3 } },
+  ],
+  hyperjump: [
+    { name: "Wormhole", set: { blue: "#9a5cff", twist: 3, long: 1.4 } },
+    { name: "Red line", set: { blue: "#ff4a3d", stars: 1.8, twist: 0, shake: 1.8 } },
+  ],
+  spectrum: [
+    { name: "Wide open", set: { fan: 1.5, beam: 1.6 } },
+    { name: "Laser", set: { beam: 0.4, fan: 0.2, turn: 0.4 } },
+  ],
+  "liquid-glass": [
+    { name: "Bubble", set: { bend: 0.5, thick: 0.4, split: 2.6, wobble: 2 } },
+    { name: "Paperweight", set: { bend: 2.2, thick: 2.2, wobble: 0.3, beads: 0 } },
+  ],
+  webspinner: [
+    { name: "Attic", set: { rings: 28, silk: 0.6, sag: 1.8, size: 0.7 } },
+    { name: "Big one", set: { rings: 9, silk: 2.4, size: 1.8 } },
+  ],
+  fetch: [
+    { name: "Small dog", set: { size: 0.6, lag: 2.4, wag: 2.4 } },
+    { name: "Big dog", set: { size: 1.6, lag: 0.6 } },
+  ],
+  blind: [
+    { name: "Baby", set: { size: 0.6, sag: 0.4, swing: 1.8 } },
+    { name: "Heavy", set: { size: 1.5, sag: 2.2, wood: "#5a3a28" } },
   ],
 };

@@ -1,0 +1,12 @@
+// a jumping spider, all eyes and fluff. joints: 0 step, 1 front legs up, 2 tuck, 3 chew
+export default { show: { yaw: 0.35, pitch: 0.16, size: 0.35, up: -0.02, floor: 0.6, bg: "#f0a59a", j: [0,0.2] }, R: 1.5, shape: `
+float fluff(vec3 p,float a){ vec3 q=p*vec3(15.,15.,9.); return a*(vn(q)+.55*vn(q*2.3+4.)); }
+vec3 joint(float i,float s,out vec3 k,out vec3 f){ float a=mix(-.95,1.0,i/3.),st=J(0)*TAU+i*PI*1.5+(s>0.?PI:0.); float on=step(.001,abs(J(0))),up=max(sin(st),0.)*.14*on; a+=cos(st)*.14*on; float L=.86-.1*abs(i-1.5),tk=J(2);
+  vec3 h=vec3(.24,-.06,-.12+.13*i); f=vec3(.2+L*cos(a)*mix(1.,.42,tk),-.58+up+tk*.12,L*sin(a)*.95+.05); k=mix(h,f,.5)+vec3(.07,.36+up,0.); if(i>2.5){ f+=vec3(-.05,1.,.05)*J(1); k+=vec3(.12,.3,0.)*J(1); } return h; }
+vec2 map(vec3 p){ vec3 a=vec3(abs(p.x),p.yz); float ab=ell(p-vec3(0,.1,-.5),vec3(.44,.42,.44)); float ce=ell(p-vec3(0,.03,.1),vec3(.4,.34,.36)); ce=smin(ce,ell(p-vec3(0,.07,.26),vec3(.38,.27,.2)),.08); float d=smin(ab,ce,.06);
+  d=smin(d,ell(a-vec3(.1,-.2,.38),vec3(.09,.13,.08)),.04); d=smin(d,cone(a,vec3(.19,-.17,.34),vec3(.21,-.27+.05*sin(J(3)*8.),.55),.07,.085),.03); float l=1e3;
+  for(int i=0;i<4;i++){ vec3 k,f,h=joint(float(i),p.x,k,f); float w=i==3?1.2:1.; l=min(l,smin(cone(a,h,k,.1*w,.085*w),cone(a,k,f,.085*w,.05*w),.02)); } d=smin(d,l,.04);
+  if(d<.12) d-=fluff(p,.034)-.018; vec2 r=vec2(d*.8,1.); r=U(r,vec2(length(a-vec3(.142,.085,.392))-.135,2.)); r=U(r,vec2(length(a-vec3(.325,.13,.30))-.07,2.)); r=U(r,vec2(length(a-vec3(.29,.27,.1))-.045,2.)); return r; }
+void skin(float m,vec3 p,inout vec3 n,inout Skin s){ vec3 a=vec3(abs(p.x),p.yz);
+  if(m<1.5){ float v=fluff(p,1.); s.c=mix(vec3(.62,.33,.22),vec3(.98,.8,.62),ss(.35,1.1,v)); float back=ss(.05,.3,p.y)*step(p.z,-.1); s.c=mix(s.c,vec3(.36,.15,.12),back*ss(.34,.26,abs(length((p-vec3(0,.3,-.55)).xz*vec2(1.,.8))-.16))*.0+back*ss(.04,.09,abs(a.x-.02-.12*abs(sin(p.z*8.))))*ss(.3,.2,a.x)*.8); s.c=mix(s.c,vec3(1.,.95,.88),ss(-.07,-.15,p.y)*ss(.28,.36,p.z)*ss(.32,.22,a.x)); s.c=mix(s.c,vec3(.4,.18,.14),ss(.66,.7,length(a.xz))*ss(.45,.55,fract(length(a)*4.2))*.8); s.rough=.8; s.fuzz=.9; }
+  else { s.c=vec3(.015,.012,.02); s.rough=.05; s.coat=1.; if(a.x<.27&&p.z>.33){ vec2 k=a.xy-vec2(.142,.085); s.glow=vec3(1.7)*ss(.034,.024,length(vec2(p.x<0.?k.x-.03:k.x+.042,k.y-.05)))+vec3(.9)*ss(.016,.01,length(vec2(p.x<0.?k.x+.04:k.x-.03,k.y+.03)))+vec3(.16,.09,.05)*ss(.11,.06,length(k+vec2(0,.035)))*ss(.03,.07,length(k)); } } }` };

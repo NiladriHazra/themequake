@@ -1,0 +1,106 @@
+import { blend, hex, mix, quad, rng, sat, solid, ss } from "../core/gl.js";
+import { sculpt } from "../core/clay.js";
+import { define } from "../core/show.js";
+import { ease } from "../core/trail.js";
+import shield from "../models/shield.js";
+
+const N = 7, DONE = 0.5;
+const back = `uniform float u_all; uniform vec2 u_mid; void main(){ vec2 p=v_uv*u_size; float d=length(p-u_mid)/u_size.y; vec3 c=next(p); c*=1.-.35*(1.-u_all); o=vec4(c,1.); }`;
+const V = `layout(location=0) in vec2 a_p; layout(location=1) in vec4 a_m; layout(location=2) in float a_e; uniform float u_k,u_cast,u_push,u_turn; uniform vec2 u_mid; out vec2 v_p; out vec3 v_n,v_w; out float v_e,v_q;
+void main(){ vec2 d=a_m.xy-u_mid; float H=u_size.y,R=length(d)/H; float q=max(u_k-.10*a_m.z-.05*R,0.); vec2 dir=d/max(length(d),1.); 
+  vec3 ax=normalize(vec3(-dir.y,dir.x,(a_m.w-.5)*.9)); mat3 M=spin(ax,q*(1.2+2.4*a_m.w)*u_turn); vec3 at=vec3(a_m.xy+dir*q*(.16+.22*a_m.z)*H*u_push+vec2(0.,2.3*q*q*H),q*(.18+.35*a_m.w)*H*u_push);
+  vec3 w=at+M*vec3(a_p-a_m.xy,0.); v_n=M*vec3(0,0,1); v_p=a_p; v_w=w; v_e=a_e; v_q=q; if(u_cast>.5) w=vec3(w.xy+vec2(.16,.4)*w.z+vec2(1.,3.)*u_unit*step(.0001,q),0.); gl_Position=cam(w); }`;
+const F = `in vec2 v_p; in vec3 v_n,v_w; in float v_e,v_q; uniform float u_cast; uniform float u_cut[${(N + 1) * 3}]; uniform vec3 u_spark;
+void main(){ if(u_cast>.5){ o=vec4(0.,0.,0.,.34); return; } vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n); bool bk=dot(n,V)<0.; if(bk) n=-n; float on=ss(0.,.05,v_q); vec3 c=was(v_p); if(bk) c=mix(c,vec3(.75,.76,.8),.7)*.6; vec3 l=normalize(vec3(-.4,-.6,.75)),r=reflect(-V,n); c*=mix(1.,.45+.72*max(dot(n,l),0.),on); c+=on*(pow(max(dot(r,l),0.),22.)*.5+.05);
+  // a cut is white hot where it was just made, then a thin dark line
+  float hot=0.,ln=0.; for(int i=0;i<${N};i++){ vec3 a=vec3(u_cut[i*3],u_cut[i*3+1],u_cut[i*3+2]),b=vec3(u_cut[i*3+3],u_cut[i*3+4],u_cut[i*3+5]); if(a.z>u_t) break; vec2 d=b.xy-a.xy; float m=sat((u_t-a.z)/(b.z-a.z)); float h=clamp(dot(v_p-a.xy,d)/dot(d,d),0.,m),D=length(v_p-a.xy-d*h)/u_unit,g=u_t-mix(a.z,b.z,h); hot+=(exp(-D*.75)*2.4+exp(-D*.09)*.35)*exp(-g*17.); ln=max(ln,ss(1.6,.5,D)*ss(0.,.02,g)); }
+  c=mix(c,c*.25,ln*.8); c+=mix(u_spark,vec3(1.),sat(hot*.4))*hot; o=vec4(c,1.); }`;
+const streak = `uniform vec2 u_a,u_b; uniform vec3 u_spark; uniform float u_r,u_dim; void main(){ vec2 p=v_uv*u_size,d=u_b-u_a; float h=sat(dot(p-u_a,d)/max(dot(d,d),1.)),D=length(p-u_a-d*h)/u_r; float a=exp(-D*D*3.)*h*h*u_dim; float ln=.7+.3*sin(D*34.); o=vec4(u_spark*a*.5*ln,a*.12); }`;
+
+// cuts a polygon in two along a line
+const split = (poly, a, b) => {
+  const side = (p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+  const l = [], r = [];
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length], s = side(p), z = side(q);
+    if (s >= 0) l.push(p);
+    if (s <= 0) r.push(p);
+    if (s * z < 0) { const k = s / (s - z), m = [mix(p[0], q[0], k), mix(p[1], q[1], k)]; l.push(m); r.push(m); }
+  });
+  return [l, r].filter((x) => x.length > 2);
+};
+
+export default define({
+  id: "sentinel",
+  name: "Sentinel",
+  line: "A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way.",
+  seconds: 2.5,
+  ends: 0.9,
+  solid: true,
+  controls: {
+    sparks: { label: "Cut", type: "color", value: "#ffc46b" },
+    size: { label: "Shield", min: 0.5, max: 1.8, step: 0.05, value: 1 },
+    bounces: { label: "Bounces", min: 2, max: 6, step: 1, value: 4 },
+    spin: { label: "Spin", min: 0, max: 3, step: 0.1, value: 1 },
+    push: { label: "Blast", min: 0.2, max: 2.5, step: 0.05, value: 1 },
+    shake: { label: "Shake", min: 0, max: 2, step: 0.05, value: 1 },
+  },
+  make: (gl) => ({ back: quad(gl, back), cut: solid(gl, V, F), streak: quad(gl, streak), shield: sculpt(gl, shield) }),
+  scene({ gl, tools, full, mesh, w, h, ox, oy, opts }) {
+    const n = Math.round(opts.bounces), r = rng(11), size = Math.min(h * 0.17, w * 0.2) * opts.size;
+    // from edge to edge, always through somewhere near the button
+    const stops = [[-size * 1.5, h * 0.24], [w, h * 0.36], [w * 0.3, h], [w * 0.16, 0], [w * 0.98, h * 0.86], [w * 0.52, 0], [0, h * 0.78]].slice(0, n + 1);
+    const last = stops.at(-1);
+    stops.push([last[0] > w / 2 ? -size * 2 : w + size * 2, h * 0.5]);
+    let far = 0;
+    const L = stops.map((p, i) => (i ? (far += Math.hypot(p[0] - stops[i - 1][0], p[1] - stops[i - 1][1])) : 0));
+    const time = L.map((v) => 0.04 + (v / far) * (DONE - 0.04));
+    const cuts = new Float32Array((N + 1) * 3).fill(9);
+    for (let i = 0; i <= N; i++) { const p = stops[Math.min(i, stops.length - 1)]; cuts.set([p[0], p[1], i < stops.length ? time[i] : 9 + i], i * 3); }
+    let parts = [[[0, 0], [w, 0], [w, h], [0, h]]];
+    for (let i = 1; i < stops.length; i++) parts = parts.flatMap((p) => split(p, stops[i - 1], stops[i]));
+    const data = [];
+    for (const p of parts) {
+      const m = [0, 1].map((q) => p.reduce((s, v) => s + v[q], 0) / p.length), a = r(), b = r();
+      for (let i = 1; i < p.length - 1; i++) for (const v of [p[0], p[i], p[i + 1]]) data.push(...v, ...m, a, b, 0);
+    }
+    const glass = mesh([2, 4, 1]).fill(new Float32Array(data));
+    return (t, sec, base) => {
+      const k = Math.max(0, (t - DONE + 0.03) * 2.1);
+      const spark = hex(opts.sparks);
+      const u = { ...base, u_k: k, u_mid: [w * 0.5, h * 0.46], u_all: ss(0, 0.35, k), u_cut: cuts, u_spark: spark, u_push: opts.push, u_turn: 1, u_cast: 0 };
+      gl.disable(gl.DEPTH_TEST);
+      tools.back(u);
+      full.draw();
+      if (k > 0) {
+        blend(gl, "over");
+        tools.cut({ ...u, u_cast: 1 });
+        glass.draw();
+        blend(gl, "off");
+      }
+      gl.enable(gl.DEPTH_TEST);
+      tools.cut(u);
+      glass.draw();
+      gl.disable(gl.DEPTH_TEST);
+      let hit = 0;
+      if (t < DONE) {
+        let i = 1;
+        while (i < stops.length - 1 && t > time[i]) i++;
+        const f = sat((t - time[i - 1]) / (time[i] - time[i - 1]));
+        const [a, b] = [stops[i - 1], stops[i]];
+        const x = mix(a[0], b[0], f), y = mix(a[1], b[1], f), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const back = Math.min(d * f, h * 0.9);
+        const sinceHit = i > 1 ? t - time[i - 1] : 9;
+        hit = Math.exp(-sinceHit * 45);
+        blend(gl, "add");
+        tools.streak({ ...u, u_a: [x - ((b[0] - a[0]) / d) * back, y - ((b[1] - a[1]) / d) * back], u_b: [x, y], u_r: size * 0.8, u_dim: 1 });
+        full.draw();
+        const lean = (b[0] - a[0]) / d;
+        tools.shield(base, { x, y, z: 0.35, size: size * (1 - 0.12 * hit), yaw: lean * 0.62, pitch: 0.4 + ((b[1] - a[1]) / d) * 0.35, roll: -sec * 13 * opts.spin, j: [base.u_dark ? ease((t - 0.12) / 0.3) : 1 - ease((t - 0.12) / 0.3)] });
+        gl.disable(gl.BLEND);
+      }
+      const s = (hit * 0.008 + (k > 0 ? Math.exp(-k * 8) * 0.012 : 0)) * opts.shake, i = Math.floor(sec * 60);
+      return { bloom: 0.5, shake: [Math.sin(i * 12.9) * s, Math.cos(i * 7.7) * s], split: hit * 0.004 };
+    };
+  },
+});

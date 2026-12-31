@@ -1,4 +1,3 @@
-import { effects } from "$lib/effects";
 import type { RequestHandler } from "./$types";
 
 const paths = Object.keys(import.meta.glob("/src/routes/**/+page.svelte"))
@@ -6,8 +5,7 @@ const paths = Object.keys(import.meta.glob("/src/routes/**/+page.svelte"))
   .map(
     (file) =>
       file.replace(/^\/src\/routes|\/\([^)]+\)|\/?\+page\.svelte$/g, "") || "/",
-  )
-  .concat(effects.map((e) => `/studio/${e.id}`));
+  );
 
 export const GET: RequestHandler = ({ url }) =>
   new Response(

@@ -1,0 +1,5 @@
+// a rock that is still burning. joints: 0 heat
+export default { show: { yaw: 0.4, pitch: 0.3, size: 0.3, bg: "#2a1420", rim: [1.2, 0.35, 0.08], j: [1] }, R: 1.35, shape: `
+float lump(vec3 p){ float c=0.; vec3 g=floor(p*1.7),f=fract(p*1.7); float best=9.,two=9.; for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){ vec3 o=vec3(x,y,z),h=g+o; vec3 k=o+vec3(hash(h),hash(h+7.1),hash(h+3.7))-f; float d=dot(k,k); if(d<best){ two=best; best=d; } else two=min(two,d); } return sqrt(two)-sqrt(best); }
+vec2 map(vec3 p){ float r=length(p); if(r>1.3) return vec2(r-1.18,1.); float e=ss(0.,.22,lump(p)); float d=r-.86-.13*vn(p*1.6)-.1*(e)-.05*fbm(p*5.); vec3 c1=normalize(vec3(.5,.5,.75)),c2=normalize(vec3(-.6,-.1,.8)); d=smax(d,-(length(p-c1*1.13)-.27),.06); d=smax(d,-(length(p-c2*1.1)-.2),.05); return vec2(d*.62,1.+ .5*(1.-e)); }
+void skin(float m,vec3 p,inout vec3 n,inout Skin s){ float e=(m-1.)*2.,f=fbm(p*9.); s.c=mix(vec3(.12,.085,.08),vec3(.34,.25,.22),f); s.rough=.85; float hot=pow(e,1.6)*J(0); s.glow=mix(vec3(1.2,.12,.01),vec3(3.2,1.5,.3),hot)*hot*1.3; }` };

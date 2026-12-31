@@ -1,72 +1,80 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { stopWhen } from "$lib/alive";
   import { code, flavours, type Flavour } from "$lib/code";
-  import { effects, find } from "$lib/effects";
+  import { effects, sets, type SetId } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
   import Code from "$lib/kit/Code.svelte";
   import Copy from "$lib/kit/Copy.svelte";
-  import Mark from "$lib/kit/Mark.svelte";
+  import Logo from "$lib/kit/Logo.svelte";
   import Seg from "$lib/kit/Seg.svelte";
-  import Strip from "$lib/kit/Strip.svelte";
   import Switch from "$lib/kit/Switch.svelte";
-  import Dock from "$lib/site/Dock.svelte";
-  import Hero from "$lib/site/Hero.svelte";
   import Panel from "$lib/site/Panel.svelte";
+  import Tile from "$lib/site/Tile.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  onMount(() => stage.start());
-
-  let act = $state("symbiote");
+  onMount(() => {
+    const end = stage.start();
+    stage.read();
+    stopWhen(() => stage.running || stage.held);
+    return end;
+  });
   let how = $state<Flavour>("html");
-  const snippet = $derived(code(stage.e, stage.opts, stage.from, how));
-  function play(id: string, e: MouseEvent | PointerEvent) {
-    if (stage.held) return stage.play();
-    stage.load(id);
-    stage.play(e.currentTarget as Element | null, e.clientX ? [e.clientX, e.clientY] : undefined);
+  let set = $state<SetId>("all");
+  const shown = $derived(set === "all" ? effects : effects.filter((e) => e.set === set));
+  function any(ev: MouseEvent) {
+    const rest = effects.filter((e) => e.id !== stage.id);
+    stage.show(rest[Math.floor(Math.random() * rest.length)]!.id, ev);
   }
-  function tune(id: string) {
-    stage.load(id);
-    stage.panel = true;
+  const snippet = $derived(code(stage.e, stage.opts, null, how));
+  function keys(e: KeyboardEvent) {
+    const el = e.target as HTMLElement;
+    if (e.key === "Escape") return stage.panel ? stage.close() : stage.drop();
+    if (!stage.panel || el.closest("input, textarea")) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") (e.preventDefault(), stage.back(e.shiftKey ? 1 : -1));
+    else if (e.key === " " && !el.closest("button, a, [role=slider]")) (e.preventDefault(), stage.toggle());
   }
 </script>
 
 <svelte:head>
-  <title>Afterdark: theme switches that take your page apart</title>
-  <meta name="description" content="Twelve light and dark theme switches that smash, unzip, drown and eat the real page. Plain JavaScript and shaders, no dependencies." />
+  <title>Themequake: theme switches that take your page apart</title>
+  <meta name="description" content="{effects.length} light and dark theme switches that smash, burn, unzip and run off with the real page. Plain JavaScript and shaders, no dependencies." />
 </svelte:head>
+<svelte:window onkeydown={keys} />
 
 <header>
-  <a class="brand" href="/"><Mark size={28} />Afterdark</a>
-  <nav>
-    <Button kind="bare" href="#use">Install</Button>
-    <Button kind="bare" href="/studio/{stage.id}">Studio</Button>
+  <nav aria-label="Main">
+    <a class="brand" href="/"><Logo size={20} />Themequake</a>
+    <a class="link" href="#use">Install</a>
+    <Switch />
   </nav>
-  <Switch />
 </header>
 
 <main>
-  <Hero onact={(id) => (act = id)} />
-  <div class="intro">
-    <p>Twelve theme switches that wreck your real page on the way to the other side. Drag along any strip and this page goes with you.</p>
-    <Button kind="main" size="l" icon="play" onclick={(e: MouseEvent) => play(act, e)}>Try {find(act)?.name} on this page</Button>
+  <div class="top">
+    <h1 class="serif">Dark mode, but something happens to your page</h1>
+    <p>Click any picture. It happens right here.</p>
   </div>
 
-  <ul class="wall">
-    {#each effects as e (e.id)}
+  <div class="sets"><span>Filter</span><Seg label="Collections" items={[...sets]} value={set} onset={(v) => (set = v)} /></div>
+
+  <ul class="grid">
+    {#each shown as e, i (e.id)}<li><Tile {e} soon={i < 4} /></li>{/each}
+    {#if set === "all"}
       <li>
-        <button class="name show" onclick={(ev) => play(e.id, ev)}>{e.name}</button>
-        <div class="strip"><Strip id={e.id} name={e.name} tall="100%" onpick={(ev) => play(e.id, ev)} /></div>
-        <p>{e.line}</p>
-        <Button size="s" icon="tune" onclick={() => tune(e.id)}>Customize</Button>
+        <button class="any" onclick={any}>
+          <span class="serif">Surprise me</span>
+          {#each ["sentinel", "liquid-glass", "blind", "symbiote", "fetch"] as id, i (id)}<img src="/stills/{id}.webp" alt="" width="1040" height="585" loading="lazy" style:--i={i - 2} />{/each}
+        </button>
       </li>
-    {/each}
+    {/if}
   </ul>
 
   <section class="use" id="use">
     <div>
-      <h2 class="show">Point it at the button you have</h2>
-      <p>Drop the folder in your site. It reads your page as it is, so there is nothing to mark up. No dependencies, no build step.</p>
-      <Button kind="main" size="l" icon="get" href="/afterdark.zip" download>Download the library</Button>
+      <h2 class="serif">It works with the theme button you already have</h2>
+      <p>Put the folder in your site and point it at your button. It reads the page as it is, so there is nothing to mark up.</p>
+      <Button kind="main" size="l" icon="get" href="/themequake.zip" download>Download the library</Button>
     </div>
     <div class="box">
       <div class="bar"><Seg label="Framework" items={flavours} value={how} onset={(v) => (how = v)} /><Copy text={snippet} /></div>
@@ -76,140 +84,159 @@
 </main>
 
 <footer>
-  <div class="word show" aria-hidden="true">Afterdark</div>
-  <p>Page capture started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid. If someone asks for less motion, the theme just changes.</p>
+  <p>Page capture started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid.</p>
+  <p>If someone asks for less motion, the theme just changes.</p>
 </footer>
 
 {#if stage.panel}<Panel />{/if}
-<Dock />
 
 <style>
   header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 13px var(--edge);
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font: 750 20px var(--show);
-    font-stretch: 112%;
-    letter-spacing: -0.04em;
-    margin-right: auto;
+    position: fixed;
+    z-index: 10;
+    top: var(--edge);
+    left: var(--edge);
   }
   nav {
     display: flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--bar);
+    backdrop-filter: blur(40px) saturate(1.4);
   }
-  .intro {
+  .brand,
+  .link {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 40px;
-    padding: 26px var(--edge) clamp(64px, 11svh, 120px);
+    gap: 9px;
+    height: 40px;
+    padding: 0 16px 0 12px;
+    border-radius: 6px;
+    transition: background-color 0.15s;
   }
-  .intro p,
-  .use p {
-    font-size: clamp(17px, 1.5vw, 22px);
-    line-height: 1.42;
-    letter-spacing: -0.02em;
-    color: var(--muted);
-    max-width: 34em;
-    text-wrap: pretty;
+  .link {
+    padding: 0 16px;
   }
-  .wall {
+  .brand:hover,
+  .link:hover {
+    background: var(--bar);
+  }
+  main,
+  footer {
     padding: 0 var(--edge);
   }
-  .wall li {
+  .top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    column-gap: 28px;
+    justify-items: center;
+    text-align: center;
+    padding: clamp(128px, 21svh, 200px) 0 clamp(56px, 11svh, 104px);
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: clamp(42px, 5.1vw, 84px);
+    line-height: 1.02;
+    max-width: 13.5em;
+  }
+  .top p {
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .sets {
+    display: flex;
     align-items: center;
-    padding: 16px 0;
-    border-top: 1px solid var(--line);
+    gap: 10px;
+    margin: 0 calc(var(--edge) * -1) 16px;
+    padding: 0 var(--edge);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .name {
-    grid-column: 1;
-    align-self: end;
-    font-size: clamp(34px, 4.75vw, 92px);
-    line-height: 0.98;
-    letter-spacing: -0.06em;
-    text-align: left;
-    white-space: nowrap;
-    transition: translate 0.5s var(--spring);
-  }
-  .wall p {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: start;
-    margin-top: 10px;
+  .sets > span {
     color: var(--muted);
-    max-width: 40em;
   }
-  .strip {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    height: clamp(120px, 11.5vw, 210px);
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 52px 16px;
   }
-  .wall :global(.b) {
-    grid-column: 3;
-    grid-row: 1 / 3;
+  .any {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    background: var(--lamp);
+    color: var(--on);
+    overflow: hidden;
   }
-  @media (hover: hover) {
-    li:hover .name {
-      translate: 0.14em;
-    }
+  .any span {
+    position: absolute;
+    inset: 9% 0 auto;
+    font-size: clamp(38px, 5vw, 84px);
+    line-height: 1;
+  }
+  .any img {
+    position: absolute;
+    left: 31%;
+    bottom: -4%;
+    width: 38%;
+    height: auto;
+    border-radius: 6px;
+    transform-origin: 50% 190%;
+    rotate: calc(var(--i) * 11deg);
+    box-shadow: 0 8px 24px -6px #2b2c2466;
+    transition: rotate 0.6s var(--spring), translate 0.6s var(--spring);
+  }
+  .any:hover img {
+    rotate: calc(var(--i) * 15deg);
+    translate: 0 -9%;
   }
   .use {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 28px clamp(28px, 5vw, 90px);
-    align-items: start;
-    padding: clamp(80px, 14svh, 160px) var(--edge);
-    border-top: 1px solid var(--line);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 16px;
+    padding: clamp(112px, 20svh, 200px) 0 clamp(80px, 14svh, 140px);
+  }
+  .use > div {
+    min-width: 0;
   }
   h2 {
-    font-size: clamp(38px, 5vw, 92px);
-    line-height: 0.94;
-    letter-spacing: -0.058em;
-    text-wrap: balance;
+    font-size: clamp(34px, 3.7vw, 60px);
+    line-height: 1.04;
+    max-width: 10em;
   }
   .use p {
-    margin: 24px 0 28px;
+    margin: 20px 0 26px;
+    max-width: 44em;
+    color: var(--muted);
   }
   .box {
-    border-radius: 22px;
+    border-radius: 8px;
     background: var(--soft);
-    padding: 14px;
+    padding: 12px;
   }
   .bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
-  .box :global(.seg),
   .bar :global(.b) {
     background: var(--press);
   }
   .box :global(pre) {
-    padding: 22px 10px 12px;
-    min-height: 296px;
+    padding: 20px 10px 10px;
+    min-height: 280px;
   }
   footer {
-    overflow: hidden;
-    padding: 0 var(--edge) 104px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding-bottom: 24px;
     color: var(--muted);
-  }
-  .word {
-    font-size: 18.1vw;
-    line-height: 0.84;
-    letter-spacing: -0.07em;
-    margin-left: -0.05em;
-    padding-bottom: 0.1em;
-    color: var(--ink);
-    white-space: nowrap;
   }
   footer a {
     color: var(--ink);
@@ -217,41 +244,15 @@
     text-underline-offset: 3px;
   }
   @media (max-width: 760px) {
-    nav {
-      display: none;
-    }
-    .intro {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 24px;
-    }
-    .wall li {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: none;
-      row-gap: 12px;
-      padding: 18px 0 22px;
-    }
-    .name {
-      font-size: clamp(28px, 8.4vw, 56px);
-    }
-    .strip,
-    .wall p {
-      grid-column: 1 / -1;
-      grid-row: auto;
-      margin: 0;
-    }
-    .strip {
-      height: 112px;
-    }
-    .wall :global(.b) {
-      grid-column: 2;
-      grid-row: 1;
-    }
+    .grid,
     .use {
       grid-template-columns: minmax(0, 1fr);
     }
-    footer {
-      padding-bottom: 92px;
+    .grid {
+      row-gap: 40px;
+    }
+    .sets > span {
+      display: none;
     }
   }
 </style>

@@ -11,7 +11,7 @@
     children?: Snippet;
   };
   let { kind = "soft", size = "m", icon, on, children, href, class: extra = "", ...rest }: Props = $props();
-  const look = $derived(["b", kind, size, !children && "only", on && "on", extra].filter(Boolean).join(" "));
+  const look = $derived(["b", kind, size, (!children || rest["aria-label"]?.startsWith("Copy the code")) && "only", on && "on", extra].filter(Boolean).join(" "));
 </script>
 
 {#if href}
@@ -29,24 +29,21 @@
     gap: 8px;
     height: var(--h);
     padding: 0 15px;
-    border-radius: 12px;
-    font-weight: 560;
+    border-radius: 6px;
     white-space: nowrap;
     flex: none;
     user-select: none;
     transition: background-color 0.14s, color 0.14s, box-shadow 0.14s, scale 0.35s var(--spring);
   }
   .s {
-    --h: 34px;
-    padding: 0 12px;
-    border-radius: 10px;
-    font-size: 14px;
+    --h: 32px;
+    padding: 0 11px;
+    
   }
   .l {
-    --h: 50px;
+    --h: 46px;
     padding: 0 22px;
-    border-radius: 15px;
-    font-size: 16px;
+    
   }
   .only {
     width: var(--h);
@@ -57,9 +54,8 @@
     transition-duration: 0.14s, 0.14s, 0.14s, 0.08s;
   }
   .main {
-    background: var(--ink);
-    color: var(--ground);
-    box-shadow: inset 0 1px #ffffff40, inset 0 -1px #00000040, 0 1px 2px #0b0e1a40;
+    background: var(--lamp);
+    color: var(--on);
   }
   .soft {
     background: var(--soft);
@@ -69,8 +65,7 @@
   }
   .on {
     background: var(--lamp);
-    color: #0b0e1a;
-    box-shadow: inset 0 1px #ffffff80;
+    color: var(--on);
   }
   .b:disabled {
     opacity: 0.35;
@@ -78,7 +73,7 @@
   }
   @media (hover: hover) {
     .main:hover {
-      background: color-mix(in oklab, var(--ink) 86%, var(--ring));
+      background: color-mix(in oklab, var(--lamp) 88%, #8fb800);
     }
     .soft:hover {
       background: var(--press);
@@ -89,7 +84,7 @@
     }
     .on:hover {
       background: color-mix(in oklab, var(--lamp) 86%, #fff);
-      color: #0b0e1a;
+      color: var(--on);
     }
   }
   @media (pointer: coarse) {

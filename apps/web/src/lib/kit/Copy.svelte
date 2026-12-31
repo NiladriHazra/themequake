@@ -1,6 +1,6 @@
 <script lang="ts">
   import Button from "./Button.svelte";
-  let { text, label = "Copy", kind = "soft", size = "s" }: { text: string; label?: string; kind?: "main" | "soft" | "bare"; size?: "s" | "m" | "l" } = $props();
+  let { text, label = "Copy", kind = "soft", size = "s", name }: { text: string; label?: string; kind?: "main" | "soft" | "bare"; size?: "s" | "m" | "l"; name?: string } = $props();
   let said = $state("");
   let timer = 0;
   async function copy() {
@@ -15,4 +15,4 @@
   }
 </script>
 
-<Button {kind} {size} icon={said === "Copied" ? "check" : "copy"} onclick={copy}><span aria-live="polite">{said || label}</span></Button>
+<Button {kind} {size} icon={said === "Copied" ? "check" : "copy"} onclick={copy} aria-label={name}>{#if label}<span aria-live="polite">{said || label}</span>{/if}</Button>

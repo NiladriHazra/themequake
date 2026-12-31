@@ -48,7 +48,7 @@
 </script>
 
 <div class="slider" style:--p={part(value)}>
-  <span class="label">{label}</span>
+  <span>{label}</span>
   <input
     aria-label="{label}, typed"
     inputmode="decimal"
@@ -88,20 +88,16 @@
     grid-template-columns: 1fr auto;
     align-items: center;
   }
-  .label {
-    font-size: 14px;
-    font-weight: 520;
-  }
   input {
     width: 52px;
     height: 24px;
     padding: 0 6px;
     margin-right: -6px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 4px;
     background: none;
     text-align: right;
-    font-size: 13px;
+    
     font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
@@ -152,7 +148,7 @@
     height: 22px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 0 0 0.5px #0b0e1a33, 0 1px 2px #0b0e1a33, 0 3px 8px #0b0e1a2e;
+    box-shadow: 0 0 0 0.5px #3333, 0 3px 8px #3333;
     transition: scale 0.35s var(--spring);
   }
   .held .knob {

@@ -1,51 +1,46 @@
 @font-face {
-  font-family: "Inter";
-  src: url("/fonts/inter-latin-opsz-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-latin-opsz-normal.woff2") format("woff2");
+  font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
-  font-family: "Mona Sans";
-  src: url("/fonts/mona-sans-latin-wdth-normal.woff2") format("woff2");
-  font-weight: 200 900;
-  font-stretch: 75% 125%;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Geist Mono";
-  src: url("/fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
+  font-family: "Azeret Mono";
+  src: url("/fonts/azeret-mono-latin-wght-normal.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
 :root {
-  --ground: #ffffff;
-  --raised: #ffffff;
-  --soft: #f1f3f7;
-  --press: #e3e7ee;
-  --ink: #0b0e1a;
-  --muted: #5a6074;
-  --line: #dfe3eb;
-  --lamp: #ffc71f;
-  --ring: #2563ff;
-  --float: 0 0 0 1px #0b0e1a14, 0 2px 4px #0b0e1a0d, 0 18px 40px -8px #0b0e1a38;
-  --sans: "Inter", system-ui, sans-serif;
-  --show: "Mona Sans", "Inter", system-ui, sans-serif;
-  --mono: "Geist Mono", ui-monospace, monospace;
-  --edge: clamp(18px, 2.4vw, 40px);
+  --ground: #f9f8f2;
+  --raised: #f9f8f2;
+  --soft: #edebe3;
+  --press: #e0ddd2;
+  --ink: #333330;
+  --muted: #69675e;
+  --line: #dedbd0;
+  --lamp: #e6ff9c;
+  --on: #2b2c24;
+  --ring: #333330;
+  --bar: #e3e0d6b8;
+  --float: 0 1px 2px #33333014, 0 20px 50px -12px #33333047;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: "Azeret Mono", ui-monospace, monospace;
+  --edge: 16px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: linear(0, 0.29 9%, 0.77 21%, 1.02 31%, 1.09 39%, 1.08 47%, 1.01 65%, 0.995 78%, 1);
   color-scheme: light;
 }
 .dark {
-  --ground: #080a12;
-  --raised: #151824;
-  --soft: #1e2230;
-  --press: #2a2f41;
-  --ink: #f2f4fb;
-  --muted: #9ba2b8;
-  --line: #242939;
-  --ring: #7da2ff;
-  --float: 0 0 0 1px #ffffff17, inset 0 1px #ffffff12, 0 18px 44px -8px #000000b8;
+  --ground: #191916;
+  --raised: #24241f;
+  --soft: #2c2c27;
+  --press: #3a3a33;
+  --ink: #f1efe5;
+  --muted: #aeab9e;
+  --line: #36362f;
+  --ring: #e6ff9c;
+  --bar: #33332cb8;
+  --float: 0 1px 2px #0006, 0 20px 50px -12px #000c;
   color-scheme: dark;
 }
 *,
@@ -60,8 +55,8 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 450 15px/1.5 var(--sans);
-  letter-spacing: -0.011em;
+  font: 400 12.5px/1.55 var(--mono);
+  letter-spacing: -0.025em;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
@@ -105,13 +100,12 @@ img {
 }
 ::selection {
   background: var(--lamp);
-  color: #0b0e1a;
+  color: var(--on);
 }
-.show {
-  font-family: var(--show);
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.045em;
+.serif {
+  font-family: var(--serif);
+  font-weight: 300;
+  letter-spacing: -0.035em;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

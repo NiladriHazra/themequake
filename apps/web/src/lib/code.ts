@@ -1,4 +1,4 @@
-import type { Setting } from "$afterdark/index.js";
+import type { Setting } from "$themequake/index.js";
 import type { Entry } from "./effects";
 
 export type Flavour = "html" | "react" | "svelte";
@@ -18,12 +18,12 @@ export function call(e: Entry, opts: Record<string, Setting>) {
 
 export function code(e: Entry, opts: Record<string, Setting> = {}, from: [number, number] | null = null, how: Flavour = "html") {
   const lines = [`  effect: ${call(e, opts)},`, ...(from ? [`  from: [${from.map((v) => +v.toFixed(2)).join(", ")}],`] : [])];
-  const start = (to: string) => `afterdark(${to}, {\n${lines.join("\n")}\n})`;
-  const imports = `import { afterdark } from "/afterdark/index.js";\nimport ${e.code} from "/afterdark/effects/${e.id}.js";`;
+  const start = (to: string) => `themequake(${to}, {\n${lines.join("\n")}\n})`;
+  const imports = `import { themequake } from "/themequake/index.js";\nimport ${e.code} from "/themequake/effects/${e.id}.js";`;
   const deep = (s: string, by: string) => s.replace(/\n/g, `\n${by}`);
   if (how === "react")
-    return `import { useEffect, useRef } from "react";\nimport { afterdark } from "./afterdark/index.js";\nimport ${e.code} from "./afterdark/effects/${e.id}.js";\n\nexport function ThemeButton() {\n  const button = useRef(null);\n\n  useEffect(() => {\n    const lights = ${deep(start("button.current"), "    ")};\n    return () => lights.destroy();\n  }, []);\n\n  return <button ref={button}>Theme</button>;\n}`;
+    return `import { useEffect, useRef } from "react";\nimport { themequake } from "./themequake/index.js";\nimport ${e.code} from "./themequake/effects/${e.id}.js";\n\nexport function ThemeButton() {\n  const button = useRef(null);\n\n  useEffect(() => {\n    const lights = ${deep(start("button.current"), "    ")};\n    return () => lights.destroy();\n  }, []);\n\n  return <button ref={button}>Theme</button>;\n}`;
   if (how === "svelte")
-    return `<script>\n  import { afterdark } from "$lib/afterdark/index.js";\n  import ${e.code} from "$lib/afterdark/effects/${e.id}.js";\n\n  const theme = (button) => {\n    const lights = ${deep(start("button"), "    ")};\n    return () => lights.destroy();\n  };\n</script>\n\n<button {@attach theme}>Theme</button>`;
+    return `<script>\n  import { themequake } from "$lib/themequake/index.js";\n  import ${e.code} from "$lib/themequake/effects/${e.id}.js";\n\n  const theme = (button) => {\n    const lights = ${deep(start("button"), "    ")};\n    return () => lights.destroy();\n  };\n</script>\n\n<button {@attach theme}>Theme</button>`;
   return `<button id="theme">Theme</button>\n\n<script type="module">\n${deep(`  ${imports}\n\n${start('"#theme"')}`, "  ").replace(/^ {2}(?= {2})/, "").replace(/\n {2}\n/g, "\n\n")};\n</script>`;
 }

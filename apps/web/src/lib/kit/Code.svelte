@@ -8,18 +8,18 @@
 
 <style>
   pre {
-    font: 450 13px/1.65 var(--mono);
+    font: 400 12.5px/1.7 var(--mono);
     letter-spacing: 0;
     overflow: auto;
     tab-size: 2;
   }
   .s,
   .n {
-    color: #ffc71f;
+    color: var(--lamp);
   }
   :global(:root:not(.dark)) .s,
   :global(:root:not(.dark)) .n {
-    color: #1d4fd8;
+    color: #b0432a;
   }
   .w {
     color: var(--muted);

@@ -1,32 +1,29 @@
-// the one effect that has the page, and the hand on it. the dock, the panel and every strip on the site talk to this
-import { goto, replaceState } from "$app/navigation";
-import { hand, isDark, type Hand, type Setting } from "$afterdark/index.js";
-import { calm, paint, root, site } from "$afterdark/core/page.js";
+// the one effect that has the page, and the hand on it. every tile, the switch and the panel talk to this
+import { replaceState } from "$app/navigation";
+import { hand, isDark, type Hand, type Setting } from "$themequake/index.js";
+import { calm, paint, root, site } from "$themequake/core/page.js";
 import { effects, find, type Entry } from "./effects";
 
 export type Spot = [number, number];
 type Opts = Record<string, Setting>;
-type Snap = { opts: Opts; from: Spot | null };
+
 
 class Stage {
   id = $state(effects[0]!.id);
   opts = $state.raw<Opts>({ ...effects[0]!.fx.defaults });
-  from = $state.raw<Spot | null>(null);
   /** How dark it is: 0 is day, 1 is night, anything between is mid effect. */
   x = $state(0);
   held = $state(false);
   running = $state(false);
-  loop = $state(false);
   panel = $state(false);
-  studio = $state(false);
-  past = $state.raw<Snap[]>([]);
-  ahead = $state.raw<Snap[]>([]);
+  past = $state.raw<Opts[]>([]);
+  ahead = $state.raw<Opts[]>([]);
   e: Entry = $derived(find(this.id) ?? effects[0]!);
 
   #hand: Hand | null = null;
-  #last: Snap = { opts: this.opts, from: null };
+  #last: Opts = this.opts;
   #settle = 0;
-  #again = 0;
+  #turn = 0;
 
   start() {
     site.button = "[data-switch]";
@@ -40,10 +37,7 @@ class Stage {
       },
     });
     this.#warm();
-    return () => {
-      clearTimeout(this.#again);
-      this.#hand?.drop();
-    };
+    return () => this.#hand?.drop();
   }
   #made = () => this.e.fx(this.opts);
   #flip(dark: boolean) {
@@ -57,12 +51,10 @@ class Stage {
 
   /** Plays it, stops it, or turns it round when a switch is hit while it runs. */
   async play(el?: Element | null, from?: Spot) {
-    clearTimeout(this.#again);
     if (calm() || !this.#hand) return this.#flip(!isDark());
     if (this.running) return this.#hand.turn();
     this.running = true;
-    await this.#hand.run(1, { el, from: from ?? this.from });
-    if (this.loop) this.#again = window.setTimeout(() => this.loop && !this.held && this.play(), 900);
+    await this.#hand.run(1, { el, from });
   }
   /** Lets go: on to the end past half way, back if not. */
   release() {
@@ -76,60 +68,80 @@ class Stage {
     this.play();
   }
   stop() {
-    clearTimeout(this.#again);
-    this.loop = false;
     this.running = false;
     this.to(this.x);
   }
   /** Holds the page at x, where 0 is day and 1 is night. */
-  to(x: number, from?: Spot) {
-    clearTimeout(this.#again);
+  to(x: number) {
     if (calm() || !this.#hand) return (x > 0.5) !== isDark() ? this.#flip(x > 0.5) : undefined;
     this.running = false;
-    this.#hand.to(this.#hand.toDark ? x : 1 - x, { from: from ?? this.from, glide: true });
+    this.#hand.to(this.#hand.toDark ? x : 1 - x, { glide: true });
   }
   drop() {
     if (this.held && this.#hand) (this.running = true), this.#hand.run(-1);
   }
 
-  load(id: string, opts?: Opts, from: Spot | null = null) {
+  load(id: string, opts?: Opts) {
     const e = find(id);
     if (!e) return;
     if (id !== this.id || opts) {
       this.id = id;
       this.opts = { ...e.fx.defaults, ...opts };
-      this.from = from;
       this.past = this.ahead = [];
-      this.#last = { opts: this.opts, from };
+      this.#last = this.opts;
     }
     this.#hand?.use(this.#made());
     this.#warm();
   }
-  /** Picks an effect and shows it straight away. */
-  async pick(id: string) {
-    if (this.studio) await goto(`/studio/${id}`, { noScroll: true, keepFocus: true });
+  /** The pointer is over it: get its shaders ready so a click starts at once. */
+  near(e: Entry) {
+    if (!this.running && !this.held && !this.panel && !calm()) e.fx().warm().catch(() => {});
+  }
+  /** Plays it on this page. With the panel open it is loaded into that instead. */
+  async show(id: string, ev: MouseEvent) {
+    if (this.panel) return this.tune(id);
+    // the same one again turns it round, another one takes over
+    if (this.running && id === this.id) return this.play();
+    const el = ev.currentTarget as Element;
+    const from: Spot | undefined = ev.detail ? [ev.clientX, ev.clientY] : undefined;
+    const turn = ++this.#turn;
+    if (this.running) await this.#hand?.cut();
+    if (turn !== this.#turn) return;
     this.load(id);
-    if (!this.held) this.play();
+    this.play(el, from);
+  }
+  /** Opens it for changes, with the page hanging in the middle of it. */
+  tune(id: string) {
+    this.load(id);
+    this.panel = true;
+    this.running = false;
+    this.#pose();
+    this.#save();
+  }
+  close() {
+    this.panel = false;
+    this.drop();
+    replaceState(location.pathname, {});
   }
 
-  /** Nothing is held yet: bring the page to the moment that shows a change best. */
-  #show() {
-    if (this.held || calm()) return;
-    const best = (this.e.fx() as { fx: { mirror?: boolean } }).fx.mirror && isDark() ? 1 - this.e.best : this.e.best;
-    this.to(isDark() ? 1 - best : best);
+  /** Brings the page to the moment that shows this effect best. */
+  #pose() {
+    if (calm()) return;
+    const dark = this.held && this.#hand ? !this.#hand.toDark : isDark();
+    const best = (this.e.fx() as { fx: { mirror?: boolean } }).fx.mirror && dark ? 1 - this.e.best : this.e.best;
+    this.to(dark ? 1 - best : best);
   }
-  #changed(show = true) {
+  #changed() {
     this.#hand?.use(this.#made());
-    if (show) this.#show();
+    if (!this.held) this.#pose();
     clearTimeout(this.#settle);
     this.#settle = window.setTimeout(() => this.#keep(), 320);
   }
   #keep() {
-    const now = { opts: this.opts, from: this.from };
-    if (JSON.stringify(now) === JSON.stringify(this.#last)) return;
+    if (JSON.stringify(this.opts) === JSON.stringify(this.#last)) return;
     this.past = [...this.past.slice(-60), this.#last];
     this.ahead = [];
-    this.#last = now;
+    this.#last = this.opts;
     this.#save();
     this.#warm();
   }
@@ -141,11 +153,6 @@ class Stage {
     this.opts = { ...this.e.fx.defaults, speed: this.opts.speed ?? 1, ...set };
     this.#changed();
   }
-  begin(from: Spot | null) {
-    this.from = from;
-    this.#hand?.move(from);
-    this.#changed();
-  }
   back(by: 1 | -1) {
     const [take, give] = by < 0 ? [this.past, this.ahead] : [this.ahead, this.past];
     const to = take.at(-1);
@@ -155,11 +162,9 @@ class Stage {
     this.past = by < 0 ? rest : more;
     this.ahead = by < 0 ? more : rest;
     this.#last = to;
-    this.opts = to.opts;
-    this.from = to.from;
-    this.#hand?.move(to.from);
+    this.opts = to;
     this.#hand?.use(this.#made());
-    this.#show();
+    if (!this.held) this.#pose();
     this.#save();
   }
   dice() {
@@ -182,28 +187,26 @@ class Stage {
 
   /** The link carries what you changed. */
   #save() {
-    if (!this.studio) return;
-    const p = new URLSearchParams();
+    if (!this.panel) return;
+    const p = new URLSearchParams({ e: this.id });
     for (const [k, v] of Object.entries(this.opts)) if (v !== this.e.fx.defaults[k]) p.set(k, String(v));
-    if (this.from) p.set("at", this.from.join());
-    replaceState(`${location.pathname}${p.size ? `#${p}` : ""}`, {});
+    replaceState(`${location.pathname}#${p}`, {});
   }
-  /** Reads a studio link back. */
-  read(id: string) {
-    const e = find(id);
-    if (!e || location.hash.length < 2) return this.load(id);
+  /** Reads such a link back. */
+  read() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const e = find(p.get("e") ?? "");
+    if (!e) return;
     const opts: Opts = {};
-    let from: Spot | null = null;
-    for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+    for (const [k, v] of p) {
       const c = k === "speed" ? { type: undefined, min: 0.25, max: 3 } : e.fx.controls[k];
-      if (k === "at") {
-        const [x = -1, y = -1] = v.split(",").map(Number);
-        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) from = [x, y];
-      } else if (c?.type === "color") {
+      if (c?.type === "color") {
         if (/^#[0-9a-f]{6}$/i.test(v)) opts[k] = v;
-      } else if (c && Number.isFinite(+v)) opts[k] = Math.min(c.max ?? 1, Math.max(c.min ?? 0, +v));
+      } else if (c && v && Number.isFinite(+v)) opts[k] = Math.min(c.max ?? 1, Math.max(c.min ?? 0, +v));
     }
-    this.load(id, opts, from);
+    this.load(e.id, opts);
+    this.panel = true;
+    this.#pose();
   }
 }
 export const stage = new Stage();

@@ -1,4 +1,4 @@
-//! The physics of Afterdark. Everything heavy is worked out once when the button is pressed and kept as
+//! The physics of Themequake. Everything heavy is worked out once when the button is pressed and kept as
 //! frames, so an effect can play forwards, backwards or stand still without simulating again.
 
 mod cloth;

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "name": "Afterdark",
+  "name": "Themequake",
   "mode": "serverless",
-  "subdomain": "afterdark",
+  "subdomain": "themequake",
   "build": { "dockerfile": "Dockerfile" },
   "port": 8080,
   "healthPath": "/api/health"

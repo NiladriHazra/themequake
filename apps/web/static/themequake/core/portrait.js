@@ -1,0 +1,27 @@
+// one model by itself on a clear canvas, for a tile, an icon or a loading screen. small, and nothing to do with the page
+import { FULL, HEAD, mesh, program } from "./gl.js";
+import { sculpt } from "./clay.js";
+
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+
+/** Gives back a function that draws the model. show: how it likes to be seen: yaw, pitch, roll, size, joints, up. */
+export function portrait(canvas, model) {
+  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true });
+  if (!gl) return () => false;
+  const own = model.paint && program(gl, FULL, `${HEAD}uniform float u_j[16],u_yaw,u_pitch; in vec2 v_uv; out vec4 o; ${model.paint}`);
+  const full = own && mesh(gl, [2]).fill(new Float32Array([-1, -1, 3, -1, -1, 3]));
+  const body = own ? null : sculpt(gl, model);
+  const s = model.show || {};
+  return ({ yaw = s.yaw || 0, pitch = s.pitch || 0, roll = s.roll || 0, j = s.j || [], x = 0, up = 0, big = 1, sec = 1, floor = s.floor, under } = {}) => {
+    const [w, h] = [canvas.width, canvas.height];
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    // something of your own to stand on, drawn first. a texture given back is what glass will bend
+    const seen = under?.(gl, w, h);
+    const base = { u_size: [w, h], u_o: [w / 2, h / 2], u_t: 0, u_sec: sec, u_unit: h / 600, u_px: 1, u_new: seen || undefined };
+    if (own) gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, model.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA), own({ ...base, u_yaw: yaw, u_pitch: pitch, u_j: Float32Array.from({ length: 16 }, (_, i) => j[i] || 0) }), full.draw(), gl.disable(gl.BLEND);
+    else body(base, { x: w * (0.5 + (s.x || 0) + x), y: h * (0.5 - (s.up || 0) - up), z: 0, size: h * (s.size || 0.3) * big, yaw, pitch, roll, j, floor: floor ? floor + up / (s.size || 0.3) / big : 0, shadow: floor ? 1 : 0, bg: seen ? [-1, 0, 0] : hex(s.bg || "#dddddd"), rim: s.rim || [0, 0, 0] });
+    return true;
+  };
+}
