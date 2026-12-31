@@ -1014,4 +1014,7 @@
       padding: 10px 0;
     }
   }
+  .pill.real {
+    gap: 0.28em;
+  }
 </style>
