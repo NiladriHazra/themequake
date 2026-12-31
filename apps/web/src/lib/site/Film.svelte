@@ -9,6 +9,8 @@
   let film: HTMLVideoElement;
   let seen = $state(false);
   let quiet = $state(true);
+  // the still stays on top until the film really moves, so its empty first frame is never seen
+  let live = $state(false);
 
   onMount(() => {
     quiet = calm();
@@ -28,7 +30,7 @@
 
 <img class="day" src="/films/{id}.webp" alt="" width="960" height="540" loading={soon ? "eager" : "lazy"} />
 <img class="night" src="/films/{id}-night.webp" alt="" width="960" height="540" loading="lazy" />
-<video bind:this={film} src="/films/{id}.mp4" muted loop playsinline preload={soon ? "auto" : "none"} disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<video bind:this={film} class:live onplaying={() => (live = true)} src="/films/{id}.mp4" muted loop playsinline preload={soon && !quiet ? "auto" : "none"} disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
   img,
@@ -38,6 +40,12 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  video {
+    opacity: 0;
+  }
+  .live {
+    opacity: 1;
   }
   .night,
   :global(.dark) .day {
