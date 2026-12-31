@@ -55,7 +55,7 @@
   <section class="effects" id="effects">
     <div class="head">
       <h2>Twelve ways to end the day</h2>
-      <p>Hover to run one, click to turn it round.</p>
+      <p>Click one and it takes this whole page.</p>
     </div>
     <Wall />
   </section>

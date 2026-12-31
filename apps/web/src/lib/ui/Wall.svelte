@@ -1,5 +1,5 @@
 <script lang="ts">
-  // every effect at once. each tile rests on its best moment; one at a time plays both ways, and the one under your hand always does
+  // every effect at once. each tile rests on its best moment; one at a time plays both ways, and the one under your hand always does. a click plays it over the whole page
   import { onMount } from "svelte";
   import { playing, type Film } from "$afterdark/index.js";
   import { effects, type Entry } from "$lib/effects";
@@ -20,7 +20,7 @@
   let night = $state(false);
 
   let hand: Tile | null = null;
-  let act: { tile: Tile; films: [Film, Film]; dark: boolean; t: number; dir: 1 | -1; rest: number; turns: number } | null = null;
+  let act: { tile: Tile; films: [Film, Film]; dark: boolean; t: number; rest: number; turns: number } | null = null;
   let turn = -1;
   let busy = false;
   let pause = 0.6;
@@ -61,17 +61,10 @@
     const on = await sample(tile.e.page, W, H, scale(tile.canvas));
     const films = (await Promise.all([film(tile.e.fx(), on, true), film(tile.e.fx(), on, false)])) as [Film, Film];
     rest();
-    act = { tile, films, dark: true, t: 0, dir: 1, rest: 0, turns: 0 };
+    act = { tile, films, dark: true, t: 0, rest: 0, turns: 0 };
     live = tile.e.id;
     night = false;
   }
-  function flip(tile: Tile) {
-    hand = tile;
-    if (act?.tile !== tile) return;
-    if (act.rest > 0) act.rest = 0;
-    else act.dir = act.dir === 1 ? -1 : 1;
-  }
-
   function step(dt: number) {
     if (busy || playing()) return;
     const doing = (p: Promise<void>, tile: Tile) => {
@@ -106,13 +99,10 @@
       act.dark = !act.dark;
       act.t = 0;
     }
-    act.t = Math.min(1, Math.max(0, act.t + (dt * act.dir) / act.tile.e.fx.seconds));
+    act.t = Math.min(1, Math.max(0, act.t + dt / act.tile.e.fx.seconds));
     show(act.tile, act.films[act.dark ? 0 : 1], act.t);
     night = act.t > 0.5 ? act.dark : !act.dark;
-    if (act.t === 1 || act.t === 0) {
-      // turned round and played back to where it began counts as that side
-      if (act.t === 0) act.dark = !act.dark;
-      act.dir = 1;
+    if (act.t === 1) {
       act.t = 0;
       act.rest = 0.9;
       act.turns++;
@@ -149,9 +139,10 @@
     };
   });
 
-  function whole(e: Entry, el: EventTarget | null) {
-    lights.load(e.id);
-    lights.play(undefined, el instanceof Element ? el : undefined);
+  // a click gives the effect the whole page, starting where the finger landed. a second click turns it round
+  function whole(e: Entry, at: MouseEvent & { currentTarget: HTMLElement }) {
+    if (!playing()) lights.load(e.id);
+    lights.play(at.detail ? [at.clientX, at.clientY] : undefined, at.currentTarget);
   }
 </script>
 
@@ -161,7 +152,7 @@
       onpointerenter={(e) => e.pointerType === "mouse" && (hand = tile)}
       onpointerleave={(e) => e.pointerType === "mouse" && hand === tile && (hand = null)}
     >
-      <button class="screen" onclick={() => flip(tile)} aria-label="Play {tile.e.name}">
+      <button class="screen" onclick={(e) => whole(tile.e, e)} aria-label="Play {tile.e.name} on the whole page">
         <canvas {@attach (el) => void (tile.canvas = el)} width="640" height="400"></canvas>
       </button>
       <div class="about">
@@ -170,7 +161,6 @@
         <p>{tile.e.line}</p>
       </div>
       <div class="do">
-        <button onclick={(e) => whole(tile.e, e.currentTarget)}>Play it on this page</button>
         <a href="/studio/{tile.e.id}">Customize</a>
       </div>
     </li>
