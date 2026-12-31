@@ -237,7 +237,7 @@ export function fit(k, w, h, dpr, solid, loose) {
   let set = k.sets.get(key);
   if (!set) {
     // the page, two artboards and a film strip are the most that is ever on the go
-    if (k.sets.size > 3) {
+    if (k.sets.size > 5) {
       const [old, s] = k.sets.entries().next().value;
       s.chain.forEach((t) => t.free());
       if (s.ms) gl.deleteFramebuffer(s.ms.fbo), s.ms.rb.forEach((r) => gl.deleteRenderbuffer(r));

@@ -1,8 +1,7 @@
 import { mix, painted, sat, ss } from "../core/gl.js";
-import { sculpt } from "../core/clay.js";
+import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
 import { ease } from "../core/trail.js";
-import chimp from "../models/chimp.js";
 
 // the other page is printed on a roller blind. it hangs from the top and sags where the weight is
 const body = `uniform float u_low,u_at,u_sag,u_sway,u_wood; uniform vec3 u_tone;
@@ -14,10 +13,15 @@ void main(){ vec2 p=start(); float y=edge(p.x),px=2./u_size.y,s=p.y-y; float bar
   float R=.05*(1.-.3*sat((1.-u_low)*.5)),ry=(p.y-1.+R*.35)/R; float have=ss(1.2,1.06,u_low)*(1.-ss(.55,.95,-u_low)); if(abs(ry)<1.&&have>0.){ float n=sqrt(1.-ry*ry); vec3 b=Next(vec2(-asp*.988,.2))*(.35+.8*sat(ry*.3+n*.85))+pow(sat(ry*.4+n*.9),14.)*.12; c=mix(c,b,have*ss(1.,.94,abs(ry))); } else if(p.y<1.-R*1.3) c*=1.-.35*have*exp(-(1.-R*1.35-p.y)*16.);
   o=vec4(c,1.); }`;
 
+// the arms go up to the bar, wherever the body swings to
+const UP = 1.3, L = "mixamorig:Left", R = "mixamorig:Right", X = [1, 0, 0], Z = [0, 0, 1];
+const arm = (S, side, y) => [S + "Arm", S + "ForeArm", S + "Hand", [side * 0.3, y, 0.06], [side, 0, -0.3]];
+
 export default define({
   id: "blind",
   name: "Swing Shift",
   line: "A chimp grabs the bar and rides the blind down. Three good yanks and it is night.",
+  cast: ["chimp"],
   seconds: 3.3,
   ends: 0.97,
   controls: {
@@ -26,7 +30,7 @@ export default define({
     sag: { label: "Weight", min: 0, max: 2.5, step: 0.05, value: 1 },
     swing: { label: "Swing", min: 0, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ back: painted(gl, body), chimp: sculpt(gl, chimp) }),
+  make: (gl) => ({ back: painted(gl, body), chimp: actor(gl, "chimp", { fur: { long: 0.05, strands: 90, shells: 20, comb: [0, -0.7, -0.3] }, sheen: 0.5, expo: 1.35 }) }),
   scene({ tools, full, w, h, ox, opts }) {
     const size = Math.min(h * 0.26, w * 0.34) * opts.size;
     const side = ox > w * 0.5 ? -1 : 1;
@@ -46,17 +50,27 @@ export default define({
       }
       const grab = ease(t / 0.13);
       const x = at + Math.sin(t * 17) * w * 0.035 * opts.swing * ss(0.12, 0.2, t) * (1 - ss(0.6, 0.75, t));
-      const L = 1.1 - low * 2.15;
+      const low1 = 1.1 - low * 2.15;
       const weight = opts.sag * ss(0.1, 0.16, t) * (0.6 + 0.8 * jolt) * (1 - ss(0.72, 0.8, t));
-      tools.back({ ...base, u_low: L, u_at: ((x - w / 2) / h) * 2, u_sag: weight, u_sway: jolt * 0.8, u_wood: 1, u_tone: tone });
+      tools.back({ ...base, u_low: low1, u_at: ((x - w / 2) / h) * 2, u_sag: weight, u_sway: jolt * 0.8, u_wood: 1, u_tone: tone });
       full.draw();
-      const bar = h / 2 - (L - 0.022 - weight * 0.1) * (h / 2);
+      const bar = h / 2 - (low1 - 0.022 - weight * 0.1) * (h / 2);
       // leaps up from below to catch it, and drops out of the bottom at the end
       const jump = 1 - grab;
-      const y = bar + size * 1.16 + jump * h * 1.0;
+      const y = bar + size * UP + jump * h * 1.0;
       const swing = Math.sin(t * 17 + 0.9) * 0.26 * opts.swing * ss(0.12, 0.2, t);
       const kick = Math.sin(sec * 11) * 0.45 + jolt * 0.55;
-      if (y < h + size * 1.7) tools.chimp(base, { x: x - Math.sin(swing) * size, y, z: 0.22, size, yaw: 0.22 * Math.sin(t * 9) * side, pitch: 0.02, roll: swing, j: [mix(2.2, 2.93, grab), mix(2.2, 2.93, grab), -kick * 0.9, kick * 0.7, 0.35 * Math.sin(t * 13), 0.35 + 0.65 * jolt, (t > 0.26 && t < 0.275) || (t > 0.57 && t < 0.585) ? 1 : 0, 0.12 + 0.3 * jolt, 0.18 * Math.sin(t * 13 + 1)], shadow: 0.8 });
+      const sway = Math.sin(t * 17 - 0.6) * opts.swing * ss(0.12, 0.2, t), tuck = 0.35 + 0.9 * jolt + 0.7 * jump;
+      if (y < h + size * 1.7)
+        tools.chimp(base, {
+          x: x - Math.sin(swing) * size, y, z: 0.22, size, yaw: 0.3 * Math.sin(t * 9) * side, pitch: 0.04, roll: swing, shadow: 0.8, floor: 0,
+          reach: [arm(L, 1, UP - 0.12 * jump), arm(R, -1, UP - 0.2 * jump)],
+          bend: {
+            [L + "UpLeg"]: [[X, -tuck - 0.25 * sway], [Z, 0.22 + 0.2 * sway]], [R + "UpLeg"]: [[X, -tuck * 0.7 + 0.25 * sway], [Z, -0.22 + 0.2 * sway]],
+            [L + "Leg"]: [X, tuck * 1.5 + 0.2 * kick], [R + "Leg"]: [X, tuck * 1.2 - 0.2 * kick],
+            "mixamorig:Spine1": [Z, 0.12 * sway], "mixamorig:Head": [[[0, 1, 0], 0.5 * Math.sin(t * 13)], [X, 0.12 + 0.2 * jolt]],
+          },
+        });
       const i = Math.floor(sec * 60), s = jolt * 0.0022;
       return { bloom: 0.15, shake: [0, Math.cos(i * 7.7) * s] };
     };

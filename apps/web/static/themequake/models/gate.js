@@ -1,8 +1,0 @@
-// a ring of sparks with a drawn seal in it
-const paint = `
-float ln(float d,float w){ return exp(-abs(d)*w); }
-float ngon(vec2 p,float n,float r){ float a=atan(p.y,p.x),s=TAU/n; a=mod(a+s*.5,s)-s*.5; return length(p)*cos(a)-r*cos(s*.5); }
-void main(){ vec2 q=toU(v_uv*u_size)*1.32; q.x/=.86; q=rot(-.12)*q; float r=length(q),a=atan(q.y,q.x),t=u_sec; vec3 F=vec3(1.,.42,.06); vec2 u=rot(t*.5+u_yaw)*q,v=rot(-t*.7)*q; float w=95.; float R=.84; float s=ln(r-.74,w)+ln(r-.67,w)*.8+ln(r-.40,w)+ln(r-.16,w)+ln(ngon(u,4.,.67),w)+ln(ngon(rot(PI/4.)*u,4.,.67),w)+ln(ngon(v,3.,.40),w)+ln(ngon(rot(PI)*v,3.,.40),w); float g=atan(v.y,v.x)/TAU*20.; vec2 cc=vec2((fract(g)-.5)*2.6,(r-.535)/.07); float k=hash(vec2(floor(g),3.)); if(abs(cc.y)<1.) s+=ss(.16,.03,min(abs(length(cc)-.6),abs(cc.x+cc.y*(k-.5)*2.)))*.8; s*=step(r,R-.03);
-  float n=vn(vec2(a*24.-t*18.,r*8.)),m=mix(.5,fbm(vec2(a*3.-t*6.,r*4.)),ss(0.,.3,PI-abs(a))); float e=r-R-(m-.5)*.09; float str=exp(-abs(e)*(e>0.?9.:24.))*pow(n,2.2)*3.2; float band=exp(-abs(e)*30.); float sp=0.; for(int l=0;l<3;l++){ float N=34.+20.*float(l),x=(a+r*1.5)/TAU*N-t*(1.+float(l)),c=floor(x); float h=hash(vec2(c,float(l)+2.)); float rr=R+.05+fract(h*7.+t*(.6+h))*.42; float dd=length(vec2((fract(x)-.5)*TAU/N*r*1.7,(r-rr)*.35)); sp+=ss(.013,.0,dd)*(1.-(rr-R)/.5)*2.2; }
-  vec3 c=mix(F,vec3(1.,.8,.42),.4)*s*1.0+F*(band*1.6+str)+vec3(1.,.84,.5)*exp(-abs(e)*95.)*2.4+vec3(1.,.72,.3)*sp+F*exp(-abs(e)*6.)*.18; float al=r<R?.94:0.; al=max(al,sat(max(c.r,c.g))); if(r<R) c+=vec3(.05,.02,.035)*(1.-r); c=c/(1.+.22*c); o=vec4(c*1.08,al); }`;
-export default { show: { bg: "#123c44" }, paint };

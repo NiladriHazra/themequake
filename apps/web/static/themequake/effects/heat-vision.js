@@ -1,7 +1,26 @@
-import { hex, painted } from "../core/gl.js";
+import { aside, hex, painted } from "../core/gl.js";
 import { define } from "../core/show.js";
 
-const F = `uniform vec3 u_beam;uniform vec3 u_ember;uniform float u_width;uniform float u_burn;uniform float u_haze;
+const TRAIL = `uniform float u_burn;
+vec2 look(float s) {
+return vec2(sin(s * PI * 3.2 - .9) * asp * .74, mix(.72, -.72, s) + .1 * sin(s * 21.));
+}
+void main() {
+vec2 p = start(); float burn = u_burn, s = sat((t - .09) / .62), on = step(.0001, s);
+float f = -9.;
+float heat = 0.;
+for (int i = 0; i < 46; i++) {
+float k = float(i) / 45.;
+if (k > s + .011) { break; }
+k = min(k, s);
+float age = (s - k) + max(t - .71, 0.) * 2.4;
+float d = length(p - look(k));
+f = max(f, (.018 + age * .62 * burn + age * age * 1.9 * burn) * on - d);
+heat += exp(-d * 7. - age * 7.) * .16;
+}
+o = vec4(f, heat, 0., 1.);
+}`;
+const F = `uniform sampler2D u_trail;uniform vec3 u_beam;uniform vec3 u_ember;uniform float u_width;uniform float u_burn;uniform float u_haze;
 vec2 look(float s) {
 return vec2(sin(s * PI * 3.2 - .9) * asp * .74, mix(.72, -.72, s) + .1 * sin(s * 21.));
 }
@@ -17,17 +36,7 @@ float fire = ss(.06, .09, t) * (1. - ss(.70, .74, t));
 float on = step(.0001, s);
 vec2 spot = look(s);
 // How long ago did the beam pass, and how far has the burn eaten since?
-float f = -9.;
-float heat = 0.;
-for (int i = 0; i < 46; i++) {
-float k = float(i) / 45.;
-if (k > s + .011) { break; }
-k = min(k, s);
-float age = (s - k) + max(t - .71, 0.) * 2.4;
-float d = length(p - look(k));
-f = max(f, (.018 + age * .62 * burn + age * age * 1.9 * burn) * on - d);
-heat += exp(-d * 7. - age * 7.) * .16;
-}
+vec2 mark = texture(u_trail, vec2(v_uv.x, 1. - v_uv.y)).rg; float f = mark.x, heat = mark.y;
 float ns = fbm4(p * 5. + 3.) * .62 + fbm4(p * 17.) * .38;
 f += (ns - .52) * .24 * ss(0., .03, s);
 heat = min(heat * fire, 1.2);
@@ -101,9 +110,10 @@ export default define({
     burn: { label: "Burn", min: 0.4, max: 2, step: 0.05, value: 1 },
     haze: { label: "Haze", min: 0, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ paint: painted(gl, F) }),
-  scene: ({ tools, full, opts }) => (t, sec, base) => {
-    tools.paint({ ...base, u_beam: hex(opts.beam), u_ember: hex(opts.ember), u_width: opts.width, u_burn: opts.burn, u_haze: opts.haze });
+  make: (gl) => ({ trail: painted(gl, TRAIL), paint: painted(gl, F) }),
+  scene: ({ k, tools, full, opts }) => (t, sec, base) => {
+    const trail = aside(k, 1, () => (tools.trail({ ...base, u_burn: opts.burn }), full.draw()));
+    tools.paint({ ...base, u_trail: trail, u_beam: hex(opts.beam), u_ember: hex(opts.ember), u_width: opts.width, u_burn: opts.burn, u_haze: opts.haze });
     full.draw();
     return { bloom: 0.4 };
   },

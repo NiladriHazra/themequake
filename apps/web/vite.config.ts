@@ -4,5 +4,5 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [tailwindcss(), sveltekit()],
-  server: { host: true },
+  server: { host: true, fs: { allow: ["static/themequake"] } },
 });

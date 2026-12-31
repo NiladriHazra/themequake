@@ -1,9 +1,11 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
+import { pace } from "./clay.js";
 import { capture, warmCapture } from "./capture.js";
 import { away, begin, end, fit, mesh, picture, sat, stage } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
+import { fetchCast } from "./cast.js";
 
 const view = () => {
   const w = root().clientWidth;
@@ -67,7 +69,7 @@ const program = (k, fx) => {
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
 export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {
   const k = stage();
-  const open = fx.rust ? await loadCore() : null;
+  const [open] = await Promise.all([fx.rust ? loadCore() : null, ...(fx.cast || []).map(fetchCast)]);
   const { gl } = k;
   const unit = sat(Math.min(h, w * 1.2) / 900, 0.12, 1.5);
   const tools = program(k, fx);
@@ -92,6 +94,16 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     if (c.canvas.width !== W || c.canvas.height !== H) (c.canvas.width = W), (c.canvas.height = H);
     c.drawImage(k.canvas, 0, k.canvas.height - H, W, H, 0, 0, W, H);
   };
+  /** Runs a few moments very small, so the first real frame has nothing left to get ready. */
+  at.warm = () => {
+    for (const t of [0.02, 0.35, 0.75]) {
+      const moment = t * (fx.ends || 1);
+      fit(k, w, h, 0.12, fx.solid, true);
+      begin(k);
+      end(k, draw(moment, t * fx.seconds, { ...base, u_px: 0.12, u_t: moment, u_sec: t * fx.seconds }) || {});
+    }
+    return at;
+  };
   at.free = () => made.forEach((m) => m.free());
   return at;
 }
@@ -113,7 +125,7 @@ function prepare(fx, opts, pics, origin, toDark) {
       p.then((d) => d.free(), () => {});
       ready.delete(old);
     }
-    ready.set(id, scene(fx, opts, { ...pics, origin, toDark }));
+    ready.set(id, scene(fx, opts, { ...pics, origin, toDark }).then((d) => (now ? d : d.warm())));
   }
   return ready.get(id);
 }
@@ -137,6 +149,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
           // a slow frame stretches the moment instead of skipping it
           const dt = last === null ? 0 : sat((time - last) / 1000, 0, 0.034);
           last = time;
+          if (sec > 0.1) pace(dt);
           sec += dt;
           t = sat(t + (dt * me.dir * site.speed) / length);
           if (me.over || t >= 1 || (me.dir < 0 && t <= 0)) return done();
@@ -305,9 +318,9 @@ export function define(fx) {
       opts,
       async warm() {
         next = { fx, opts };
-        program(stage(), fx);
         listen();
-        await Promise.all([fx.rust && loadCore(), warmCapture()]);
+        await Promise.all([fx.rust && loadCore(), warmCapture(), ...(fx.cast || []).map(fetchCast)]);
+        program(stage(), fx);
         later(60);
       },
       play: (click) => run(fx, opts, click),

@@ -2,7 +2,7 @@ import { hex, quad, sat, ss } from "../core/gl.js";
 import { define } from "../core/show.js";
 
 // light really is bent here: every ray near the hole is walked through curved space, so the disc folds over the top by itself
-const F = `uniform vec3 u_tint,u_ink; uniform vec2 u_at; uniform float u_R,u_eat,u_swirl,u_tilt,u_glow,u_lens,u_wide,u_star;
+const F = `uniform vec3 u_tint,u_ink; uniform vec2 u_at; uniform float u_R,u_eat,u_swirl,u_tilt,u_glow,u_lens,u_wide,u_star,u_born,u_pin,u_far;
 vec3 disc(vec3 q,vec3 v,mat3 M,inout float a){ float r=length(q),in_=2.3,out_=in_+u_wide; if(r<in_||r>out_) return vec3(0.); vec3 l=q*M; float th=atan(l.z,l.x),w=(r-in_)/u_wide;
   float sp=u_sec*7./pow(r,1.5)*2.2,s=th+sp; float n=fbm(vec2(r*3.6,1.)+vec2(cos(s),sin(s))*2.2)*.6+vn(vec2(r*17.,s*1.6))*.25+vn(vec2(r*42.,s*2.+9.))*.15;
   float d=ss(0.,.08,w)*pow(1.-w,1.5)*(.25+1.5*n*n*2.); vec3 go=normalize(M*vec3(-l.z,0.,l.x)); float dop=pow(1./(1.-dot(go,v)*-.52/sqrt(r*.42)),3.);
@@ -10,9 +10,13 @@ vec3 disc(vec3 q,vec3 v,mat3 M,inout float a){ float r=length(q),in_=2.3,out_=in
 vec3 stars(vec2 p){ vec2 g=p/(17.*u_unit),i=floor(g),h=hash2(i); float d=length(fract(g)-.2-.6*h); return vec3(.8,.88,1.)*step(.9,hash(i+3.))*exp(-d*d*90.)*(.4+hash(i+9.)*1.4); }
 // the page as it falls in. what is at r now started further out, and turned on the way
 vec3 fall(vec2 p){ vec2 d=p-u_at; float r=length(d),H=u_size.y,K=u_eat*H,r0=sqrt(r*r+K*K),a=u_swirl*(K/H)*(.35*H/(r+.12*H)); vec2 s=u_at+rot(-a)*(d/max(r,.001)*r0);
-  vec2 e=min(s,u_size-s); float in_=ss(-1.,1.,min(e.x,e.y)); vec3 n=next(p); float dim=u_star; n=mix(n,vec3(.008,.009,.014)+stars(p),dim);
+  vec2 e=min(s,u_size-s); float in_=ss(-1.,1.,min(e.x,e.y)); vec3 sky=vec3(.008,.009,.014)+stars(p),n=sky;
+  // and what comes back out: the whole other page, squeezed into a ball that unrolls until it is flat again
+  if(u_born>0.){ float Rf=u_born*u_far,left=1.-u_born,x=r/Rf; if(x<1.){ vec2 g=u_at+rot(left*left*3.4*(1.-x*.6))*(d/max(r,.001))*u_far*pow(max(x,1e-4),mix(2.1,1.,u_born)*1.); g=u_size-abs(u_size-abs(g)); float on=1.; float round_=sqrt(max(1.-x*x,0.)); vec3 b=next(g); b*=mix(1.,.35+.75*round_,min(left*2.2,1.)); b+=u_tint*pow(1.-round_,3.)*1.2*min(left*2.,1.); n=mix(sky,b,on); } float rim=(r-Rf)/H; n+=mix(u_tint,vec3(1.),.55)*exp(-abs(rim)*mix(90.,30.,u_born))*min(left*2.6,1.)*1.7; }
+  n+=mix(u_tint,vec3(1.),.6)*u_pin*(.00022/(r*r/(H*H)+.00006)+.012*exp(-abs(d.y)/H*260.)*exp(-abs(d.x)/H*3.2)*60.*.5);
+  n=mix(next(p),n,max(u_star,step(1e-4,u_born)));
   vec3 o=was(s); float st=(r0-r)/H; o*=1.-.55*sat(st*1.2); o+=u_tint*.35*sat(st*st*2.)*exp(-r/H*5.);
-  float sh=ss(-46.*u_unit,0.,min(e.x,e.y))*(1.-in_); n*=1.-.35*sh*step(.001,K); return mix(n,o,in_); }
+  float sh=ss(-46.*u_unit,0.,min(e.x,e.y))*(1.-in_); n*=1.-.35*sh*step(.001,K)*step(u_born,0.); if(u_born>0.) return n; return mix(n,o,in_); }
 void main(){ vec2 p=v_uv*u_size; if(u_R<.5){ o=vec4(fall(p),1.); return; }
   vec2 b=(p-u_at)/u_R; float B=length(b); vec3 glow=vec3(0.); float T=1.; vec2 q=p; bool in_=false;
   if(B<9.){ vec3 x=vec3(b,9.),v=vec3(0.,0.,-1.); mat3 M=spin2(u_tilt); vec3 N=M*vec3(0,1,0); float h2=dot(cross(x,v),cross(x,v)); float side=dot(x,N);
@@ -25,8 +29,9 @@ void main(){ vec2 p=v_uv*u_size; if(u_R<.5){ o=vec4(fall(p),1.); return; }
 export default define({
   id: "event-horizon",
   name: "Event Horizon",
-  line: "A black hole opens under your cursor. The page goes round, and in.",
-  seconds: 3.4,
+  line: "A black hole swallows your page, shuts, and spits the other one back out.",
+  seconds: 3.7,
+  ends: 0.98,
   controls: {
     disc: { label: "Disc", type: "color", value: "#ff8a3c" },
     size: { label: "Size", min: 0.4, max: 1.8, step: 0.05, value: 1 },
@@ -47,15 +52,17 @@ ${F}`),
       const move = ss(0.05, 0.42, t);
       const at = [ox + (c[0] - ox) * move, oy + (c[1] - oy) * move];
       const grow = ss(0, 0.4, t);
-      const gone = ss(0.76, 0.93, t);
-      const R = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) ** 1.5 * (1 + 0.1 * Math.sin(sat((t - 0.68) / 0.09) * Math.PI));
-      const e = sat((t - 0.04) / 0.68);
+      // one last gulp, then it falls in on itself
+      const shut = sat((t - 0.655) / 0.075), gone = shut * shut * shut;
+      const R = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) * (1 + 0.16 * Math.sin(sat((t - 0.57) / 0.1) * Math.PI));
+      const e = sat((t - 0.04) / 0.6);
       const eat = e * e * e * 1.75 * Math.max(1, w / h);
-      tools.hole({ ...base, u_tint: hex(opts.disc), u_at: at, u_R: R, u_eat: eat, u_swirl: opts.swirl * 1.6, u_tilt: (opts.tilt * Math.PI) / 180, u_roll: (opts.roll * Math.PI) / 180, u_glow: opts.glow, u_lens: opts.lens, u_wide: opts.wide, u_star: 0.9 * ss(0.1, 0.4, t) * (1 - ss(0.7, 0.92, t)) });
+      const b = sat((t - 0.765) / 0.205), born = 1 - (1 - b) ** 3.2;
+      const pin = Math.exp(-(((t - 0.745) / (t < 0.745 ? 0.022 : 0.014)) ** 2));
+      const far = Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1])) * 1.01;
+      tools.hole({ ...base, u_tint: hex(opts.disc), u_at: at, u_R: R, u_eat: eat, u_swirl: opts.swirl * 1.6, u_tilt: (opts.tilt * Math.PI) / 180, u_roll: (opts.roll * Math.PI) / 180, u_glow: opts.glow, u_lens: opts.lens, u_wide: opts.wide, u_star: ss(0.08, 0.34, t), u_born: born, u_pin: pin, u_far: far });
       full.draw();
-      const f = Math.exp(-(((t - 0.915) / 0.022) ** 2)) * 0.55;
-      const tint = hex(opts.disc);
-      return { bloom: 0.55 * opts.glow, split: 0.01 * grow * (1 - gone), from: [at[0] / w, at[1] / h], flash: tint.map((v) => (0.5 + v * 0.5) * f) };
+      return { bloom: 0.55 * opts.glow * (1 - born * born), split: 0.01 * grow * (1 - gone) + 0.03 * Math.exp(-b * 6) * (b > 0 ? 1 : 0), from: [at[0] / w, at[1] / h] };
     };
   },
 });

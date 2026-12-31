@@ -79,6 +79,7 @@ export interface Hand {
   to(t: number, how?: { from?: Place | null; el?: Element | null; glide?: boolean }): void;
   run(dir?: 1 | -1, how?: { from?: Place | null; el?: Element | null }): Promise<void>;
   turn(): void;
+  cut(): Promise<void>;
   use(next: Made): void;
   move(from: Place | null): void;
   drop(): void;

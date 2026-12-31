@@ -1,28 +1,38 @@
 import { hex, painted } from "../core/gl.js";
 import { define } from "../core/show.js";
 
-// everything runs away from one point. first the page smears, then only light is left, then the other page arrives the same way
+// a long exposure of the page itself. every streak is a pixel you were just looking at, pulled towards you down one straight line
 const body = `uniform vec3 u_blue; uniform float u_stars,u_long,u_twist;
-vec3 smear(vec2 d,float s,float side,float j){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<18;i++){ float k=(float(i)+j)/18.; vec2 q=O+rot(k*s*u_twist*.5)*d*exp(-k*s); vec3 v=side<.5?Was(q):Next(q); float g=1.-.55*k; c+=v*g; w+=g; } return c/w; }
-float stars(vec2 d,float go,float len,float lane){ float r=max(length(d),.002),a=atan(d.y,d.x)+go*u_twist*.12,s=0.; for(int l=0;l<6;l++){ float n=(58.+34.*float(l))*lane; float c=floor((a/TAU+.5)*n),f=(fract((a/TAU+.5)*n)-.5)*TAU/n*r; float h=hash(vec2(c,float(l)*7.+1.)),h2=hash(vec2(c,float(l)*13.+5.)); float z=fract(h-go*(.5+h2*.7)); float R=.05/(z+.018),T0=.05/(z+.018+len*(.05+.1*h2)); float x=ss(T0,mix(T0,R,.8),r)*ss(R*1.03,R,r); float wd=.0011+.0034*r*h2*h2; s+=x*exp(-abs(f)/wd)*step(h2,.75)*(1.4-z)*ss(.02,.12,r); } return s; }
-void main(){ vec2 p=start(),d=p-O*(1.-ss(0.,.5,t)); O*=1.-ss(0.,.5,t); float r=length(d),j=hash(p*311.+T);
-  float in1=t/.42,out1=(1.-t)/.5; float s=t<.46?pow(sat(in1),3.)*2.6*u_long:pow(sat(out1),3.2)*2.4*u_long; float mid=ss(.24,.42,t)*(1.-ss(.54,.72,t));
-  vec2 e=d; if(t<.46) e*=1.-.10*sin(sat(in1*1.7)*PI)*(1.-r*.3); vec3 c=smear(e*(t<.46?1.:mix(1.,.55,pow(sat(out1),2.))),s,step(.46,t),j);
-  float go=pow(t*1.3,3.)*2.6+t*.5; float len=.02+3.2*mid*u_long; vec3 deep=mix(vec3(.004,.008,.03),u_blue*.32,exp(-r*2.2))+u_blue*.10*vn(vec2(atan(d.y,d.x)*9.,r*2.-go*6.)); 
-  c=mix(c,deep,mid*.97); vec3 L=vec3(1.)*stars(d,go,len,1.); L*=.7+.6*cos(TAU*(hash(floor(atan(d.y,d.x)*30.))*.3+vec3(.05,.0,-.08))); c+=mix(u_blue*1.4,vec3(1.),.55)*L*(ss(.12,.4,t)*(1.-ss(.6,.82,t)))*u_stars*1.9; 
-  float core=mid*ss(.3,.5,t); c+=(u_blue*.8+.5)*exp(-r*(15.-6.*core))*core*1.5; float pop=exp(-pow((t-.56)*17.,2.)); c+=mix(u_blue,vec3(1.),.7)*pop*(.35+1.6*exp(-r*1.4)); o=vec4(c,1.); }`;
+vec3 page(vec2 q){ return t<.5?Was(q):Next(q); }
+vec3 warm(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
+// light that crossed this spot while the shutter was open
+vec3 pull(vec2 d,float s,float j){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<24;i++){ float k=(float(i)+j)/24.; vec2 q=O+rot(k*s*u_twist*.12)*d*exp(-k*s); vec3 v=warm(page(q)); float g=exp(-k*.7)*(1.+5.*pow(max(v.r,max(v.g,v.b)),4.)); c+=v*g; w+=g; } return c/w; }
+// the page wrapped round the inside of a tunnel and drawn out along it, the way slit-scan film does it
+vec3 tube(vec2 d,float go,float len){ float r=max(length(d),.004); vec2 n=d/r; vec3 c=vec3(0.); float z=.34/r; float f1=vn(n*34.),f2=vn(n*120.+7.),f3=vn(n*11.-3.);
+  for(int i=0;i<10;i++){ float k=(float(i)+hash(d*733.+float(i)))/10.; float y=(z+k*len*.5)*.09+go+f3*.5+f1*.16; float w=abs(fract(y)*2.-1.); vec2 q=O+n*vec2(1.25,.85)*(.10+.95*w); c+=pow(warm(mix(Was(q),Next(q),ss(.44,.56,t))),vec3(1.25)); } c/=10.;
+  // fine threads that run the whole length, never dots
+  float th=pow(f1,2.)*1.5+pow(f2,3.)*3.2; float run=.55+.9*pow(vn(vec2(f2*40.+n.x*9.,z*.28+go*7.+n.y*9.)),2.); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.5)*.42/(l+.30); return max(c,0.)*(.05+th*run)*1.25*ss(.01,.75,r)*(.7+.5*r); }
+void main(){ vec2 p=start(); O*=1.-ss(0.,.42,t); vec2 d=p-O; float r=length(d),j=hash(p*311.+T);
+  float in1=sat(t/.46),out1=sat((1.-t)/.46); float s=(t<.5?pow(in1,4.)*4.2:pow(out1,4.5)*4.6)*u_long;
+  // a breath back before the kick, and a long settle after it
+  float sc=t<.5?1.+.07*sin(sat(in1*1.5)*PI)*(1.-in1):mix(1.,2.4,pow(out1,5.)); vec3 c=pull(d*sc,s,j);
+  float fast=ss(.20,.44,t)*(1.-ss(.54,.76,t)); float go=t*1.1+pow(sat(t/.5),3.)*1.4+(t>.5?(1.-pow(out1,3.))*.9:0.);
+  vec3 tun=tube(rot(u_twist*.35*(t-.5)/(.35+r))*d,go,.4+2.6*fast*u_long)*u_stars; c=mix(c,tun,fast);
+  // where you are headed: a point, then the whole other page
+  float near=ss(.34,.5,t)*(1.-ss(.5,.66,t)); vec3 heart=mix(u_blue,vec3(1.),.6); c+=heart*near*(.004/(r*r*9.+.006)+.010/(r+.12)); float pop=exp(-pow((t-.5)*26.,2.)); c+=heart*pop*(.16+1.1*exp(-r*3.2));
+  c*=1.-.35*fast*ss(.7,1.9,r); o=vec4(mix(pow(max(c,0.),vec3(1./2.2)),t<.5?Was(p):Next(p),t<.5?1.-ss(0.,.03,t):ss(.965,1.,t)),1.); }`;
 
 export default define({
   id: "hyperjump",
   name: "Hyperjump",
-  line: "Punch it. The page stretches into starlight and comes out the other side.",
-  seconds: 2.4,
+  line: "Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one.",
+  seconds: 2.8,
   ends: 0.97,
   controls: {
-    blue: { label: "Light", type: "color", value: "#4d86ff" },
-    stars: { label: "Stars", min: 0, max: 2.5, step: 0.05, value: 1 },
+    blue: { label: "Light", type: "color", value: "#8fb4ff" },
+    stars: { label: "Brightness", min: 0, max: 2.5, step: 0.05, value: 1 },
     long: { label: "Stretch", min: 0.2, max: 2, step: 0.05, value: 1 },
-    twist: { label: "Twist", min: -3, max: 3, step: 0.1, value: 0.5 },
+    twist: { label: "Twist", min: -3, max: 3, step: 0.1, value: 1 },
     shake: { label: "Shake", min: 0, max: 2, step: 0.05, value: 1 },
   },
   make: (gl) => painted(gl, body),
@@ -30,8 +40,8 @@ export default define({
     return (t, sec, base) => {
       tools({ ...base, u_blue: hex(opts.blue), u_stars: opts.stars, u_long: opts.long, u_twist: opts.twist });
       full.draw();
-      const s = Math.exp(-(((t - 0.42) * 7) ** 2)) * 0.004 * opts.shake, i = Math.floor(sec * 60);
-      return { bloom: 0.55, split: 0.012 * Math.exp(-(((t - 0.5) * 6) ** 2)), shake: [Math.sin(i * 12.9) * s, Math.cos(i * 7.7) * s] };
+      const s = Math.exp(-(((t - 0.47) * 8) ** 2)) * 0.004 * opts.shake, i = Math.floor(sec * 60);
+      return { bloom: 0.55, split: 0.008 * Math.exp(-(((t - 0.5) * 6) ** 2)), shake: [Math.sin(i * 12.9) * s, Math.cos(i * 7.7) * s] };
     };
   },
 });

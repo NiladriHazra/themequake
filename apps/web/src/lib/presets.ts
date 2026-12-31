@@ -11,8 +11,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Leather", set: { metal: "#e8e8ec", tape: "#0d0d0f", teeth: 1.4, wide: 1.4, shine: 1.7 } },
   ],
   symbiote: [
-    { name: "Carnage", set: { goo: "#5c0508", sheen: "#ff8a70", tendrils: 8, teeth: 14, gloss: 1.5 } },
-    { name: "Slime", set: { goo: "#1f8a2e", sheen: "#d8ff9a", tendrils: 3, teeth: 6, gloss: 1.8 } },
+    { name: "Carnage", set: { goo: "#5c0508", eyes: "#ffe9d6", sheen: "#ff8a70", tendrils: 8, size: 1.15, gloss: 1.5 } },
+    { name: "Slime", set: { goo: "#1f8a2e", eyes: "#f6ffb8", sheen: "#d8ff9a", tendrils: 3, size: 0.85, gloss: 1.8 } },
   ],
   "event-horizon": [
     { name: "Blue shift", set: { disc: "#4f8dff", tilt: 24, roll: 30, swirl: 2.2, glow: 1.4 } },
@@ -87,8 +87,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Big one", set: { rings: 9, silk: 2.4, size: 1.8 } },
   ],
   fetch: [
-    { name: "Small dog", set: { size: 0.6, lag: 2.4, wag: 2.4 } },
-    { name: "Big dog", set: { size: 1.6, lag: 0.6 } },
+    { name: "Small dog", set: { size: 0.6, wild: 1.7, spread: 0.8 } },
+    { name: "Big dog", set: { size: 1.6, wild: 0.5, press: 1.7 } },
   ],
   blind: [
     { name: "Baby", set: { size: 0.6, sag: 0.4, swing: 1.8 } },

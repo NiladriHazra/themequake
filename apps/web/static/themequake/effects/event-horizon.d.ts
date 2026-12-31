@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A black hole opens under your cursor. The page goes round, and in. */
+/** A black hole swallows your page, shuts, and spits the other one back out. */
 declare const effect: Effect<{
   /** Disc. A hex colour, #ff8a3c as made. */
   disc?: string;

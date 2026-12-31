@@ -1,0 +1,247 @@
+{
+ "car": {
+  "file": "0789ab.glb",
+  "by": "Martin Trafas",
+  "url": "https://sketchfab.com/3d-models/0789ab2ece9442de94b3c41595e0ecbd",
+  "licence": "CC-BY-4.0",
+  "size": 512,
+  "faces": 60000,
+  "parts": [
+   {
+    "name": "fl",
+    "at": [
+     0.347,
+     -0.133,
+     0.487
+    ],
+    "mats": [
+     13,
+     14
+    ],
+    "box": [
+     [
+      0.2,
+      -0.29,
+      0.33
+     ],
+     [
+      0.48,
+      0.025,
+      0.645
+     ]
+    ]
+   },
+   {
+    "name": "fr",
+    "at": [
+     -0.347,
+     -0.133,
+     0.487
+    ],
+    "mats": [
+     13,
+     14
+    ],
+    "box": [
+     [
+      -0.48,
+      -0.29,
+      0.33
+     ],
+     [
+      -0.2,
+      0.025,
+      0.645
+     ]
+    ]
+   },
+   {
+    "name": "bl",
+    "at": [
+     0.347,
+     -0.133,
+     -0.584
+    ],
+    "mats": [
+     13,
+     14
+    ],
+    "box": [
+     [
+      0.2,
+      -0.29,
+      -0.74
+     ],
+     [
+      0.48,
+      0.025,
+      -0.43
+     ]
+    ]
+   },
+   {
+    "name": "br",
+    "at": [
+     -0.347,
+     -0.133,
+     -0.584
+    ],
+    "mats": [
+     13,
+     14
+    ],
+    "box": [
+     [
+      -0.48,
+      -0.29,
+      -0.74
+     ],
+     [
+      -0.2,
+      0.025,
+      -0.43
+     ]
+    ]
+   }
+  ]
+ },
+ "rabbit": {
+  "file": "e72135.glb",
+  "by": "FourthGreen",
+  "url": "https://sketchfab.com/3d-models/e7213589744d436b9d96e2dbb31198a5",
+  "licence": "CC-BY-4.0",
+  "clips": {
+   "hop": [
+    "Take 001"
+   ]
+  },
+  "fur": {
+   "main": 1
+  }
+ },
+ "chimp": {
+  "file": "3ba199.glb",
+  "by": "pepetrincado",
+  "url": "https://sketchfab.com/3d-models/3ba199e0a78546598f868e86d78495a0",
+  "licence": "CC-BY-4.0",
+  "faces": 14000,
+  "fur": {
+   "main": 1
+  }
+ },
+ "spider": {
+  "file": "af8701.glb",
+  "by": "Shadocks",
+  "url": "https://sketchfab.com/3d-models/af87017501fc44e39a33c220f2435100",
+  "licence": "CC-BY-4.0",
+  "clips": {
+   "walk": [
+    "Armature|walk"
+   ],
+   "run": [
+    "Armature|run"
+   ],
+   "idle": [
+    "Armature|idle"
+   ],
+   "attack": [
+    "Armature|attack"
+   ]
+  },
+  "mats": {
+   "0": {
+    "m": 0,
+    "r": 0.62
+   },
+   "1": {
+    "m": 0,
+    "r": 0.12
+   }
+  },
+  "bind": [
+   "Armature|walk",
+   0
+  ]
+ },
+ "bat": {
+  "file": "28af38.glb",
+  "by": "matisosanimation",
+  "url": "https://sketchfab.com/3d-models/28af38de4d2c401d809148c7f63a73f9",
+  "licence": "CC-BY-4.0",
+  "clips": {
+   "fly": [
+    "flapping"
+   ]
+  }
+ },
+ "hammer": {
+  "file": "ecca12.glb",
+  "by": "TheDevilsEye",
+  "url": "https://sketchfab.com/3d-models/ecca1232710f4721b14d64a90bba6557",
+  "licence": "CC-BY-4.0",
+  "turn": [
+   0,
+   0,
+   39.3
+  ]
+ },
+ "shield": {
+  "file": "9626b8.glb",
+  "by": "Sergey Egelsky",
+  "url": "https://sketchfab.com/3d-models/9626b82200e44a5ea4a0ac5cd8020e3f",
+  "licence": "CC-BY-4.0"
+ },
+ "kettlebell": {
+  "file": "129973.glb",
+  "by": "aqpetteri",
+  "url": "https://sketchfab.com/3d-models/129973ba81fa49b7b2ad9a9d43020d83",
+  "licence": "CC-BY-4.0"
+ },
+ "umbrella": {
+  "file": "99ab36.glb",
+  "by": "kowbassen",
+  "url": "https://sketchfab.com/3d-models/99ab368be9eb474d9db3fa84ae68960e",
+  "licence": "CC-BY-4.0"
+ },
+ "butterfly": {
+  "file": "168401.glb",
+  "by": "Kianga",
+  "url": "https://sketchfab.com/3d-models/1684014e89534311b149b165828c23dc",
+  "licence": "CC-BY-4.0"
+ },
+ "rock": {
+  "file": "ph_moon_rock_03/moon_rock_03.gltf",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/moon_rock_03",
+  "licence": "CC0",
+  "faces": 12000
+ },
+ "clock": {
+  "file": "ph_alarm_clock_01/alarm_clock_01.gltf",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/alarm_clock_01",
+  "licence": "CC0"
+ },
+ "dog": {
+  "file": "9abfce.glb",
+  "by": "quander",
+  "url": "https://sketchfab.com/3d-models/9abfce885a834399b2c3ccaed51cd474",
+  "licence": "CC-BY-4.0",
+  "fur": {},
+  "clips": {
+   "stand": [
+    "0|standing_0",
+    0,
+    4
+   ],
+   "sit": [
+    "0|sitting_0",
+    0,
+    6
+   ],
+   "shake": [
+    "0|shake_0"
+   ]
+  }
+ }
+}

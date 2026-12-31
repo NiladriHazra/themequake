@@ -1,8 +1,7 @@
 import { hex, mix, sat, ss } from "../core/gl.js";
-import { sculpt } from "../core/clay.js";
+import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
 import { wash } from "../core/trail.js";
-import rabbit from "../models/rabbit.js";
 
 const N = 7;
 // every landing is a drop into still water. night opens there and the rings run on across the page
@@ -18,6 +17,7 @@ export default define({
   id: "moonhop",
   name: "Moonhop",
   line: "A rabbit crosses on your own words. Night opens under every landing.",
+  cast: ["rabbit"],
   seconds: 2.9,
   ends: 0.97,
   controls: {
@@ -27,10 +27,10 @@ export default define({
     high: { label: "Height", min: 0.3, max: 2, step: 0.05, value: 1 },
     ripple: { label: "Ripple", min: 0, max: 2.5, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ back: wash(gl, back), rabbit: sculpt(gl, rabbit) }),
+  make: (gl) => ({ back: wash(gl, back), rabbit: actor(gl, "rabbit", { fur: { long: 0.045, strands: 110, shells: 22, comb: [0, -0.5, -0.6] }, sheen: 0.6 }) }),
   scene({ tools, full, words, w, h, opts }) {
     const n = Math.round(opts.hops);
-    const size = Math.min(h * 0.185, w * 0.2) * opts.size;
+    const size = Math.min(h * 0.2, w * 0.2) * opts.size;
         // it lands on what is really there: the top of a word, a picture, a button
     const stops = [];
     for (let i = 0; i < n; i++) {
@@ -69,7 +69,10 @@ export default define({
       const slope = Math.atan2(b[1] - a[1] - 4 * (1 - 2 * k) * lift, b[0] - a[0]);
       const air = Math.sin(k * Math.PI);
       const go = k > 0 && k < 1 ? ss(0, 0.16, k) * (1 - ss(0.86, 1, k)) : 0;
-      tools.rabbit(base, { x, y: y - size * (0.72 - 0.1 * crouch), z: 0.12 + 0.3 * air, size: size * (1 - 0.02 * crouch), yaw: 1.12 - 0.25 * crouch, pitch: 0.08, roll: -slope * 0.62 * go, j: [go * 0.62, -0.15 * crouch + go * (0.5 + 0.5 * k), 0, 0.12 * crouch - 0.2 * go, -0.35 * (1 - go)], shadow: 0.9 });
+      // on the ground the back feet come through and load up, in the air it is stretched, then reaches
+      const hop = i === 0 ? mix(0.3, 0.8, k) : raw < GROUND ? mix(0.8, 1.16, raw / GROUND) : mix(0.16, 0.8, k);
+      const nose = Math.sin(sec * 34) * 0.05, ears = go * 0.35 - 0.12 * crouch;
+      tools.rabbit(base, { x, y: y - size * (0.76 - 0.07 * crouch), z: 0.12 + 0.3 * air, size, yaw: 1.5 - 0.3 * crouch, pitch: 0.1, roll: -slope * 0.55 * go, clip: ["hop", hop % 1], bend: { Ear_R_023: [[1, 0, 0], -ears], Ear_L_028: [[1, 0, 0], -ears * 0.8], Nose_M: [[1, 0, 0], nose] }, shadow: 0.9 });
       return { bloom: 0.35 };
     };
   },

@@ -1,4 +1,0 @@
-// stars, going past
-const paint = `
-void main(){ vec2 q=toU(v_uv*u_size),c0=vec2(.0,.0); q-=c0; float r=length(q),a=atan(q.y,q.x)+u_yaw*.2; vec3 c=vec3(.08,.16,.55)*exp(-r*1.9)*(.7+.6*vn(vec2(a*7.,r*2.-u_sec))); for(int l=0;l<8;l++){ float n=70.+26.*float(l); float x=(a/TAU+.5)*n,g=floor(x),f=(fract(x)-.5)*TAU/n*r; float h=hash(vec2(g,float(l)*7.+1.)),h2=hash(vec2(g,float(l)*3.+5.)); float z=fract(h-u_sec*(.10+.14*h2)); float R=.09/(z+.04),T0=.09/(z+.04+.05+.13*h2); float s=ss(T0,mix(T0,R,.85),r)*ss(R*1.01,R*.99,r)*exp(-abs(f)/(.0009+.0042*r*h2*h2))*step(h2,.85)*ss(.05,.2,r)*(1.3-z); vec3 tint=mix(vec3(.35,.55,1.),vec3(1.),h2); if(h2>.72) tint=vec3(1.,.55,.5); c+=tint*s*1.9; } c+=vec3(.75,.86,1.)*(exp(-r*17.)*1.7+exp(-r*5.5)*.35); c=c/(1.+.25*c); o=vec4(c*1.12,1.); }`;
-export default { add: true, show: { bg: "#05081a" }, paint };

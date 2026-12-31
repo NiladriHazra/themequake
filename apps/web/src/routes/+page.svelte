@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { stopWhen } from "$lib/alive";
   import { code, flavours, type Flavour } from "$lib/code";
   import { effects, sets, type SetId } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
@@ -9,6 +8,7 @@
   import Logo from "$lib/kit/Logo.svelte";
   import Seg from "$lib/kit/Seg.svelte";
   import Switch from "$lib/kit/Switch.svelte";
+  import Film from "$lib/site/Film.svelte";
   import Panel from "$lib/site/Panel.svelte";
   import Tile from "$lib/site/Tile.svelte";
   import { stage } from "$lib/stage.svelte";
@@ -16,7 +16,6 @@
   onMount(() => {
     const end = stage.start();
     stage.read();
-    stopWhen(() => stage.running || stage.held);
     return end;
   });
   let how = $state<Flavour>("html");
@@ -59,15 +58,15 @@
   <div class="sets"><span>Filter</span><Seg label="Collections" items={[...sets]} value={set} onset={(v) => (set = v)} /></div>
 
   <ul class="grid">
-    {#each shown as e, i (e.id)}<li><Tile {e} soon={i < 4} /></li>{/each}
     {#if set === "all"}
       <li>
         <button class="any" onclick={any}>
+          <Film id="any" soon still={false} />
           <span class="serif">Surprise me</span>
-          {#each ["sentinel", "liquid-glass", "blind", "symbiote", "fetch"] as id, i (id)}<img src="/stills/{id}.webp" alt="" width="1040" height="585" loading="lazy" style:--i={i - 2} />{/each}
         </button>
       </li>
     {/if}
+    {#each shown as e, i (e.id)}<li><Tile {e} soon={i < 4} /></li>{/each}
   </ul>
 
   <section class="use" id="use">
@@ -174,25 +173,18 @@
   }
   .any span {
     position: absolute;
-    inset: 9% 0 auto;
-    font-size: clamp(38px, 5vw, 84px);
-    line-height: 1;
-  }
-  .any img {
-    position: absolute;
-    left: 31%;
-    bottom: -4%;
-    width: 38%;
-    height: auto;
+    left: 14px;
+    bottom: 14px;
+    padding: 0.1em 0.32em 0.16em;
     border-radius: 6px;
-    transform-origin: 50% 190%;
-    rotate: calc(var(--i) * 11deg);
-    box-shadow: 0 8px 24px -6px #2b2c2466;
-    transition: rotate 0.6s var(--spring), translate 0.6s var(--spring);
+    background: var(--lamp);
+    font-size: clamp(30px, 3.4vw, 56px);
+    line-height: 1;
+    transition: scale 0.35s var(--spring);
+    transform-origin: 0 100%;
   }
-  .any:hover img {
-    rotate: calc(var(--i) * 15deg);
-    translate: 0 -9%;
+  .any:hover span {
+    scale: 1.06;
   }
   .use {
     display: grid;

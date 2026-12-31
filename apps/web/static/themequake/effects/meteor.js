@@ -1,8 +1,7 @@
 import { HEAD, blend, hex, mix, program, sat, ss } from "../core/gl.js";
-import { sculpt } from "../core/clay.js";
+import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
 import { SPARKS, seeds, wash } from "../core/trail.js";
-import rock from "../models/meteor.js";
 
 const HIT = 0.3;
 // paper that burns away from where it was hit: scorch, a lit edge, then the other page
@@ -23,6 +22,9 @@ void main(){ vec2 p=v_uv*u_size-u_at; float x=dot(p,u_dir)/u_r,y=dot(p,vec2(-u_d
   float hot=f*f*(1.-k*.7); vec3 c=mix(u_fire*vec3(1.,.35,.15),u_fire,sat(hot*1.5)); c=mix(c,vec3(1.,.9,.62),ss(.45,.95,hot)); float halo=exp(-length(vec2(max(x,0.)*.35,y))*1.5)*.45; o=vec4((c*f*2.6+u_fire*halo)*u_dim,f*.65*u_dim); }`;
 const spark = `in vec2 v_c; in float v_heat; flat in vec4 v_r; out vec4 o; uniform vec3 u_fire; void main(){ float d=dot(v_c,v_c); if(d>1.) discard; float a=(1.-d)*(1.-d)*ss(0.,.3,v_heat); o=vec4(mix(u_fire*vec3(1.,.4,.2),vec3(1.,.86,.55),v_heat*v_heat)*a*4.*v_heat,a*.3); }`;
 
+// stone on the outside, still burning in the cracks
+const MOLTEN = `float crack=abs(n3(v_rest*4.2)-.5)+.5*abs(n3(v_rest*11.)-.5); float ember=exp(-crack*15.); b.rgb*=mix(.32,.12,ember); own=u_hot*u_hot*ember*9.; `;
+
 export default define({
   id: "meteor",
   name: "Meteor",
@@ -37,7 +39,8 @@ export default define({
     sparks: { label: "Sparks", min: 0, max: 900, step: 20, value: 460 },
     shake: { label: "Shake", min: 0, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ back: wash(gl, back), tail: wash(gl, tail), spark: program(gl, HEAD + SPARKS, HEAD + spark), rock: sculpt(gl, rock) }),
+  cast: ["rock"],
+  make: (gl) => ({ back: wash(gl, back), tail: wash(gl, tail), spark: program(gl, HEAD + SPARKS, HEAD + spark), rock: actor(gl, "rock", { surface: MOLTEN }) }),
   scene({ gl, tools, full, mesh, w, h, ox, oy, unit, opts }) {
     const bits = mesh([4], { each: true }).fill(seeds(Math.round(opts.sparks) || 1));
     const side = ox > w * 0.5 ? -1 : 1;
@@ -60,7 +63,7 @@ export default define({
         const dim = k > 0 ? 1 - k / 0.05 : 1;
         tools.tail({ ...u, u_at: at, u_dir: [(start[0] - ox) / d, (start[1] - oy) / d], u_r: size * near, u_tail: opts.tail, u_dim: dim });
         full.draw();
-        if (k < 0) tools.rock(base, { x, y, z, size, yaw: sec * 5 * side, pitch: sec * 3.2, roll: 0.6, j: [0.85], rim: fire.map((v) => v * 1.7), shadow: 0 });
+        if (k < 0) tools.rock(base, { x, y, z, size, yaw: sec * 5 * side, pitch: sec * 3.2, roll: 0.6, over: { u_hot: fire }, rim: fire.map((v) => v * 1.7), shadow: 0 });
       }
       if (k > 0 && k < 0.75 && opts.sparks) {
         blend(gl, "add");

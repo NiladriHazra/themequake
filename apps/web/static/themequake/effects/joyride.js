@@ -1,10 +1,9 @@
 import { HEAD, blend, hex, mix, program, sat, ss } from "../core/gl.js";
-import { sculpt } from "../core/clay.js";
+import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
 import { wash } from "../core/trail.js";
-import car from "../models/car.js";
 
-const N = 34;
+const N = 64;
 const DONE = 0.72;
 // where it has been: two black lines, smoke, and night pouring out from between them
 const back = `uniform float u_spin,u_smoke; uniform vec4 u_car; uniform vec3 u_lamp; uniform float u_wide,u_on;
@@ -30,9 +29,10 @@ export default define({
     smoke: { label: "Smoke", min: 0, max: 1.5, step: 0.05, value: 1 },
     loop: { label: "Corner", min: 0.3, max: 1.5, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ back: wash(gl, `uniform float u_dark;${back}`, N), car: sculpt(gl, car) }),
+  cast: ["car"],
+  make: (gl) => ({ back: wash(gl, `uniform float u_dark;${back}`, N), car: actor(gl, "car", { expo: 1.05, sunc: [2.5, 2.35, 2.1] }) }),
   scene({ tools, full, w, h, opts }) {
-    const size = Math.min(h * 0.15, w * 0.17) * opts.size;
+    const size = Math.min(h * 0.2, w * 0.22) * opts.size;
     const TILT = 0.86;
     const m = opts.loop;
     // in along the bottom, round a wide corner, and out over the top
@@ -60,9 +60,12 @@ export default define({
       const slide = Math.max(-0.9, Math.min(0.9, bend * 1.5)) * opts.drift;
       const face = Math.atan2(d[1], d[0]) + slide;
       const f = [Math.cos(face), Math.sin(face)];
-      tools.back({ ...base, u_way: way, u_smoke: opts.smoke, u_car: [x, y, f[0], f[1]], u_wide: size * 0.95, u_lamp: hex(opts.lamps), u_on: s < 1 ? 1 : 0 });
+      tools.back({ ...base, u_way: way, u_smoke: opts.smoke, u_car: [x, y, f[0], f[1]], u_wide: size * 0.72, u_lamp: hex(opts.lamps), u_on: s < 1 ? 1 : 0 });
       full.draw();
-      if (s < 1) tools.car(base, { x, y: y - size * 0.1, z: 0.12, size, yaw: Math.atan2(f[0], f[1] / Math.sin(TILT)), pitch: TILT, j: [-s * len[M] / (size * 0.22), slide * 0.7, 1, 0, Math.max(-0.1, Math.min(0.1, bend * 0.25))], shadow: 1.4 });
+      // every wheel rolls about its own axle, and the front pair steer against the slide
+      const roll = (s * len[M]) / (size * 0.15), steer = -0.52 - Math.max(-0.7, Math.min(0.7, slide * 1.1 + bend * 0.4));
+      const front = [[[0.866, 0, 0.5], roll], [[0, 1, 0], -steer - 1.04]], rear = [[1, 0, 0], roll * 1.15];
+      if (s < 1) tools.car(base, { x, y: y - size * 0.1, z: 0.12, size, yaw: Math.atan2(f[0], f[1] / Math.sin(TILT)), pitch: TILT, roll: 0, bend: { fl: front, fr: front, bl: rear, br: rear }, shadow: 1.4 });
       return { bloom: 0.45 };
     };
   },

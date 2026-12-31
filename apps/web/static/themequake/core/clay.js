@@ -1,8 +1,8 @@
 // the sculpting kit. a model is a shape written as a distance, plus what each part is made of. this lights it like a studio shot
-import { HEAD, program } from "./gl.js";
+import { HEAD, program, target } from "./gl.js";
 
 const KIT = `
-uniform vec4 u_rect; uniform vec3 u_at,u_m0,u_m1,u_m2,u_rim,u_bg; uniform float u_k,u_j[16],u_mode,u_R,u_alpha,u_floor;
+uniform vec4 u_rect,u_fine; uniform sampler2D u_rough; uniform vec3 u_at,u_m0,u_m1,u_m2,u_rim,u_bg; uniform float u_k,u_j[32],u_mode,u_R,u_alpha,u_floor;
 struct Skin{ vec3 c; float rough,metal,fuzz,coat; vec3 glow; };
 float J(int i){ return u_j[i]; }
 float ell(vec3 p,vec3 r){ float a=length(p/r),b=length(p/(r*r)); return a<1e-4?-min(r.x,min(r.y,r.z)):a*(a-1.)/b; }
@@ -19,6 +19,8 @@ float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0,1);
   return mix(mix(mix(hash(i),hash(i+e.yxx),f.x),mix(hash(i+e.xyx),hash(i+e.yyx),f.x),f.y),mix(mix(hash(i+e.xxy),hash(i+e.yxy),f.x),mix(hash(i+e.xyy),hash(i+1.),f.x),f.y),f.z); }
 float fbm(vec3 p){ return vn(p)*.5+vn(p*2.03+7.)*.27+vn(p*4.1+3.)*.15+vn(p*8.3)*.08; }
 `;
+const BALD = `const float u_hair=0.; vec4 hair(float m,vec3 p){ return vec4(0); }\n`;
+const OUTER = `vec2 skirt(vec3 p){ vec2 m=map(p); if(u_hair>0.&&m.x<.22) m.x-=hair(m.y,p).w; return m; }\n`;
 const LIGHT = `
 // a big soft box up on the left, a strip on the right, a low fill
 float pane(vec3 r,vec3 b,vec2 s,float w){ vec3 t=normalize(cross(vec3(0,1,0),b)),v=cross(b,t); float d=dot(r,b); vec2 q=vec2(dot(r,t),dot(r,v))/max(d,.05); q=abs(q)-s; return (1.-ss(-w,w,q.x))*(1.-ss(-w,w,q.y))*ss(0.,.2,d); }
@@ -38,6 +40,18 @@ vec3 lit(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s){
   if(s.coat>0.){ float f=.04+.96*pow(1.-nv,5.); c=mix(c,studio(r,.03)*mix(ao,1.,.4),f*s.coat); }
   c+=mix(s.c,vec3(1.),.45)*s.fuzz*pow(1.-nv,2.6)*(.35+.65*sat(wn.y+.4))*ao*.75;
   c+=u_rim*pow(1.-nv,2.2)*1.1*ao; return c+s.glow; }
+
+// real hair. every strand is rooted in the skin, stands up a little, then lies the way it is combed. walk through it from the outside in
+vec4 fluff(vec3 p,vec3 D,mat3 M,float m,float cw){ vec4 hr=hair(m,p); float len=hr.w; vec3 n=slope(p,max(cw,.004)),comb=normalize(hr.xyz-n*dot(hr.xyz,n)+1e-4); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m,p,n,s);
+  vec3 L=normalize(vec3(-.5,.72,.62)),l=L*M,V=-D; float sh=shade(p+n*.02,l),ao=near(p-n*len*.5,n); vec3 wn=M*n; float nl=dot(n,l),wrap=sat((nl+.35)/1.35)*mix(sh,1.,.22),back=pow(sat(dot(D,l)*.5+.5),3.);
+  vec3 sky=mix(vec3(.30,.27,.27),vec3(.72,.78,.88),wn.y*.5+.5),sum=vec3(0); float a=0.,nv=max(dot(n,V),.16),st=len*.085/nv; st=min(st,len*.3); vec3 q=p+D*st*.6*hash(p*913.); float F=u_hair;
+  for(int i=0;i<22;i++){ vec2 mm=map(q); if(mm.y>m+.5&&mm.x<cw){ break; } float h=mm.x/len; if(h>1.15) break; float hh=sat(h);
+    vec3 root=q-n*hh*len*.55-comb*hh*(.6+hh)*len*1.25; float cl=vn(root*F*.23),c2=vn(root*F*.23+31.); root+=(cl-.5)*hh*hh*len*.9*cross(n,comb)+(c2-.5)*hh*len*.5*comb;
+    vec3 r2=root*F; r2-=comb*dot(r2,comb)*.72; float k=vn(r2)*.62+vn(r2*2.1+5.)*.38; float tip=.12+.60*hh+.10*(cl-.5); float den=ss(tip,tip+.2,k)*.7; if(h<=.02) den=1.;
+    if(den>.003){ vec3 tt=normalize(n*(.55-.35*hh)+comb+cross(n,comb)*(k-.5)*1.3+(cl-.5)*.5*n); vec3 hv=normalize(l+V); float th=dot(tt,hv),tl=dot(tt,l); float sp=pow(max(1.-th*th,0.),42.)*sat(nl+.35)*sh,s2=pow(max(1.-pow(th+.16,2.),0.),14.)*sat(nl+.4)*mix(sh,1.,.2);
+      float deep=mix(mix(.94,.42,ss(.02,.075,len)),1.,ss(0.,.5,hh)); vec3 co=s.c*mix(1.-.22*ss(.0,.05,len),1.12,k)*mix(.9,1.08,cl); vec3 x=co*(vec3(1.,.96,.9)*wrap*1.22*mix(.75,1.,sqrt(max(1.-tl*tl,0.)))+sky*ao*.66)*deep+vec3(1.,.97,.92)*sp*.16*s.coat*deep+co*s2*.26*deep; x+=(mix(co,vec3(1.),.35)*back*.22+u_rim*.9)*pow(1.-sat(dot(n,V)),2.)*hh*ao; sum+=(1.-a)*den*x; a+=(1.-a)*den; }
+    if(a>.97||h<=.02) break; q+=D*st*(.85+.3*hash(q*517.)); }
+  return vec4(sum,a); }
 void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat3(u_m0,u_m1,u_m2); float px=2./u_size.y/u_px/u_k;
   if(u_mode>.5){ // what falls on the paper, or on the table under it
     vec3 L=normalize(u_floor>.5?vec3(-.42,1.,.25):vec3(-.34,.62,.8)); vec3 g;
@@ -45,10 +59,14 @@ void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat
     else g=vec3(q,0.);
     vec3 a=(g-u_at)/u_k*M,l=L*M; float s=1.,t=.02,far=length(a)+u_R; for(int i=0;i<26;i++){ float h=map(a+l*t).x; s=min(s,.5+.5*h/(.02+.2*t)); t+=clamp(h,.035,.3); if(s<.01||t>far) break; } s=max(s,0.);
     float k=1.-s*s*(3.-2.*s); if(u_floor>.5){ float c=1.-ss(0.,.34,map(a+vec3(0,.02,0)*M).x); k=max(k*.72,c*.95)*exp(-dot(a.xz,a.xz)*.35); } o=vec4(0.,0.,0.,k*(u_floor>.5?.42:.36)*u_alpha); return; }
-  vec3 O=(ro-u_at)/u_k*M,D=normalize(vec3(q,-E))*M; float b=dot(O,D),h=b*b-dot(O,O)+u_R*u_R; if(h<0.) discard; h=sqrt(h);
-  float d=max(-b-h,0.),far=-b+h,best=1e3,bd=d; vec2 m=vec2(1.); bool hit=false; float cw=px;
-  for(int i=0;i<110;i++){ m=map(O+D*d); if(m.x<best){ best=m.x; bd=d; } if(m.x<cw*.35){ hit=true; break; } d+=m.x*.88; if(d>far) break; }
-  float a=1.; if(!hit){ a=1.-ss(0.,cw*1.1,best); if(a<.01) discard; d=bd; m=map(O+D*d); }
+  vec3 O=(ro-u_at)/u_k*M,D=normalize(vec3(q,-E))*M; float b=dot(O,D),h=b*b-dot(O,O)+u_R*u_R,cw=px;
+  // the first go is a rough one: thick rays that only find out where to start looking, and where there is nothing at all
+  if(u_mode<-.5){ float R=cw*1.1,H=(u_R+R)*(u_R+R)-u_R*u_R+h; if(H<0.) discard; H=sqrt(H); float d=max(-b-H,0.),f=-b+H; for(int i=0;i<60;i++){ float x=skirt(O+D*d).x; if(x<R){ o=vec4(max(d-R*.3,.01),0.,0.,1.); return; } d+=x*.8; if(d>f) discard; } o=vec4(d,0.,0.,1.); return; }
+  float from=texelFetch(u_rough,ivec2(clamp((v_px-u_fine.xy)*u_fine.zw,vec2(0.),vec2(159.))),0).r; if(from<=0.||h<0.) discard; h=sqrt(h);
+  float d=max(-b-h,from),far=-b+h,best=1e3,bd=d; vec2 m=vec2(1.); bool hit=false;
+  for(int i=0;i<90;i++){ m=skirt(O+D*d); if(m.x<best){ best=m.x; bd=d; } if(m.x<cw*.35){ hit=true; break; } d+=m.x*.88; if(d>far) break; }
+  float a=1.; if(!hit){ a=1.-ss(0.,cw*1.1,best); if(a<.01) discard; d=bd; m=skirt(O+D*d); }
+  if(u_hair>0.&&hair(m.y,O+D*d).w>.004){ vec4 f=fluff(O+D*d,D,M,m.y,cw); a*=u_alpha; float open=1.-f.a; vec4 under=vec4(0); if(open>.03){ float e=d; vec2 k; for(int i=0;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; } if(k.x<cw*.6){ vec3 p=O+D*e,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(k.y,p,n,s); if(hair(k.y,p).w>.004) s.c*=.3; under=vec4(lit(p,normalize(n),D,M,s),1.); } } f+=under*open; o=vec4(max(f.rgb,0.),f.a)*a; return; }
   vec3 p=O+D*d,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m.y,p,n,s);
   vec3 c=s.rough<0.?clear(p,n,D,M,s,q):lit(p,normalize(n),D,M,s); a*=u_alpha; o=vec4(max(c,0.)*a,a); }`;
 // see-through things look at whatever is behind them. on the page that is the page
@@ -59,13 +77,53 @@ vec3 clear(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s,vec2 q){ vec3 wn=M*n,v=-(M*rd),r=
   vec3 c; for(int k=0;k<3;k++){ float x=float(k)-1.; vec3 u=refract(i,en,1.36+x*.05); if(dot(u,u)<.01) u=reflect(i,en); vec3 w=M*u; vec2 at=(M*e*u_k+u_at).xy+w.xy/max(-w.z,.35)*(.5+x*.03); c[k]=behind(at,w)[k]; }
   c*=mix(vec3(1),s.c,sat(t*.8)); float edge=pow(1.-nv,2.); c=mix(c,c*.35,edge*.55); c+=studio(r,.02)*f+pow(max(dot(M*en,normalize(vec3(.4,-.7,.4))),0.),6.)*vec3(.5,.55,.6)+s.glow; return c; }
 `;
-const V = `layout(location=0) in vec2 a_pos; uniform vec4 u_rect; out vec2 v_px;
-void main(){ vec2 k=a_pos*.5+.5; v_px=mix(u_rect.xy,u_rect.zw,min(k,1.)); gl_Position=vec4((v_px/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
+const V = `layout(location=0) in vec2 a_pos; uniform vec4 u_rect; uniform float u_fill; out vec2 v_px;
+void main(){ vec2 k=a_pos*.5+.5; v_px=mix(u_rect.xy,u_rect.zw,min(k,1.)); gl_Position=vec4(u_fill>.5?a_pos*vec2(1.,-1.):(v_px/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
+
+// puts a smaller picture back on the page. a little sharpening where it was stretched, and never past what is next to it
+const LAY = `${HEAD}uniform sampler2D u_a; uniform vec4 u_rect; uniform vec2 u_used,u_step; uniform float u_crisp; in vec2 v_px; out vec4 o;
+void main(){ vec2 k=(v_px-u_rect.xy)/(u_rect.zw-u_rect.xy); k.y=1.-k.y; vec2 a=.5*u_step,b=u_used-a,uv=clamp(k*u_used,a,b); vec4 c=texture(u_a,uv); if(u_crisp>0.){ vec4 e=texture(u_a,clamp(uv+vec2(u_step.x,0.),a,b)),f=texture(u_a,clamp(uv-vec2(u_step.x,0.),a,b)),g=texture(u_a,clamp(uv+vec2(0.,u_step.y),a,b)),h=texture(u_a,clamp(uv-vec2(0.,u_step.y),a,b)); c=clamp(c+(c*4.-e-f-g-h)*u_crisp,min(c,min(min(e,f),min(g,h))),max(c,max(max(e,f),max(g,h)))); } o=c; }`;
+
+/** How many points a model may be worked out in. It comes down by itself on a slow machine and goes back up when there is room. */
+export const fine = { most: 1.5e6, now: 0.8e6, least: 0.2e6 };
+/** Tell it how long the last frame took, in seconds. */
+export function pace(dt) {
+  if (dt > 0.0195) fine.now = Math.max(fine.least, fine.now * (dt > 0.03 ? 0.72 : 0.88));
+  else fine.now = Math.min(fine.most, fine.now * 1.004);
+}
+
+const ROUGH = 160;
+const rooms = new WeakMap();
+function room(gl) {
+  if (!rooms.has(gl)) {
+    const made = {};
+    gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+    // something to look at while there is nothing to look at: a picture can't be read while it is being drawn
+    const none = target(gl, 1, 1);
+    rooms.set(gl, {
+      none: none.tex,
+      lay: program(gl, HEAD + V, LAY),
+      // grows when it has to and is shared by every model
+      get(id, w, h) {
+        const t = made[id];
+        if (t && t.w >= w && t.h >= h) return t;
+        t?.free();
+        const up = (v) => Math.ceil(v / 128) * 128;
+        return (made[id] = target(gl, Math.max(up(w), t?.w || 0), Math.max(up(h), t?.h || 0)));
+      },
+    });
+  }
+  return rooms.get(gl);
+}
 
 /** Turns a model into something that draws itself. `put` says where: at (page pixels), height off the page, size (pixels), turn (yaw, pitch, roll) and joints. */
 export function sculpt(gl, model) {
   const [front, back] = LIGHT.split("void main(){");
-  const ink = program(gl, HEAD + V, `${HEAD}in vec2 v_px; out vec4 o;${KIT}${model.shape}${front}${CLEAR}void main(){${back}`);
+  const hair = model.hair ? `const float u_hair=${model.hair.fine.toFixed(1)};${model.hair.comb}` : BALD;
+  const ink = program(gl, HEAD + V, `${HEAD}in vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${CLEAR}void main(){${back}`);
+  const back0 = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+  const all = room(gl);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, back0);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -74,9 +132,10 @@ export function sculpt(gl, model) {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
   const R = model.R || 1.3;
-  const joints = new Float32Array(16);
+  const joints = new Float32Array(32);
   return (base, { x, y, z = 0.3, size, yaw = 0, pitch = 0, roll = 0, j = [], alpha = 1, rim = [0, 0, 0], bg = [-1, 0, 0], shadow = 1, floor = 0, only } = {}) => {
     const [w, h] = base.u_size;
+    const dpr = base.u_px;
     const k = (size * 2) / h;
     const at = [((x - w / 2) / h) * 2, ((h / 2 - y) / h) * 2, z];
     const [cy, sy, cp, sp, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), Math.cos(roll), Math.sin(roll)];
@@ -87,17 +146,58 @@ export function sculpt(gl, model) {
     const ex = w / 2 + (x - w / 2) * (5 / (5 - z)), ey = h / 2 + (y - h / 2) * (5 / (5 - z)), r = size * R * near * 1.04;
     joints.fill(0);
     joints.set(j);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(vao);
-    const draw = (mode, rect) => {
-      if (rect[2] < 0 || rect[3] < 0 || rect[0] > w || rect[1] > h) return;
-      ink({ ...base, u_rect: rect, u_at: at, u_k: k, u_m0: m[0], u_m1: m[1], u_m2: m[2], u_j: joints, u_rim: rim, u_bg: bg, u_R: R, u_mode: mode, u_alpha: mode ? alpha * shadow : alpha, u_floor: floor });
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const page = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    const put = { ...base, u_at: at, u_k: k, u_m0: m[0], u_m1: m[1], u_m2: m[2], u_j: joints, u_rim: rim, u_bg: bg, u_R: R, u_floor: floor };
+    const cut = (q) => [Math.max(q[0], 0), Math.max(q[1], 0), Math.min(q[2], w), Math.min(q[3], h)];
+    const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // somewhere smaller to work. the piece of page it is about fills the corner of it. dots: how many per page pixel
+    const inside = (id, q, dots, go) => {
+      const W = Math.max(1, Math.round((q[2] - q[0]) * dots[0])), H = Math.max(1, Math.round((q[3] - q[1]) * dots[1]));
+      const t = all.get(id, W, H);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+      gl.viewport(0, 0, W, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.BLEND);
+      // the same picture, with this piece of the page stretched over all of it
+      go([q[0], q[1], q[2], q[3]]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, page);
+      gl.viewport(0, 0, Math.round(w * dpr), Math.round(h * dpr));
+      return { t, W, H };
     };
+    const lay = ({ t, W, H }, q, crisp) => {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      all.lay({ ...base, u_a: t.tex, u_rect: q, u_fill: 0, u_used: [W / t.w, H / t.h], u_step: [1 / t.w, 1 / t.h], u_crisp: crisp });
+      quad();
+    };
+    gl.bindVertexArray(vao);
     const lift = z * h * 0.5;
-    if (shadow && only !== "ink") draw(1, floor ? [x - r * 1.6, y - r, x + r * 1.6, y + r * 1.7] : [x - r * 1.3 - 0, y - r * 1.3, x + r * 1.3 + lift * 0.8, y + r * 1.3 + lift * 1.1]);
-    if (only !== "shadow") draw(0, [ex - r, ey - r, ex + r, ey + r]);
+    if (shadow && only !== "ink") {
+      const q = cut(floor ? [x - r * 1.6, y - r, x + r * 1.6, y + r * 1.7] : [x - r * 1.3, y - r * 1.3, x + r * 1.3 + lift * 0.8, y + r * 1.3 + lift * 1.1]);
+      if (q[2] - q[0] > 1 && q[3] - q[1] > 1) {
+        // a shadow is soft, so a small one will do
+        const dots = Math.min(dpr, Math.sqrt(26000 / ((q[2] - q[0]) * (q[3] - q[1]))));
+        lay(inside("shadow", q, [dots, dots], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: dots, u_mode: 1, u_alpha: alpha * shadow, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad())), q, 0);
+      }
+    }
+    if (only !== "shadow") {
+      const q = cut([ex - r, ey - r, ex + r, ey + r]);
+      const [bw, bh] = [q[2] - q[0], q[3] - q[1]];
+      if (bw > 1 && bh > 1) {
+        const few = Math.min(ROUGH / Math.max(bw, bh), dpr / 4);
+        const first = inside("rough", q, [few, few], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: few, u_mode: -1, u_alpha: 1, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
+        // rough rows count from the bottom, page rows from the top
+        const near1 = { u_rough: first.t.tex, u_fine: [q[0], q[3], first.W / bw, -first.H / bh], u_mode: 0, u_alpha: alpha };
+        const dots = Math.min(dpr, Math.sqrt(fine.now / (bw * bh)));
+        if (dots > dpr * 0.96) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          ink({ ...put, ...near1, u_fill: 0, u_rect: q });
+          quad();
+        } else lay(inside("ink", q, [dots, dots], (rect) => (ink({ ...put, ...near1, u_fill: 1, u_rect: rect, u_px: dots }), quad())), q, 0.12);
+      }
+    }
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
   };

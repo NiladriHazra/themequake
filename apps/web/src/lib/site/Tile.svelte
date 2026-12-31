@@ -1,41 +1,21 @@
 <script lang="ts">
-  // one effect, living in its own little world. the hand opens the other half of its day; a click sets it on this page
-  import { onMount } from "svelte";
-  import { keep } from "$lib/alive";
+  // one effect, filmed for real. it plays by itself; a click does the same to this page
   import { code } from "$lib/code";
   import { sets, type Entry } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
   import Copy from "$lib/kit/Copy.svelte";
+  import Film from "$lib/site/Film.svelte";
   import { stage } from "$lib/stage.svelte";
 
   let { e, soon }: { e: Entry; soon: boolean } = $props();
-  let box: HTMLButtonElement;
-  let canvas: HTMLCanvasElement;
-  let live = $state(false);
-  let cell: ReturnType<typeof keep> | undefined;
   const mine = $derived(stage.panel && stage.id === e.id);
   const set = $derived(sets.find((s) => s.id === e.set)!.name);
-
-  onMount(() => {
-    cell = keep(e.id, box, canvas, (on) => (live = on));
-    return cell.free;
-  });
-  function move(ev: PointerEvent) {
-    const b = box.getBoundingClientRect();
-    cell?.at(((ev.clientX - b.x) / b.width) * 2 - 1, ((ev.clientY - b.y) / b.height) * 2 - 1);
-  }
-  function enter(ev: PointerEvent) {
-    stage.near(e);
-    move(ev);
-    if (ev.pointerType !== "touch") cell?.hot(true);
-  }
 </script>
 
 <article>
-  <button class="pic" class:mine bind:this={box} aria-label="Play {e.name} on this page" onpointerenter={enter} onpointermove={move} onpointerleave={() => cell?.hot(false)} onclick={(ev) => stage.show(e.id, ev)}>
-    <img class="day" src="/stills/{e.id}.webp" alt="" width="1040" height="585" loading={soon ? "eager" : "lazy"} />
-    <img class="night" src="/stills/{e.id}-night.webp" alt="" width="1040" height="585" loading="lazy" />
-    <canvas data-themequake class:live bind:this={canvas} aria-hidden="true"></canvas>
+  <button class="pic" class:mine data-id={e.id} aria-label="Play {e.name} on this page" onpointerenter={() => stage.near(e)} onclick={(ev) => stage.show(e.id, ev)}>
+    <Film id={e.id} {soon} />
+    <span class="go">Try it on this page</span>
   </button>
   <div class="row">
     <div>
@@ -66,26 +46,22 @@
   .mine {
     box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ring);
   }
-  img,
-  canvas {
+  .go {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    left: 12px;
+    bottom: 12px;
+    padding: 6px 9px;
+    border-radius: 4px;
+    background: var(--lamp);
+    color: var(--on);
+    opacity: 0;
+    translate: 0 6px;
+    transition: opacity 0.15s, translate 0.35s var(--spring);
   }
-  canvas {
-    visibility: hidden;
-  }
-  .live {
-    visibility: visible;
-  }
-  .night,
-  :global(.dark) .day {
-    display: none;
-  }
-  :global(.dark) .night {
-    display: block;
+  .pic:hover .go,
+  .pic:focus-visible .go {
+    opacity: 1;
+    translate: 0 0;
   }
   .row {
     display: flex;

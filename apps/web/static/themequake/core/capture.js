@@ -80,7 +80,7 @@ export async function warmCapture() {
   await Promise.all([styles(), ...[...document.images].map((i) => dataUrl(i.currentSrc || i.src))]);
 }
 
-const SKIP = "script,noscript,link,iframe,video,object,embed,nextjs-portal,vite-error-overlay,[data-themequake]";
+const SKIP = "script,noscript,link,iframe,object,embed,nextjs-portal,vite-error-overlay,[data-themequake]";
 
 async function copy(h) {
   const live = [...document.body.querySelectorAll("*")];
@@ -109,6 +109,22 @@ async function copy(h) {
         try {
           img.src = el.toDataURL();
         } catch {}
+      c.replaceWith(img);
+    } else if (tag === "VIDEO") {
+      // the frame it is on. one from another site cannot be read, and is left out
+      const img = document.createElement("img");
+      for (const a of el.attributes) if (["class", "id", "style", "width", "height"].includes(a.name)) img.setAttribute(a.name, a.value);
+      const b = el.getBoundingClientRect();
+      let src = "";
+      if (el.readyState > 1 && b.bottom > 0 && b.top < h)
+        try {
+          const p = document.createElement("canvas");
+          p.width = Math.min(el.videoWidth, Math.ceil(b.width * 1.5));
+          p.height = Math.round((p.width / el.videoWidth) * el.videoHeight);
+          p.getContext("2d").drawImage(el, 0, 0, p.width, p.height);
+          src = p.toDataURL("image/jpeg", 0.9);
+        } catch {}
+      src ? (img.src = src) : (img.style.visibility = "hidden");
       c.replaceWith(img);
     } else if (tag === "INPUT") {
       c.setAttribute("value", el.value);

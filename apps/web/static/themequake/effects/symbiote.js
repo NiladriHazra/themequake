@@ -1,125 +1,109 @@
-import { hex, painted } from "../core/gl.js";
+import { aside, hex, mix, painted, sat, ss } from "../core/gl.js";
 import { define } from "../core/show.js";
+import { ease, inout } from "../core/trail.js";
 
-const F = `uniform float u_tendrils;uniform float u_teeth;uniform float u_gloss;uniform vec3 u_goo;uniform vec3 u_sheen;
-float grow;
+// nothing of it is ever seen but the eyes: one big torn white shape each side, a point low by the nose, swept up and out to a ragged edge
+const EYES = `uniform vec4 u_eye; uniform float u_mad;
+const vec2 EYE[9] = vec2[9](vec2(0., -.25), vec2(.02, .08), vec2(.24, .42), vec2(.96, .74), vec2(.87, .52), vec2(.98, .43), vec2(.86, .21), vec2(.70, -.02), vec2(.38, -.21));
+float eyes(vec2 p) {
+  p = (p - u_eye.xy) / u_eye.z; float side = p.x < 0. ? -1. : 1.; p.x = abs(p.x) - .13;
+  p += (vec2(fbm4(p * 3. + side * 4. + T * .7), fbm4(p * 3. + 9. - T * .6)) - .5) * .045;
+  // the lids close on a line that runs from the nose up to the tip
+  const vec2 A = vec2(.826, .563); vec2 v[9];
+  for (int i = 0; i < 9; i++) { vec2 e = EYE[i] - EYE[0]; float a = dot(e, A), b = dot(e, vec2(-A.y, A.x)); b *= u_eye.w * (b > 0. ? 1. - .78 * u_mad : 1. - .12 * u_mad); v[i] = EYE[0] + A * a * (.9 + .1 * u_eye.w) + vec2(-A.y, A.x) * b; }
+  float d = dot(p - v[0], p - v[0]), s = 1.;
+  for (int i = 0, j = 8; i < 9; j = i, i++) { vec2 e = v[j] - v[i], w = p - v[i], b = w - e * clamp(dot(w, e) / max(dot(e, e), 1e-6), 0., 1.); d = min(d, dot(b, b)); bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x); if (all(c) || all(not(c))) s = -s; }
+  return (s * sqrt(d) - .012 * min(u_eye.w, 1.) + .02 * (1. - ss(0., .12, u_eye.w))) * u_eye.z;
+}
+`;
+
+// how far the goo has got, and how thick it lies. worked out once at half size, read many times
+const GOO = `${EYES}uniform float u_tendrils,u_out,u_back,u_shut;
 float field(vec2 p) {
-vec2 q = vec2(fbm4(p * 1.2 + T * .12), fbm4(p * 1.2 + 8. - T * .1)) - .5;
-float v = 1. - abs(2. * fbm4(p * u_tendrils * .34 + q * 2.4 + vec2(0., -T * .08)) - 1.);
-v = v * v * v * v * v;
-return grow - length(p - O) - .95 * (1. - v) - .02;
+  vec2 q = vec2(fbm4(p * 1.2 + T * .12), fbm4(p * 1.2 + 8. - T * .1)) - .5;
+  float v = 1. - abs(2. * fbm4(p * u_tendrils * .34 + q * 2.4 + vec2(0., -T * .08)) - 1.);
+  v = v * v * v * v * v;
+  float far = length(vec2(asp + abs(O.x), 1. + abs(O.y))) + 1.;
+  float out1 = far * (u_out * u_out * .55 + u_out * .45) - length(p - O) - .95 * (1. - v);
+  // it leaves by running back into the eyes, and is the lids round them at the very end
+  float wide = asp + 1.9;
+  float in1 = u_back > 0. ? wide * (1. - u_back) - eyes(p) - .95 * (1. - v) * ss(0., .15, u_back) * (1. - .93 * ss(.6, 1., u_back)) + .13 * u_eye.z * ss(.5, 1., u_back) - .3 * u_shut * u_eye.z : 9.;
+  return min(out1, in1) - .02;
 }
-float height(vec2 p) {
-float f = field(p);
-vec2 q = p * 2.1 + vec2(fbm4(p * 1.6 - T * .16), fbm4(p * 1.6 + 4. + T * .13)) * 1.7;
-float r = 1. - abs(2. * fbm4(q) - 1.);
-return ss(-.01, .32, f) * (.42 + .58 * r * r) + .05 * fbm4(q * 3.5) * ss(.05, .4, f);
+float height(vec2 p, float f) {
+  vec2 q = p * 1.25 + vec2(fbm4(p * 1.1 - T * .22), fbm4(p * 1.1 + 4. + T * .18)) * 1.5;
+  float r = 1. - abs(2. * fbm4(q) - 1.);
+  return ss(-.01, .34, f) * (.4 + .6 * r * r) + .012 * vn(q * 6.) * ss(.05, .4, f);
 }
+void main() { vec2 p = start(); float f = field(p); o = vec4(f > -.02 ? height(p, f) : 0., f, 0., 1.); }`;
+
+const WET = `${EYES}uniform sampler2D u_wet; uniform float u_gloss,u_back; uniform vec3 u_goo,u_sheen,u_white;
+vec2 wet(vec2 p) { vec2 k = toP(p) / u_size; k.y = 1. - k.y; return texture(u_wet, k).rg; }
 void main() {
-vec2 p = start();
-float teeth = u_teeth;
-float gloss = u_gloss;
-vec3 goo = u_goo;
-vec3 sheen = u_sheen;
-float far = length(vec2(asp + abs(O.x), 1. + abs(O.y))) + 1.;
-float g = sat(t / .42);
-grow = far * (g * g * .55 + g * .45);
-float f = field(p);
-// The page puckers just ahead of the goo.
-vec2 dir = normalize(p - O + 1e-4);
-float pucker = exp(-abs(min(f, 0.)) * 9.) * ss(0., .06, t);
-vec3 col = Was(p + dir * pucker * .055);
-col *= 1. - .55 * exp(min(f, 0.) * 22.) * ss(0., .05, t);
-float m = ss(-.004, .006, f);
-// Face space. It rushes at the camera once the jaw opens.
-float open = ss(.46, .66, t);
-float z = exp(3.1 * pow(ss(.52, .95, t), 1.7));
-vec2 c = vec2(0., -.27);
-vec2 b = (p - c) / z + c;
-b += .012 * vec2(sin(T * 2. + b.y * 5.), cos(T * 1.7 + b.x * 4.)) * (1. - open * .6);
-if (m > 0.) {
-float e = .0055;
-float h = height(p);
-float hx = height(p + vec2(e, 0.)) - h;
-float hy = height(p + vec2(0., e)) - h;
-vec3 n = normalize(vec3(-hx, -hy, e * 4.2));
-vec3 r = reflect(vec3(0., 0., -1.), n);
-float spec = pow(max(dot(r, normalize(vec3(-.45, .75, .62))), 0.), 34.) * 1.6 + pow(max(dot(r, normalize(vec3(.8, -.15, .5))), 0.), 14.) * .28;
-float box = ss(.5, .62, r.y) * (1. - ss(.8, .95, abs(r.x * 1.1 + .1))) * .34;
-float fr = pow(1. - n.z, 2.2);
-vec3 s = goo * (.6 + 1.4 * h) + sheen * (fr * .55 + box) * gloss + vec3(1., .99, .97) * spec * gloss;
-// A little of the page still shows in the wet surface.
-s += Was(p + n.xy * .35) * .05 * fr;
-col = mix(col, s, m);
-}
-float face = ss(.36, .42, t);
-if (face > 0.) {
-vec2 q = turn(-.42, vec2(abs(b.x) - .37, b.y - .24));
-float lid = ss(.36, .45, t) * (1. - .94 * exp(-pow(abs(t - .475) / .009, 2.)));
-float jag = (vn(vec2(q.x * 20., 3. + sign(b.x))) - .5) * .05;
-float u = q.x / .31;
-float arch = max(1. - u * u, 0.);
-float up = .17 * lid * pow(arch, .7) + jag * arch;
-float dn = -.075 * lid * arch * (1. + .5 * u) + jag * .7 * arch;
-float eye = ((abs(u) < 1.)?(min(up - q.y, q.y - dn)):(-abs(u)));
-float em = ss(0., .012, eye);
-col = mix(col, mix(vec3(.72, .78, .84), vec3(1.), ss(0., .09, eye)), em * face);
-col += sheen * .16 * exp(-max(-eye, 0.) * 16.) * (1. - em) * face * lid;
-// Jaw.
-float k = b.x / .74;
-float a = max(1. - k * k, 0.);
-float wide = ss(.4, .47, t);
-float grin = -.36 + .23 * k * k;
-float U = grin + (.035 + .36 * open) * pow(a, .62) * wide;
-float L = grin - (.035 + .62 * open) * pow(a, .62) * wide;
-float inside = ((abs(k) < 1.)?(min(U - b.y, b.y - L)):(-1.));
-float im = ss(0., .008, inside);
-if (im > 0.) {
-float depth = ss(0., .3 + .2 * open, inside);
-vec3 into = Next(mix(p * 1.22, p, ss(.6, .95, t)));
-vec3 throat = mix(vec3(.17, .008, .02), into * mix(.35, 1., depth), max(open * depth, ss(.6, .9, t)));
-vec3 mouth = mix(vec3(.42, .03, .06), throat, ss(0., .09, inside));
-float x = k * teeth;
-float id = floor(x);
-float lx = abs(fract(x) - .5) * 2.;
-float bite = pow(a, .4) * (.35 + .65 * open);
-float len = (.13 + .11 * h1(id + 30.) + .09 * (1. - ss(.4, 1.4, abs(abs(id + .5) - teeth * .3)))) * bite;
-float id2 = floor(x + .5);
-float lx2 = abs(fract(x + .5) - .5) * 2.;
-float len2 = (.09 + .1 * h1(id2 + 60.)) * bite;
-float t1 = len * (1. - pow(lx, 1.25)) - (U - b.y);
-float t2 = len2 * (1. - pow(lx2, 1.25)) - (b.y - L);
-float tm = max(ss(0., .008, t1), ss(0., .008, t2));
-float shade = max(t1 / max(len, 1e-4), t2 / max(len2, 1e-4));
-vec3 ivory = mix(vec3(.62, .52, .38), vec3(1., .97, .88), ss(0., .55, shade)) * mix(.35, 1., ss(0., .05, inside));
-ivory += .35 * pow(max(1. - abs(((t1 > t2)?(lx):(lx2)) - .35) * 5., 0.), 2.);
-// Spit.
-float sx = b.x * 11.;
-float si = floor(sx);
-float st = (1. - ss(0., .09 * (.3 + abs(b.y - grin) * 1.6), abs(fract(sx) - .5 + .08 * sin(b.y * 9. + si)))) * step(.62, h1(si + 90.)) * open * (1. - ss(.6, .74, t));
-mouth = mix(mouth, vec3(.85, .9, 1.), st * .5);
-col = mix(col, mix(mouth, ivory, tm), im);
-}
-}
-o = vec4(max(mix(col, Next(p), ss(.92, 1., t)), vec3(0.)), 1.);
+  vec2 p = start(), at = wet(p), from = u_back > 0. ? u_eye.xy : O;
+  float f = at.y, m = ss(-.004, .006, f), e = .0055;
+  // the page puckers just ahead of the goo, and is sucked after it when it leaves
+  vec2 dir = normalize(p - from + 1e-4); float near = exp(min(f, 0.) * 9.) * ss(0., .06, t);
+  vec2 P = p + dir * near * .055;
+  vec3 col = u_back > 0. ? Next(P) : Was(P);
+  col *= 1. - .55 * exp(min(f, 0.) * 22.) * ss(0., .05, t);
+  if (m > 0.) {
+    float h = at.x, hx = wet(p + vec2(e, 0.)).x - h, hy = wet(p + vec2(0., e)).x - h, D = 9.; vec2 G = vec2(0.);
+    if (u_eye.w > .002) { D = eyes(p); G = vec2(eyes(p + vec2(e, 0.)), eyes(p + vec2(0., e))) - D; float L = D / u_eye.z, lid = exp(-pow((L - .055) * 17., 2.)) * -34. * (L - .055); hx += G.x * lid * .5; hy += G.y * lid * .5; }
+    vec3 n = normalize(vec3(-hx, -hy, e * 3.4)), r = reflect(vec3(0., 0., -1.), n);
+    float key = pow(max(dot(r, normalize(vec3(-.45, .75, .62))), 0.), 46.) * 1.7;
+    float strip = pow(max(dot(r, normalize(vec3(.85, -.1, .42))), 0.), 22.) * .4;
+    float box = ss(.55, .72, r.y) * (1. - ss(.5, .95, abs(r.x * 1.1 + .1))) * .16;
+    float fr = pow(1. - n.z, 3.);
+    vec3 s = u_goo * (.4 + 1.1 * h) + u_sheen * (fr * .42 + box) * u_gloss + vec3(1., .99, .97) * (key + strip) * u_gloss;
+    s += Was(p + n.xy * .35) * .05 * fr;
+    if (D < .02) {
+      // milky and wet, only just rounded, darker where it goes in under the lid
+      float S = sat(-D / (.10 * u_eye.z)), dome = sqrt(max(1. - (1. - S) * (1. - S), 0.)); vec3 N = normalize(vec3(G / e * (1. - S) * .8, .5 + dome)), q = reflect(vec3(0., 0., -1.), N);
+      vec3 w = u_white * mix(vec3(.50, .56, .70), vec3(1.), ss(0., .55, S)) * (.90 + .10 * sat(.5 + N.y));
+      w *= .95 + .08 * fbm4(p * 6. / u_eye.z); w += pow(max(dot(q, normalize(vec3(-.45, .75, .62))), 0.), 40.) * .5 * u_gloss;
+      s = mix(s, w, ss(.004, -.004, D));
+    }
+    col = mix(col, s, m);
+  }
+  o = vec4(max(col, vec3(0.)), 1.);
 }`;
+
+// what the eyes are doing: [when, open, narrowed, look x, look y]
+const ACT = [[0.36, 0, 0.3, 0, 0], [0.385, 0.16, 0.9, 0, 0], [0.41, 0.1, 0.9, 0, 0], [0.445, 1.08, 0, 0, 0.02], [0.47, 1, 0, 0, 0], [0.485, 0.9, 0.2, -0.16, 0.05], [0.525, 0.95, 0.15, -0.16, 0.05], [0.545, 0.88, 0.2, 0.15, -0.04], [0.585, 0.95, 0.15, 0.15, -0.04], [0.61, 1, 0.3, 0, 0], [0.65, 0.66, 1, 0, -0.03], [0.72, 0.62, 1, 0, -0.03], [0.77, 1.05, 0.1, 0, 0], [0.87, 1, 0, 0, 0], [0.885, 0.05, 0.4, 0, 0], [0.9, 0.95, 0, 0, 0], [0.925, 0.9, 0.5, 0, 0], [0.955, 0, 1, 0, 0]];
+const act = (t) => {
+  let i = 0;
+  while (i < ACT.length - 1 && ACT[i + 1][0] <= t) i++;
+  const a = ACT[i], b = ACT[Math.min(i + 1, ACT.length - 1)], k = b === a ? 0 : inout(sat((t - a[0]) / (b[0] - a[0])));
+  return a.map((v, n) => mix(v, b[n], k));
+};
 
 export default define({
   id: "symbiote",
   name: "Symbiote",
-  line: "It pours out of the button, grows a face, and eats the page.",
-  seconds: 2.9,
+  line: "Black goo swallows your page. Two eyes open in it, and look at you.",
+  seconds: 3.8,
+  ends: 0.975,
   controls: {
     goo: { label: "Goo", type: "color", value: "#07080c" },
+    eyes: { label: "Eyes", type: "color", value: "#f4f6ff" },
     sheen: { label: "Sheen", type: "color", value: "#8fb4e8" },
     tendrils: { label: "Tendrils", min: 2, max: 9, step: 0.1, value: 5 },
-    teeth: { label: "Teeth", min: 5, max: 16, step: 1, value: 9 },
+    size: { label: "Eye size", min: 0.5, max: 1.5, step: 0.05, value: 1 },
     gloss: { label: "Gloss", min: 0.2, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ paint: painted(gl, F) }),
-  scene: ({ tools, full, opts }) => (t, sec, base) => {
-    tools.paint({ ...base, u_goo: hex(opts.goo), u_sheen: hex(opts.sheen), u_tendrils: opts.tendrils, u_teeth: opts.teeth, u_gloss: opts.gloss });
-    full.draw();
-    return { bloom: 0.35 };
+  make: (gl) => ({ goo: painted(gl, GOO), wet: painted(gl, WET) }),
+  scene({ k, tools, full, w, h, opts }) {
+    const size = Math.min(0.72, (w / h) * 0.68) * opts.size;
+    return (t, sec, base) => {
+      const out = sat(t / 0.33), back = ease(sat((t - 0.66) / 0.2)) * sat((t - 0.655) * 400);
+      const [, open, mad, x, y] = act(t);
+      const eye = [x * size, 0.02 + y * size, size * (1 + 0.012 * Math.sin(sec * 5)), Math.max(open, 0)];
+      const u = { ...base, u_eye: eye, u_mad: mad, u_out: out, u_back: back, u_shut: ss(0.93, 0.972, t), u_tendrils: opts.tendrils, u_goo: hex(opts.goo), u_sheen: hex(opts.sheen), u_white: hex(opts.eyes), u_gloss: opts.gloss };
+      const wet = aside(k, 1, () => (tools.goo(u), full.draw()));
+      tools.wet({ ...u, u_wet: wet });
+      full.draw();
+      return { bloom: 0.25 };
+    };
   },
 });
