@@ -1,4 +1,5 @@
 // the site's own theme switch: every element with data-switch, playing whichever effect is loaded
+import { tick } from "svelte";
 import { afterdark, type Made, type Place, type Switch } from "$afterdark/index.js";
 import { effects } from "./effects";
 
@@ -23,7 +24,10 @@ class Lights {
     asked = made ?? e.fx();
     live?.use(asked);
   }
-  play(from?: Place, el?: Element) {
+  async play(from?: Place, el?: Element) {
+    // the page shows which effect is loaded: let that land before its picture is taken
+    await tick();
+    await new Promise((f) => setTimeout(f));
     return live?.play(from, el);
   }
 }
