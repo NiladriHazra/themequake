@@ -220,16 +220,21 @@ export function stage() {
 }
 
 /** Sizes the canvas and its buffers. `solid` also gives the scene depth and smooth edges. */
-export function fit(k, w, h, dpr, solid) {
+export function fit(k, w, h, dpr, solid, loose) {
   const { gl, canvas } = k;
   const W = Math.round(w * dpr);
   const H = Math.round(h * dpr);
-  if (canvas.width !== W || canvas.height !== H) (canvas.width = W), (canvas.height = H);
+  // a small picture may use a corner of a bigger canvas, so many of them can share it without resizing it each time
+  if (loose ? canvas.width < W || canvas.height < H : canvas.width !== W || canvas.height !== H) {
+    const was = [canvas.width, canvas.height];
+    canvas.width = loose ? Math.max(W, was[0]) : W;
+    canvas.height = loose ? Math.max(H, was[1]) : H;
+  }
   const key = `${W}x${H}`;
   let set = k.sets.get(key);
   if (!set) {
-    // the page, a tile and an artboard are the most that is ever on the go
-    if (k.sets.size > 2) {
+    // the page, two artboards and a film strip are the most that is ever on the go
+    if (k.sets.size > 3) {
       const [old, s] = k.sets.entries().next().value;
       s.chain.forEach((t) => t.free());
       if (s.ms) gl.deleteFramebuffer(s.ms.fbo), s.ms.rb.forEach((r) => gl.deleteRenderbuffer(r));

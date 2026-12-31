@@ -55,11 +55,11 @@ const middle = (el) => {
   return [b.x + b.width / 2, b.y + b.height / 2];
 };
 
-/** Where an effect starts: "top right", "center", [x, y], an element or a selector. The button when nothing is said. */
+/** Where an effect starts: "top right", "center", [x, y] in pixels or 0 to 1, an element or a selector. The button when nothing is said. */
 export function origin(button, from = site.from) {
   const w = root().clientWidth;
   const h = innerHeight;
-  if (Array.isArray(from)) return from;
+  if (Array.isArray(from)) return from.every((v) => v >= 0 && v <= 1) ? [from[0] * w, from[1] * h] : from;
   if (typeof from === "string" && /^(top|bottom|left|right|center)( (left|right))?$/.test(from))
     return [from.includes("left") ? 36 : from.includes("right") ? w - 36 : w / 2, from.includes("top") ? 36 : from.includes("bottom") ? h - 36 : h / 2];
   const el = (typeof from === "string" ? document.querySelector(from) : from) || button || buttons().find((b) => b.getClientRects().length);

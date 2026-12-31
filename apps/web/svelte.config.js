@@ -3,7 +3,8 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 
 const config = {
   preprocess: vitePreprocess(),
-  kit: { adapter: adapter() },
+  // the site runs the very files people download
+  kit: { adapter: adapter(), alias: { $afterdark: "static/afterdark" } },
 };
 
 export default config;

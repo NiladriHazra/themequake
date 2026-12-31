@@ -1,7 +1,7 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { capture, warmCapture } from "./capture.js";
 import { begin, end, fit, mesh, picture, sat, stage } from "./gl.js";
-import { ground, isDark, origin, root, site, still } from "./page.js";
+import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
 
@@ -20,8 +20,11 @@ let busy = null;
 export function shoot(force) {
   const v = view();
   if (!force && shots?.key === v.key) return Promise.resolve(shots);
-  return (busy ||= (async () => {
+  // a picture being taken of a page that has since changed is no use: wait for it, then look again
+  if (busy) return force && stale ? busy.then(() => shoot(true)) : busy;
+  return (busy = (async () => {
     const k = stage();
+    stale = false;
     const pics = await capture(v.w, v.h, v.dpr);
     for (const p of ready.values()) p.then((d) => d.free(), () => {});
     ready.clear();
@@ -30,6 +33,8 @@ export function shoot(force) {
   })().finally(() => (busy = null)));
 }
 
+// something on the page is not what it was when the picture was taken
+let stale = false;
 let next = null;
 let timer = 0;
 const later = (ms = 220) => {
@@ -43,6 +48,15 @@ function listen() {
   const moved = () => (now ? now.cut() : later());
   addEventListener("scroll", moved, { passive: true });
   addEventListener("resize", moved);
+  addEventListener("input", () => (stale = true), true);
+  // looked at again only when a hand comes near the button, so a busy page costs nothing
+  new MutationObserver((all) => {
+    if (!now && all.some((m) => !(m.target.closest?.("[data-afterdark]") || [...m.addedNodes, ...m.removedNodes].some((n) => n.dataset?.afterdark !== undefined)))) stale = true;
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+  addEventListener("pointerover", (e) => {
+    if (now || !stale || !next || !pressed(e.target)) return;
+    shoot(true).then((p) => prepare(next.fx, next.opts, p, origin(pressed(e.target)), !isDark())).catch(() => {});
+  }, { passive: true });
 }
 
 const program = (k, fx) => {
@@ -51,9 +65,9 @@ const program = (k, fx) => {
 };
 
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
-export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words }) {
+export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {
   const k = stage();
-  const open = await loadCore();
+  const open = fx.rust ? await loadCore() : null;
   const { gl } = k;
   const unit = sat(Math.min(h, w * 1.2) / 900, 0.12, 1.5);
   const tools = program(k, fx);
@@ -67,9 +81,16 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const draw = fx.scene(ctx);
   const at = (t, sec = t * fx.seconds) => {
     const moment = fx.mirror && !toDark ? 1 - t : t;
-    fit(k, w, h, dpr, fx.solid);
+    fit(k, w, h, dpr, fx.solid, loose);
     begin(k);
     end(k, draw(moment, sec, { ...base, u_t: moment, u_sec: sec }) || {});
+  };
+  /** Copies what was just drawn onto a 2d canvas. Call it straight after drawing. */
+  at.onto = (c) => {
+    const W = Math.round(w * dpr);
+    const H = Math.round(h * dpr);
+    if (c.canvas.width !== W || c.canvas.height !== H) (c.canvas.width = W), (c.canvas.height = H);
+    c.drawImage(k.canvas, 0, k.canvas.height - H, W, H, 0, 0, W, H);
   };
   at.free = () => made.forEach((m) => m.free());
   return at;
@@ -102,7 +123,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
   now = me;
   try {
     const v = view();
-    const pics = shots?.key === v.key ? shots : await shoot(true);
+    const pics = shots?.key === v.key && !stale ? shots : await shoot(true);
     if (me.over) return flip();
     const draw = await prepare(fx, opts, pics, origin, toDark);
     const k = stage();
@@ -162,7 +183,7 @@ export function define(fx) {
         next = { fx, opts };
         program(stage(), fx);
         listen();
-        await Promise.all([loadCore(), warmCapture()]);
+        await Promise.all([fx.rust && loadCore(), warmCapture()]);
         later(60);
       },
       play: (click) => run(fx, opts, click),

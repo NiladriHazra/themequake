@@ -67,6 +67,7 @@ export default define({
   name: "Hammerfall",
   line: "A storm hammer hits the glass and your page comes down in pieces.",
   seconds: 2.7,
+  rust: true,
   solid: true,
   controls: {
     lightning: { label: "Lightning", type: "color", value: "#7cc4ff" },

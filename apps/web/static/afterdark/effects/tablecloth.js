@@ -18,6 +18,7 @@ export default define({
   name: "Tablecloth",
   line: "One hand, one pull, and the page is a sheet of silk leaving the room.",
   seconds: 1.9,
+  rust: true,
   solid: true,
   mirror: true,
   controls: {

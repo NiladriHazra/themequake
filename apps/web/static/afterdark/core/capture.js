@@ -37,28 +37,39 @@ async function inline(text, base) {
   return text;
 }
 
+// asked for its rules, chrome loses the value of "font: 16px var(--sans)" once a longhand follows it, so such a sheet is read as it was written
+const LOST = /[\w-]+: ;/;
+const written = (sheet) => (sheet.href ? fetch(sheet.href).then((r) => (r.ok ? r.text() : "")).catch(() => "") : Promise.resolve(sheet.ownerNode?.textContent || ""));
+
 let css = { key: "", text: "" };
 async function styles() {
-  const sheets = [...document.styleSheets].map((s) => {
+  const sheets = [...document.styleSheets].filter((s) => {
     try {
-      return [s.cssRules, s.href || location.href];
+      return s.cssRules && !s.disabled;
     } catch {
-      return null;
+      return false;
     }
-  }).filter(Boolean);
-  const key = sheets.map(([r]) => r.length).join() + document.fonts.size;
-  if (key === css.key) return css.text;
+  });
   const loaded = new Set();
   document.fonts.forEach((f) => f.status === "loaded" && loaded.add(`${plain(f.family)}|${f.unicodeRange}`));
+  const key = `${sheets.map((s) => s.cssRules.length)}|${[...loaded]}`;
+  if (key === css.key) return css.text;
   const out = [];
-  for (const [rules, base] of sheets)
-    for (const rule of rules) {
-      if (rule instanceof CSSFontFaceRule) {
-        const id = `${plain(rule.style.getPropertyValue("font-family"))}|${rule.style.getPropertyValue("unicode-range") || "U+0-10FFFF"}`;
-        if (!loaded.has(id)) continue;
-      }
-      out.push(rule.cssText.includes("url(") ? await inline(rule.cssText, base) : rule.cssText);
+  for (const sheet of sheets) {
+    const base = sheet.href || location.href;
+    const faces = [];
+    const rules = [];
+    for (const rule of sheet.cssRules) {
+      if (!(rule instanceof CSSFontFaceRule)) rules.push(rule.cssText);
+      else if (loaded.has(`${plain(rule.style.getPropertyValue("font-family"))}|${rule.style.getPropertyValue("unicode-range") || "U+0-10FFFF"}`)) faces.push(rule.cssText);
     }
+    let text = rules.join("\n");
+    if (LOST.test(text)) {
+      const raw = await written(sheet);
+      if (raw && !raw.includes("@import")) text = raw.replace(/@font-face\s*{[^}]*}/g, "");
+    }
+    for (const part of [...faces, text]) out.push(part.includes("url(") ? await inline(part, base) : part);
+  }
   // the copy is a nested <html>, so :root would mean the svg around it
   css = { key, text: out.join("\n").replace(/:root/g, "html") };
   return css.text;

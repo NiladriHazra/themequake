@@ -12,7 +12,7 @@ const KEY = "theme";
  *
  * button     an element or a selector
  * effect     an effect, as it is or with settings: hammerfall({ bolts: 6 })
- * from       where it starts: "top right", "center", [x, y], an element or a selector. The button by default
+ * from       where it starts: "top right", "center", [x, y] in pixels or 0 to 1, an element or a selector. The button by default
  * speed      1 is as made, 2 is twice as fast
  * attribute  "class" puts .dark on <html>, anything else is set to "dark" or "light", like "data-theme"
  * flip       changes the theme your own way: (dark) => setTheme(dark ? "dark" : "light")

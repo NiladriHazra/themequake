@@ -1,0 +1,29 @@
+import type { Setting } from "$afterdark/index.js";
+import type { Entry } from "./effects";
+
+export type Flavour = "html" | "react" | "svelte";
+export const flavours: { id: Flavour; name: string }[] = [
+  { id: "html", name: "HTML" },
+  { id: "react", name: "React" },
+  { id: "svelte", name: "Svelte" },
+];
+
+/** Only what was changed goes into the code. */
+export function call(e: Entry, opts: Record<string, Setting>) {
+  const rows = Object.entries(opts).filter(([k, v]) => v !== e.fx.defaults[k]).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
+  if (!rows.length) return e.code;
+  const one = `${e.code}({ ${rows.join(", ")} })`;
+  return one.length < 46 ? one : `${e.code}({\n    ${rows.join(",\n    ")},\n  })`;
+}
+
+export function code(e: Entry, opts: Record<string, Setting> = {}, from: [number, number] | null = null, how: Flavour = "html") {
+  const lines = [`  effect: ${call(e, opts)},`, ...(from ? [`  from: [${from.map((v) => +v.toFixed(2)).join(", ")}],`] : [])];
+  const start = (to: string) => `afterdark(${to}, {\n${lines.join("\n")}\n})`;
+  const imports = `import { afterdark } from "/afterdark/index.js";\nimport ${e.code} from "/afterdark/effects/${e.id}.js";`;
+  const deep = (s: string, by: string) => s.replace(/\n/g, `\n${by}`);
+  if (how === "react")
+    return `import { useEffect, useRef } from "react";\nimport { afterdark } from "./afterdark/index.js";\nimport ${e.code} from "./afterdark/effects/${e.id}.js";\n\nexport function ThemeButton() {\n  const button = useRef(null);\n\n  useEffect(() => {\n    const lights = ${deep(start("button.current"), "    ")};\n    return () => lights.destroy();\n  }, []);\n\n  return <button ref={button}>Theme</button>;\n}`;
+  if (how === "svelte")
+    return `<script>\n  import { afterdark } from "$lib/afterdark/index.js";\n  import ${e.code} from "$lib/afterdark/effects/${e.id}.js";\n\n  const theme = (button) => {\n    const lights = ${deep(start("button"), "    ")};\n    return () => lights.destroy();\n  };\n</script>\n\n<button {@attach theme}>Theme</button>`;
+  return `<button id="theme">Theme</button>\n\n<script type="module">\n${deep(`  ${imports}\n\n${start('"#theme"')}`, "  ").replace(/^ {2}(?= {2})/, "").replace(/\n {2}\n/g, "\n\n")};\n</script>`;
+}

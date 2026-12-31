@@ -10,6 +10,7 @@ export default define({
   name: "Deadweight",
   line: "Gravity comes back on. Every letter, picture and button drops into a heap.",
   seconds: 3.6,
+  rust: true,
   controls: {
     gravity: { label: "Gravity", min: 0.8, max: 7, step: 0.1, value: 3.6 },
     bounce: { label: "Bounce", min: 0, max: 0.7, step: 0.02, value: 0.28 },
