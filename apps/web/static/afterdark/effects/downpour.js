@@ -32,7 +32,9 @@ export default define({
   id: "downpour",
   name: "Downpour",
   line: "The page fogs up behind wet glass. One pass of the wiper and it's night out.",
-  seconds: 3.4,
+  seconds: 3.13,
+  // the last thing to move is gone by here
+  ends: 0.92,
   controls: {
     rain: { label: "Rain", min: 0.2, max: 1, step: 0.02, value: 0.86 },
     drops: { label: "Drop size", min: 0.5, max: 2, step: 0.05, value: 1 },

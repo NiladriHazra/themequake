@@ -26,7 +26,9 @@ export default define({
   id: "night-shift",
   name: "Night Shift",
   line: "Something disturbs the roost. A thousand bats carry the daylight off.",
-  seconds: 3,
+  seconds: 2.64,
+  // the last thing to move is gone by here
+  ends: 0.88,
   controls: {
     count: { label: "Bats", min: 100, max: 1600, step: 50, value: 900 },
     size: { label: "Size", min: 0.5, max: 2, step: 0.05, value: 1 },

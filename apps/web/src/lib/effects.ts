@@ -31,17 +31,17 @@ const row = (fx: unknown, code: string, page: PageName, best: number): Entry => 
 };
 
 export const effects: Entry[] = [
-  row(hammerfall, "hammerfall", "radio", 0.42),
-  row(zip, "zip", "journal", 0.5),
+  row(hammerfall, "hammerfall", "radio", 0.6),
+  row(zip, "zip", "journal", 0.55),
   row(symbiote, "symbiote", "kiosk", 0.45),
   row(eventHorizon, "eventHorizon", "transit", 0.45),
-  row(nightShift, "nightShift", "journal", 0.36),
-  row(tablecloth, "tablecloth", "kiosk", 0.42),
-  row(nineLives, "nineLives", "radio", 0.5),
-  row(downpour, "downpour", "transit", 0.56),
-  row(heatVision, "heatVision", "kiosk", 0.38),
+  row(nightShift, "nightShift", "journal", 0.41),
+  row(tablecloth, "tablecloth", "kiosk", 0.52),
+  row(nineLives, "nineLives", "radio", 0.52),
+  row(downpour, "downpour", "transit", 0.61),
+  row(heatVision, "heatVision", "kiosk", 0.49),
   row(deadweight, "deadweight", "journal", 0.4),
-  row(liquidEclipse, "liquidEclipse", "transit", 0.5),
+  row(liquidEclipse, "liquidEclipse", "transit", 0.54),
   row(departures, "departures", "radio", 0.33),
 ];
 export const find = (id: string) => effects.find((e) => e.id === id);

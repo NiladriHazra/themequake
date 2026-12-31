@@ -425,7 +425,7 @@
       <button class="icon" onclick={() => back(-1)} disabled={!past.length} aria-label="Undo"><svg viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.500h8a4.2 4.2 0 0 1 0 8.500H8" /></svg></button>
       <button class="icon" onclick={() => back(1)} disabled={!ahead.length} aria-label="Redo"><svg viewBox="0 0 20 20"><path d="m13 4 3.5 3.500L13 11m3-3.500H8a4.2 4.2 0 0 0 0 8.500h4" /></svg></button>
       <button class="pill quiet" onclick={dice}>Surprise me</button>
-      <button class="pill quiet real" data-switch>Try it on this page</button>
+      <button class="pill quiet real" data-switch>Try it<span>on this page</span></button>
       <Copy {text} label="Copy code" quiet={false} />
     </div>
   </header>
@@ -939,13 +939,19 @@
     .brand {
       padding: 10px;
       margin-left: -10px;
-      grid-row: 1;
+      grid-area: 1 / 1;
     }
     header h1 {
       grid-row: 1;
       grid-column: 1;
       margin-left: 34px;
       font-size: 17px;
+    }
+    .tools {
+      grid-area: 1 / 2;
+    }
+    .tools .real span {
+      display: none;
     }
     .tools .real {
       display: inline-flex;

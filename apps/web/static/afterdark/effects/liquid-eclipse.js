@@ -152,7 +152,9 @@ export default define({
   id: "liquid-eclipse",
   name: "Liquid Eclipse",
   line: "A drop of glass where the sun and the moon meet, then it floods.",
-  seconds: 3.0,
+  seconds: 2.76,
+  // the last thing to move is gone by here
+  ends: 0.92,
   controls: {
     sun: { label: "Sun", type: "color", value: "#ff9a3c" },
     big: { label: "Size", min: 0.5, max: 1.6, step: 0.05, value: 1 },

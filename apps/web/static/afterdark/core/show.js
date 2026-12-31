@@ -80,7 +80,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const ctx = { k, gl, tools, w, h, dpr, unit, ox: origin[0], oy: origin[1], reach, night, opts, words, core: open, full: k.full, mesh: (...a) => (made.push(mesh(gl, ...a)), made.at(-1)) };
   const draw = fx.scene(ctx);
   const at = (t, sec = t * fx.seconds) => {
-    const moment = fx.mirror && !toDark ? 1 - t : t;
+    const moment = (fx.mirror && !toDark ? 1 - t : t) * (fx.ends || 1);
     fit(k, w, h, dpr, fx.solid, loose);
     begin(k);
     end(k, draw(moment, sec, { ...base, u_t: moment, u_sec: sec }) || {});

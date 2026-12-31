@@ -91,7 +91,9 @@ export default define({
   id: "heat-vision",
   name: "Heat Vision",
   line: "You look at the page. The page catches fire.",
-  seconds: 2.5,
+  seconds: 1.95,
+  // the last thing to move is gone by here
+  ends: 0.78,
   controls: {
     beam: { label: "Beam", type: "color", value: "#ff2a1c" },
     ember: { label: "Ember", type: "color", value: "#ff7a1a" },

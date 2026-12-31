@@ -1,11 +1,25 @@
 # Afterdark
 
-Six full-page theme transitions. The entire portable library is in [apps/web/static/afterdark](apps/web/static/afterdark/README.md). The site uses that exact browser module, not a video mockup.
+Twelve theme switches that take the real page apart: your words, pictures and buttons get smashed, unzipped, eaten or blown away, and the other theme is underneath.
 
-## Architecture
+- **The library**: [apps/web/static/afterdark](apps/web/static/afterdark). Plain JavaScript and WebGL2, no dependencies. Read its [README](apps/web/static/afterdark/README.md) to use it.
+- **The site**: `apps/web`, SvelteKit. The wall of effects on `/`, and an editor for each one on `/studio/<effect>`. It runs the very files people download.
+- **The physics**: `engine`, Rust compiled to one 64 KB Wasm file. Shattering glass, falling letters and cloth. Only the effects that need it load it.
 
-- `engine/lib.rs` is the dependency-free Rust core: seeded noise, easing and flock kinematics. `rustup target add wasm32-unknown-unknown` and `sh engine/build.sh` rebuild the checked-in Wasm.
-- `screen.frag` performs domain-warped ink, solar corona, tide and vortex effects. The browser adapter uses Canvas 2D for the flock and segmented cat. It commits the actual theme while covered. This is not a GPU capture of your page.
-- `apps/web` hosts the Svelte gallery. Run `bun install`, `bun run dev`, `bun run check-types` and `bun run build` from this folder. Repackage changes from `apps/web/static` with `zip -r afterdark.zip afterdark`.
+## Work on it
 
-Ink and long-cat concepts inspired by [Sid's theme switcher](https://x.com/buildwithsid/status/2138200189445997049). Original implementations and newly generated artwork; no frames from the reference are shipped.
+```sh
+bun install
+bun run dev                 # the site
+sh engine/build.sh          # after changing Rust (needs the wasm32-unknown-unknown target)
+cd apps/web && bun run pack # after changing an effect: writes its types and the zip
+bunx svelte-check --threshold warning
+```
+
+## How an effect works
+
+Every effect is a pure picture of one moment, `t` from 0 to 1. That is why it can be played, stopped, turned round, scrubbed on a timeline or used as a still. Its settings live in one `controls` object, which feeds the defaults, the editor, the types and the generated code.
+
+## Thanks
+
+Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid (MIT). Its licence ships with the library.

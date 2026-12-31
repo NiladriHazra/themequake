@@ -42,7 +42,9 @@ export default define({
   id: "zip",
   name: "Fly Down",
   line: "The page was only ever a jacket. Night is what it had on underneath.",
-  seconds: 2.7,
+  seconds: 2.46,
+  // the last thing to move is gone by here
+  ends: 0.91,
   controls: {
     metal: { label: "Metal", type: "color", value: "#c9a45c" },
     tape: { label: "Tape", type: "color", value: "#8e1f1c" },

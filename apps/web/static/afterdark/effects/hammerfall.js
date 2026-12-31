@@ -66,7 +66,9 @@ export default define({
   id: "hammerfall",
   name: "Hammerfall",
   line: "A storm hammer hits the glass and your page comes down in pieces.",
-  seconds: 2.7,
+  seconds: 1.89,
+  // the last thing to move is gone by here
+  ends: 0.7,
   rust: true,
   solid: true,
   controls: {

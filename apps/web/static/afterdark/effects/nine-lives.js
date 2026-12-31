@@ -179,7 +179,9 @@ export default define({
   id: "nine-lives",
   name: "Nine Lives",
   line: "Something behind the page puts a paw through it.",
-  seconds: 3.4,
+  seconds: 3.26,
+  // the last thing to move is gone by here
+  ends: 0.96,
   controls: {
     eyes: { label: "Eyes", type: "color", value: "#b8f23c" },
     fur: { label: "Fur", type: "color", value: "#1b1b20" },
