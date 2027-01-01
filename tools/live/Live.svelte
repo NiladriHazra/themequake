@@ -26,4 +26,9 @@
   :global(nav a[href="/#components"], nav a[href="/switches"], .say a) {
     display: none !important;
   }
+  @media (min-width: 761px) and (max-width: 980px) {
+    :global(header .brand) {
+      left: 82px !important;
+    }
+  }
 </style>
