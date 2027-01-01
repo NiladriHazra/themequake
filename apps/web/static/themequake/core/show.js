@@ -233,6 +233,11 @@ function listen() {
     hands = wanted = false;
     clearTimeout(timer);
   }, { passive: true });
+  // something on the page that is pushed or dragged moves as well, without the page scrolling
+  const push = () => now || ((rolled = performance.now()), (spare = 3), rest());
+  addEventListener("wheel", push, { passive: true });
+  addEventListener("pointermove", (e) => e.buttons && push(), { passive: true });
+  addEventListener("keydown", () => (spare = 3), { passive: true });
   addEventListener("resize", () => (now ? now.cut() : later(600)));
   // the page sliding away under a still pointer also counts as a move, but of no distance
   addEventListener("pointermove", (e) => {
