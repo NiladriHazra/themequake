@@ -110,7 +110,11 @@ async function build(gl, list) {
   const ext = gl.getExtension("KHR_parallel_shader_compile");
   for (const one of list) while (ext && !gl.isContextLost() && !one.linked(ext)) await rest(12);
   await through(gl, false, 5000);
-  for (const one of list) if (!gl.isContextLost()) one.ask(), await rest(0);
+  for (const [i, one] of list.entries()) {
+    if (gl.isContextLost()) return;
+    one.ask();
+    if (i % 5 === 4) await rest(0);
+  }
 }
 
 /**
@@ -122,12 +126,13 @@ const known = new WeakMap();
 export async function gently(gl, paint, { rank = 0, tag = null, stop = () => false } = {}) {
   if (!known.has(gl)) known.set(gl, new Map());
   const seen = known.get(gl);
+  let few = 4;
   for (let more = true, n = 0; more && n < 40 && !stop() && !gl.isContextLost(); n++) {
     await turn(async () => {
       more = false;
       if (stop() || gl.isContextLost()) return;
-      // small ones go three at a time, a big one alone
-      let room = 3, mode = "";
+      // a big one goes alone, small ones a few at a time, and more of them as long as that is quick
+      let room = few, mode = "";
       const names = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"];
       gl.blendFunc = (a, b) => ((mode = `${a},${b}`), WebGL2RenderingContext.prototype.blendFunc.call(gl, a, b));
       for (const name of names)
@@ -136,7 +141,7 @@ export async function gently(gl, paint, { rank = 0, tag = null, stop = () => fal
           const key = `${kinds.get(to) || (to ? "picture" : "screen")} ${gl.isEnabled(gl.BLEND) ? mode : ""}`;
           if (!seen.has(p)) seen.set(p, new Set());
           if (!seen.get(p).has(key)) {
-            const cost = weight.get(p) > 7000 ? 3 : 1;
+            const cost = weight.get(p) > 7000 ? few : 1;
             if (room < cost) return void (more = true);
             room -= cost;
             seen.get(p).add(key);
@@ -148,7 +153,7 @@ export async function gently(gl, paint, { rank = 0, tag = null, stop = () => fal
       } finally {
         for (const name of [...names, "blendFunc"]) delete gl[name];
       }
-      await through(gl, false, 5000);
+      few = (await through(gl, false, 5000)) < 20 ? few * 2 : 4;
     }, rank, tag);
   }
 }
