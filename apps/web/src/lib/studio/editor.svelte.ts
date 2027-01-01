@@ -266,15 +266,22 @@ export class Editor {
         if (i === count - 1) film.free(), (this.#strips[half] = null);
       });
   }
-  /** One small picture of a moment with a few other settings. */
-  glance(key: string, to: HTMLCanvasElement, set: Opts, t: number, done: () => void) {
+  /** One small picture of a moment with a few other settings, closer by when there is little to see from afar. */
+  glance(key: string, to: HTMLCanvasElement, set: Opts, t: number, done: () => void, near = 1, eye: Spot = [0.5, 0.5]) {
     this.#jobs.delete(key);
     this.#jobs.set(key, async () => {
       if (!this.#set) return;
-      const film = await this.#film(0, { ...this.opts, ...set }, to.width / this.#set.w, true);
+      const film = await this.#film(0, { ...this.opts, ...set }, (to.width * near) / this.#set.w, true);
       if (this.#set) {
         film(t, t * this.seconds, 1 / 120 / this.seconds);
-        film.onto(to.getContext("2d")!);
+        const c = to.getContext("2d")!;
+        if (near === 1) film.onto(c);
+        else {
+          film.onto(this.#scratch!);
+          const all = this.#scratch!.canvas;
+          const [w, h] = [all.width / near, all.height / near];
+          c.drawImage(all, sat(eye[0] * all.width - w / 2, 0, all.width - w), sat(eye[1] * all.height - h / 2, 0, all.height - h), w, h, 0, 0, to.width, to.height);
+        }
       }
       film.free();
       done();

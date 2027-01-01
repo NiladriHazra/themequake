@@ -1,6 +1,6 @@
 <script lang="ts">
   // every effect with its picture, so you see what you will get. point at one and it plays
-  import { effects } from "$lib/effects";
+  import { effects, sets } from "$lib/effects";
   import Icon from "$lib/kit/Icon.svelte";
   import { tiles } from "$lib/tiles";
   import type { Editor } from "./editor.svelte";
@@ -23,7 +23,7 @@
       <li>
         <button aria-current={e.id === ed.id || undefined} title={e.line} {@attach start} onpointerenter={(ev) => ev.pointerType === "mouse" && aim(e.id)} onpointerleave={() => aim("")} onclick={() => (ed.load(e.id), onpick?.())}>
           <span><img src="{tiles}{e.id}.webp" alt="" loading="lazy" decoding="async" />{#if over === e.id}<video src="{tiles}{e.id}.mp4" autoplay muted loop playsinline></video>{/if}</span>
-          {e.name}
+          <em>{e.name}<small>{sets.find((s) => s.id === e.set)?.name}</small></em>
         </button>
       </li>
     {:else}<li class="none">Nothing called “{find.trim()}”</li>{/each}
@@ -117,6 +117,16 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  em {
+    min-width: 0;
+    font-style: normal;
+    line-height: 1.35;
+  }
+  small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
   }
   .none {
     padding: 20px 8px;

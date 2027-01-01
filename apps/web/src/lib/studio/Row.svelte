@@ -13,6 +13,8 @@
   const hold = (held: boolean) => (held ? (onhint(null), ed.hold(c)) : ed.letGo());
   const touch = (v: Setting) => (ed.hold(c), set(v), ed.letGo());
   let spins = $state(0);
+  // a finger cannot point without touching, so there the name opens the explanation
+  let told = $state(false);
   function shuffle() {
     const { min = 1, max = 99 } = c;
     let next = Number(value);
@@ -22,36 +24,42 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="row" bind:this={row} onpointerenter={(ev) => ev.pointerType === "mouse" && !ev.buttons && onhint({ name, c, el: row })} onpointerleave={() => onhint(null)}>
+<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+<div class="row" bind:this={row} onpointerenter={(ev) => ev.pointerType === "mouse" && !ev.buttons && onhint({ name, c, el: row })} onpointerleave={() => onhint(null)}
+  onfocusin={(ev) => (ev.target as Element).matches(":focus-visible") && !(ev.target as Element).matches("input") && onhint({ name, c, el: row })}
+  onfocusout={() => onhint(null)}
+  onkeydown={(ev) => ev.key.startsWith("Arrow") && onhint(null)}
+  onclick={(ev) => c.hint && matchMedia("(pointer: coarse)").matches && (ev.target as Element).closest("[data-word]") && (told = !told)}
+>
   {#if c.type === "color"}
-    <Tint label={c.label} value={String(value)} made={String(c.value)} onset={set} onhold={hold} />
+    <Tint label={c.label} value={String(value)} made={String(c.value)} hint={c.hint} onset={set} onhold={hold} />
   {:else if c.type === "choice"}
     <div class="choice" role="radiogroup" aria-label={c.label}>
-      <span>{c.label}</span>
+      <span data-word>{c.label}</span>
       <div class="two" style:--n={c.choices!.length} style:--i={c.choices!.indexOf(String(value))}>
         <i></i>
         {#each c.choices! as v (v)}<button role="radio" aria-checked={v === value} onclick={() => touch(v)}>{v}</button>{/each}
       </div>
     </div>
   {:else if c.type === "seed"}
-    <button class="seed" onclick={shuffle} aria-label="{c.label}, {value}. Shuffle"><span>{c.label}</span><em class:mine={value !== c.value}>{value}</em><i style:rotate="{spins * 180}deg"><Icon name="loop" size={16} /></i></button>
+    <div class="seed"><span data-word>{c.label}</span><em class:mine={value !== c.value}>No. {value}</em><button onclick={shuffle} aria-label="{c.label}, number {value}. Shuffle"><i style:rotate="{spins * 180}deg"><Icon name="loop" size={16} /></i>Shuffle</button></div>
   {:else}
     <Slider label={c.label} value={Number(value)} min={c.min ?? 0} max={c.max ?? 1} step={c.step ?? 0.01} made={Number(c.value)} onset={set} onhold={hold} />
   {/if}
+  {#if told}<p>{c.hint}</p>{/if}
 </div>
 
 <style>
+  p {
+    padding: 0 0 10px;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
   .choice,
   .seed {
     display: flex;
     align-items: center;
-    width: 100%;
     height: 36px;
-    padding-left: 13px;
-    border-radius: 8px;
-    background: var(--soft);
-    text-align: left;
   }
   .choice span,
   .seed span {
@@ -61,14 +69,16 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--n), 1fr);
-    height: 28px;
-    margin-right: 4px;
+    height: 30px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--soft);
   }
   .two i {
     position: absolute;
-    inset: 0 auto 0 0;
-    width: calc(100% / var(--n));
-    border-radius: 5px;
+    inset: 2px auto 2px 2px;
+    width: calc((100% - 4px) / var(--n));
+    border-radius: 6px;
     background: var(--ground);
     box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000001a;
     translate: calc(100% * var(--i)) 0;
@@ -76,7 +86,7 @@
   }
   .two button {
     position: relative;
-    padding: 0 13px;
+    padding: 0 16px;
     color: var(--muted);
     text-transform: capitalize;
     transition: color 0.15s;
@@ -85,15 +95,8 @@
   .two [aria-checked="true"] {
     color: var(--ink);
   }
-  .seed {
-    gap: 8px;
-    padding-right: 12px;
-    transition: background-color 0.15s;
-  }
-  .seed:hover {
-    background: var(--press);
-  }
   .seed em {
+    margin-right: 12px;
     font-style: normal;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
@@ -101,16 +104,38 @@
   .seed .mine {
     color: var(--ink);
   }
+  .seed button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 12px 0 10px;
+    border-radius: 8px;
+    background: var(--soft);
+    transition: background-color 0.15s;
+  }
+  .seed button:hover {
+    background: var(--press);
+  }
   .seed i {
     transition: rotate 0.6s var(--ease);
   }
   @media (pointer: coarse) {
     .choice,
     .seed {
-      height: 44px;
+      height: 48px;
+      font-size: 14px;
     }
-    .two {
-      height: 36px;
+    .two,
+    .seed button {
+      height: 38px;
+    }
+    .row:has(> p) :global([data-word]) {
+      text-decoration-color: var(--ink);
+    }
+    .row :global([data-word]) {
+      text-decoration: underline dotted var(--muted);
+      text-underline-offset: 4px;
     }
   }
 </style>

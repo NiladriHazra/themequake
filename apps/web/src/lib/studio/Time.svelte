@@ -1,5 +1,5 @@
 <script lang="ts">
-  // the whole round trip as a strip of film: into the dark on the left, back into the light on the right.
+  // the whole round trip as two strips of film: into the dark on the left, back into the light on the right, each with its own clock.
   // press the big button, or take the strip in your hand
   import Icon from "$lib/kit/Icon.svelte";
   import type { Editor } from "./editor.svelte";
@@ -10,7 +10,7 @@
   let held = $state(false);
   let over = $state<number | null>(null);
   let was = false;
-  const GAP = 8;
+  const GAP = 16;
   const half = $derived(ed.x >= 1 ? 1 : 0);
   const t = $derived(ed.x - half);
   const one = $derived((wide - GAP) / 2);
@@ -45,23 +45,22 @@
     ed.strip(side, c, count);
   };
   const tell = (v: number) => v.toFixed(2);
-  const ring = 2 * Math.PI * 30;
+  // a word only where it does not run into the next one
+  const fits = (i: number) => ((marks[i + 1]?.[0] ?? 1.06) - marks[i]![0]) * one > marks[i]![1].length * 7 + 10;
 </script>
 
 <div class="time">
   <button class="play" class:on={ed.playing} onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"} title="{ed.playing ? 'Pause' : 'Play'}  (space)">
-    <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" /><circle class="done" cx="32" cy="32" r="30" stroke-dasharray={ring} stroke-dashoffset={ring * (1 - t)} /></svg>
     <svg class="face" viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M8 5.2 L13.2 8.3 L13.2 15.7 L8 18.8 Z" /><path class="b" d="M13 8.2 L19.4 12 L19.4 12 L13 15.800 Z" /></svg>
   </button>
   <div class="film">
-    <div class="top">
-      <p><b>{tell(t * ed.seconds)}</b> / {tell(ed.seconds)} s{#if name && t > 0.01}<span>{name}</span>{/if}</p>
-      <div class="do">
-        <div class="slow" role="radiogroup" aria-label="Playing speed, only here">
-          {#each [[1, "1×", "As fast as it is"], [0.5, "½×", "Half as fast, only for looking"], [0.2, "⅕×", "Five times as slow, only for looking"]] as const as [v, s, says] (v)}<button role="radio" aria-checked={ed.slow === v} title={says} onclick={() => (ed.slow = v)}>{s}</button>{/each}
+    <div class="ways">
+      {#each [0, 1] as const as side (side)}
+        <div class:now={side === half}>
+          <button onclick={() => (ed.to(side), ed.play())} title="Play {side ? 'dark to light' : 'light to dark'}"><Icon name={side ? "sun" : "moon"} size={15} />{side ? "Dark to light" : "Light to dark"}</button>
+          <span>{#if side === half}<b>{tell(t * ed.seconds)}</b>{" / "}{/if}{tell(ed.seconds)} s</span>
         </div>
-        <button class="loop" aria-pressed={ed.loop} title="Play it over and over  (L)" onclick={() => (ed.loop = !ed.loop)}><Icon name="loop" size={16} />Loop</button>
-      </div>
+      {/each}
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
@@ -84,46 +83,50 @@
       onpointercancel={up}
     >
       {#if wide}
-        {#each [0, 1] as const as side (side)}<canvas style:width="{one}px" style:left="{side * (one + GAP)}px" {@attach draw(side)}></canvas>{/each}
+        {#each [0, 1] as const as side (side)}<canvas class:now={side === half} style:width="{one}px" style:left="{side * (one + GAP)}px" {@attach draw(side)}></canvas>{/each}
         {#if over !== null && !held}<i class="ghost" style:translate="{place(over)}px"></i>{/if}
         <i class="head" style:translate="{place(ed.x)}px"></i>
       {/if}
     </div>
-    <div class="under">
-      {#if wide}
-        {#each [0, 1] as const as side (side)}
-          {#each marks as [at, word] (word)}
-            {#if one > 230}<button style:left="{place(side + at)}px" class:now={side === half && word === name && t > 0.01} onclick={() => ed.to(side + at + 0.012, true)}>{word}</button>{/if}
-          {:else}<span style:left="{place(side)}px">{side ? "Dark to light" : "Light to dark"}</span>{/each}
-        {/each}
-      {/if}
+    {#if marks.length}
+      <div class="under">
+        {#if wide}
+          {#each [0, 1] as const as side (side)}
+            {#each marks as [at, word], i (word)}
+              <button class:now={side === half && word === name && t > 0.01} style:left="{place(side + at)}px" aria-label="Go to {word}, {side ? 'dark to light' : 'light to dark'}" onclick={() => ed.to(side + at + 0.012, true)}>{fits(i) ? word : ""}</button>
+            {/each}
+          {/each}
+        {/if}
+      </div>
+    {/if}
+  </div>
+  <div class="do">
+    <div class="slow" role="radiogroup" aria-label="Playing speed, only here">
+      {#each [[1, "1×", "As fast as it is"], [0.5, "0.5×", "Half as fast, only for looking"], [0.2, "0.2×", "Five times as slow, only for looking"]] as const as [v, s, says] (v)}<button role="radio" aria-checked={ed.slow === v} title={says} onclick={() => (ed.slow = v)}>{s}</button>{/each}
     </div>
+    <button class="loop" aria-pressed={ed.loop} title="Play it over and over  (L)" onclick={() => (ed.loop = !ed.loop)}><Icon name="loop" size={16} />Loop<i></i></button>
   </div>
 </div>
 
 <style>
   .time {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 60px minmax(0, 1fr) 124px;
     align-items: center;
     gap: 22px;
   }
   .play {
     position: relative;
-    width: 64px;
-    height: 64px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
     color: var(--act-on);
+    background: var(--act);
+    box-shadow: inset 0 1px #ffffffb0, inset 0 -6px 12px #7fa80026, 0 0 0 1px #2b2c2414, 0 1px 2px #2b2c2426, 0 8px 18px -6px #2b2c244d;
     transition: scale 0.4s var(--spring);
   }
-  .play::before {
-    content: "";
-    position: absolute;
-    inset: 6px;
-    border-radius: 50%;
-    background: var(--act);
-    box-shadow: inset 0 1px #ffffffb0, inset 0 -6px 12px #7fa80026, 0 1px 2px #2b2c2426, 0 8px 18px -6px #2b2c244d;
-    transition: inset 0.4s var(--spring);
+  .play:hover {
+    scale: 1.05;
   }
   .play:active {
     scale: 0.93;
@@ -131,21 +134,9 @@
   .play:disabled {
     opacity: 0.4;
   }
-  .ring {
-    position: absolute;
-    inset: 0;
-    rotate: -90deg;
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 2.5;
-  }
-  .done {
-    stroke: var(--ink);
-    stroke-linecap: round;
-  }
   .face {
     position: absolute;
-    inset: 19px;
+    inset: 17px;
     fill: currentColor;
     stroke: currentColor;
     stroke-width: 1.6;
@@ -161,37 +152,55 @@
   .on .b {
     d: path("M14.4 5.5 L17.2 5.5 L17.2 18.5 L14.4 18.5 Z");
   }
-  .top {
+  .ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 9px;
+    white-space: nowrap;
+  }
+  .ways div {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 28px;
-    margin-bottom: 8px;
-    white-space: nowrap;
-  }
-  p {
+    min-width: 0;
     color: var(--muted);
-    font-variant-numeric: tabular-nums;
+    transition: color 0.2s;
   }
-  p b {
+  .ways .now {
     color: var(--ink);
-    font-weight: 500;
   }
-  p span {
-    margin-left: 14px;
+  .ways button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 26px;
+    margin-left: -7px;
+    padding: 0 9px 0 7px;
+    border-radius: 6px;
+    transition: background-color 0.15s;
+  }
+  .ways button:hover {
+    background: var(--soft);
+  }
+  .ways span {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .ways b {
+    font-weight: 500;
     color: var(--ink);
   }
   .do {
-    display: flex;
-    align-items: center;
+    display: grid;
     gap: 6px;
   }
   .do button {
     display: flex;
     align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 9px;
+    justify-content: center;
+    gap: 7px;
+    height: 30px;
     border-radius: 6px;
     color: var(--muted);
     transition: color 0.15s, background-color 0.15s;
@@ -199,13 +208,53 @@
   .do button:hover {
     color: var(--ink);
   }
-  .do [aria-checked="true"],
-  .do [aria-pressed="true"] {
+  .slow {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 2px;
+    border-radius: 8px;
     background: var(--soft);
+  }
+  .slow button {
+    height: 28px;
+  }
+  .do [aria-checked="true"] {
+    background: var(--ground);
+    box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000001a;
     color: var(--ink);
   }
-  .slow {
-    display: flex;
+  .do .loop {
+    justify-content: flex-start;
+    padding: 0 4px 0 8px;
+  }
+  .loop i {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    margin-left: auto;
+    border-radius: 9px;
+    background: var(--press);
+    transition: background-color 0.2s;
+  }
+  .loop i::before {
+    content: "";
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    width: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px #0004;
+    transition: translate 0.35s var(--spring);
+  }
+  .loop[aria-pressed="true"] {
+    color: var(--ink);
+  }
+  .loop[aria-pressed="true"] i {
+    background: var(--ink);
+  }
+  .loop[aria-pressed="true"] i::before {
+    translate: 12px 0;
+    background: var(--ground);
   }
   .strip {
     position: relative;
@@ -213,6 +262,7 @@
     touch-action: none;
     user-select: none;
     border-radius: 9px;
+    outline: none;
   }
   .held {
     cursor: grabbing;
@@ -223,56 +273,76 @@
     height: 100%;
     border-radius: 9px;
     background: var(--soft);
+    opacity: 0.5;
+    transition: opacity 0.25s;
+  }
+  canvas.now,
+  .strip:hover canvas {
+    opacity: 1;
+  }
+  .strip:focus-visible canvas.now {
+    outline: 1.5px solid var(--muted);
+    outline-offset: 2px;
   }
   .head,
   .ghost {
     position: absolute;
-    left: -1.5px;
-    top: -5px;
-    bottom: -5px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--ink);
-    box-shadow: 0 0 0 1.5px var(--ground);
+    left: -1px;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    border-radius: 1px;
+    background: #fff;
+    box-shadow: 0 0 0 1px #0000004d, 0 0 6px #0005;
     pointer-events: none;
   }
   .ghost {
     top: 0;
     bottom: 0;
-    background: #fff;
     opacity: 0.7;
     box-shadow: none;
   }
   .head::before {
     content: "";
     position: absolute;
-    top: -7px;
+    top: 50%;
     left: 50%;
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    background: var(--ink);
-    box-shadow: 0 0 0 1.5px var(--ground);
-    translate: -50% 0;
+    width: 10px;
+    height: 24px;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 0 0 1px #00000038, 0 2px 6px #0000004d;
+    translate: -50% -50%;
     transition: scale 0.35s var(--spring);
   }
   .strip:hover .head::before,
   .held .head::before {
-    scale: 1.25;
+    scale: 1.15;
   }
   .under {
     position: relative;
-    height: 18px;
-    margin-top: 9px;
-    color: var(--muted);
+    height: 20px;
+    margin-top: 7px;
     font-size: 11.5px;
-    line-height: 18px;
+    line-height: 20px;
   }
-  .under > * {
+  .under button {
     position: absolute;
+    height: 20px;
+    padding-left: 7px;
     white-space: nowrap;
     color: var(--muted);
     transition: color 0.15s;
+  }
+  .under button::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 13px;
+    background: currentColor;
+    opacity: 0.6;
   }
   .under button:hover,
   .under .now {
@@ -281,25 +351,32 @@
   @media (max-width: 900px) {
     .time {
       grid-template-columns: 56px minmax(0, 1fr);
-      gap: 14px;
+      gap: 10px 14px;
     }
     .play {
       width: 56px;
       height: 56px;
     }
     .face {
-      inset: 16px;
+      inset: 15px;
     }
     .under {
       display: none;
     }
+    .do {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .do button {
+      height: 34px;
+    }
+    .ways {
+      margin-bottom: 7px;
+    }
   }
   @media (max-width: 480px) {
-    .loop {
-      font-size: 0;
-      gap: 0 !important;
-    }
-    p span {
+    .ways span {
       display: none;
     }
   }

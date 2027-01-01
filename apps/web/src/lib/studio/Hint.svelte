@@ -5,7 +5,8 @@
   import type { Editor } from "./editor.svelte";
 
   let { ed, name, c, el }: { ed: Editor; name: string; c: Control; el: HTMLElement } = $props();
-  const pair = $derived<Setting[]>(name === "speed" || c.type === "color" ? [] : c.type === "choice" ? c.choices!.slice(0, 2) : c.type === "seed" ? [((Number(ed.opts[name]) + 11) % 99) + 1, ((Number(ed.opts[name]) + 42) % 99) + 1] : [c.min ?? 0, c.max ?? 1]);
+  const OTHER = "#ff6a2b";
+  const pair = $derived<Setting[]>(name === "speed" ? [] : c.type === "color" ? [c.value, OTHER] : c.type === "choice" ? c.choices!.slice(0, 2) : c.type === "seed" ? [((Number(ed.opts[name]) + 11) % 99) + 1, ((Number(ed.opts[name]) + 42) % 99) + 1] : [c.min ?? 0, c.max ?? 1]);
   const [w, h] = $derived(sizes[ed.device]);
   let card: HTMLDivElement;
   let y = $state(0);
@@ -16,26 +17,29 @@
     x = innerWidth - b.x + 22;
     y = Math.min(innerHeight - card.offsetHeight - 12, Math.max(64, b.y + b.height / 2 - 34));
   });
+  // the middle of what happens, not too close to an edge
+  const eye = $derived<[number, number]>(c.eye ?? [Math.min(0.72, Math.max(0.28, ed.spot[0])), Math.min(0.64, Math.max(0.36, ed.spot[1]))]);
   const picture = (v: Setting, i: number) => (to: HTMLCanvasElement) => {
     there[i] = false;
-    return ed.glance(`hint ${i}`, to, { [name]: v }, c.at ?? ed.e.best, () => (there[i] = true));
+    return ed.glance(`hint ${i}`, to, { [name]: v }, c.at ?? ed.e.best, () => (there[i] = true), c.near, eye);
   };
 </script>
 
 <div class="hint" role="tooltip" bind:this={card} style:right="{x}px" style:top="{y}px">
   {#key name + ed.id}
-    <h4><b>{c.label}</b><code>{name}</code></h4>
+    <h4>{c.label}</h4>
     {#if c.hint}<p>{c.hint}</p>{/if}
     {#if pair.length}
       <div class="pair">
         {#each pair as v, i (i)}
           <figure>
-            <canvas class:there={there[i]} width={ed.device === "phone" ? 200 : 280} height={Math.round(((ed.device === "phone" ? 200 : 280) * h) / w)} {@attach picture(v, i)}></canvas>
-            <figcaption>{v}</figcaption>
+            <canvas class:there={there[i]} width={ed.device === "phone" ? 240 : 340} height={Math.round(((ed.device === "phone" ? 240 : 340) * h) / w)} {@attach picture(v, i)}></canvas>
+            <figcaption>{#if c.ends}{c.ends[i]}{:else if c.type === "color"}{i ? "Another colour" : "As made"}{:else if c.type === "choice"}{v}{:else if c.type === "seed"}No. {v}{:else}{i ? "Most" : "Least"}, {v}{/if}</figcaption>
           </figure>
         {/each}
       </div>
     {/if}
+    <p class="code">In your code: <code>{name}</code></p>
   {/key}
 </div>
 
@@ -43,7 +47,7 @@
   .hint {
     position: fixed;
     z-index: 30;
-    width: 316px;
+    width: 372px;
     padding: 14px;
     border-radius: 12px;
     background: var(--raised);
@@ -59,18 +63,18 @@
     }
   }
   h4 {
-    display: flex;
-    justify-content: space-between;
     margin: 0;
     font-size: 12.5px;
-    font-weight: 400;
-  }
-  b {
     font-weight: 600;
   }
   code {
     font: inherit;
-    color: var(--muted);
+    color: var(--ink);
+  }
+  .code {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
   }
   p {
     margin-top: 4px;
@@ -98,10 +102,13 @@
   .there {
     opacity: 1;
   }
+  figcaption::first-letter {
+    text-transform: uppercase;
+  }
   figcaption {
     padding: 5px 2px 5px;
     text-align: center;
-    text-transform: capitalize;
+    text-wrap: balance;
     background: var(--raised);
   }
   @media (prefers-reduced-motion: reduce) {

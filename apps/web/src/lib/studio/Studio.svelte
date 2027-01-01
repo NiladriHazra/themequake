@@ -4,7 +4,7 @@
   import { goto } from "$app/navigation";
   import type { Control } from "$themequake/index.js";
   import { isDark, paint, root, still } from "$themequake/core/page.js";
-  import { code, files } from "$lib/code";
+  import { code, files, flavours } from "$lib/code";
   import Button from "$lib/kit/Button.svelte";
   import Code from "$lib/kit/Code.svelte";
   import Copy from "$lib/kit/Copy.svelte";
@@ -25,6 +25,8 @@
   const ed = new Editor();
   // svelte-ignore state_referenced_locally
   ed.read(id, hash);
+  // on a phone the page to try it on is a phone too, which fills the screen
+  if (matchMedia("(max-width: 760px)").matches) ed.device = "phone";
 
   let canvas: HTMLCanvasElement;
   let box: HTMLDivElement;
@@ -33,6 +35,9 @@
   let tab = $state<"design" | "code">("design");
   let list = $state(false);
   let bare = $state(false);
+  // the list can go away, and on a phone so can the settings
+  let fold = $state(false);
+  let sheet = $state(false);
   let hint = $state.raw<{ name: string; c: Control; el: HTMLElement } | null>(null);
   let wait = 0;
 
@@ -40,6 +45,7 @@
   const scale = $derived(Math.min(room.w / w, room.h / h, 1.35));
   const wide = $derived(Math.floor(w * scale));
   const tall = $derived(Math.floor(h * scale));
+  const how = $derived(flavours.find((f) => f.id === prefs.how)!.name);
   const text = $derived(code(ed.e, ed.opts, ed.from, prefs.how));
 
   type Group = { name: string; rows: [string, Control][] };
@@ -58,6 +64,9 @@
   onMount(() => {
     dark = isDark();
     prefs.read();
+    try {
+      fold = localStorage.getItem("studio-list") === "away";
+    } catch {}
     const end = ed.start(canvas);
     const o = new ResizeObserver(([x]) => (room = { w: x!.contentRect.width, h: x!.contentRect.height }));
     o.observe(box);
@@ -91,6 +100,19 @@
     } catch {}
   }
 
+  function put() {
+    fold = !fold;
+    try {
+      localStorage.setItem("studio-list", fold ? "away" : "");
+    } catch {}
+  }
+  // the sheet follows a push of the finger up or down
+  let grip = 0;
+  const lift = (ev: PointerEvent) => {
+    const by = ev.clientY - grip;
+    sheet = Math.abs(by) < 8 ? !sheet : by < 0;
+  };
+
   // the dot where it starts, and a tap on the page
   let moving = $state(false);
   function grab(ev: PointerEvent) {
@@ -119,6 +141,7 @@
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z" && !el.closest("input")) return ev.preventDefault(), ed.back(ev.shiftKey ? 1 : -1);
     if (ev.key === "Escape") {
       if (list) list = false;
+      else if (sheet) sheet = false;
       else if (bare) bare = false;
       return;
     }
@@ -136,7 +159,7 @@
 
 <svelte:window onkeydown={keys} />
 
-<div class="studio" class:bare>
+<div class="studio" class:bare class:fold class:sheet>
   <header>
     <div class="left">
       <a class="home" href="/#components" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={18} /><Logo size={18} /><span>All effects</span></a>
@@ -157,6 +180,7 @@
 
   <main>
     <div class="view">
+      <button class="side" aria-expanded={!fold} aria-label={fold ? "Show the list of effects" : "Hide the list of effects"} title={fold ? "Show the list of effects" : "Hide the list of effects"} onclick={put}><Icon name="list" size={18} /></button>
       <div class="pages" role="radiogroup" aria-label="Page it is tried on">
         {#each pages as p (p.id)}<button role="radio" aria-checked={p.id === ed.page} onclick={() => ed.show(p.id, ed.device)}>{p.name}</button>{/each}
       </div>
@@ -180,10 +204,18 @@
   </main>
 
   <aside aria-label="Settings of {ed.e.name}">
+    <button class="pull" aria-label={sheet ? "Fold the settings away" : "Open the settings"} onpointerdown={(ev) => (grip = ev.clientY)} onpointerup={lift} onkeydown={(ev) => ev.key === "Enter" && (sheet = !sheet)}></button>
+    <div class="closed">
+      <Button size="m" icon="tune" onclick={() => (sheet = true)}>Settings{ed.changed ? `, ${ed.changed} changed` : ""}</Button>
+      <Copy {text} label="Copy {how} code" kind="main" size="m" />
+    </div>
+    <div class="lead">
+    <button class="tiny" onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"}><Icon name={ed.playing ? "pause" : "play"} size={18} /></button>
     <div class="tabs" role="tablist">
       <i style:translate="{tab === 'code' ? 100 : 0}% 0"></i>
       <button role="tab" aria-selected={tab === "design"} onclick={() => (tab = "design")}>Design</button>
       <button role="tab" aria-selected={tab === "code"} onclick={() => (tab = "code")}>Code</button>
+    </div>
     </div>
     {#if tab === "design"}
       <div class="body" onscroll={quiet}>
@@ -218,9 +250,9 @@
         <Code {text} word={ed.e.code} icon={iconOf(ed.e.set)} />
       </div>
     {/if}
-    <footer>
+    <footer class:late={tab === "design"}>
       <Tools small wide />
-      <Copy {text} label={ed.changed ? `Copy code with ${ed.changed} ${ed.changed === 1 ? "change" : "changes"}` : "Copy code"} kind="main" size="m" />
+      <Copy {text} label={`Copy ${how} code${ed.changed ? `, ${ed.changed} changed` : ""}`} kind="main" size="m" />
     </footer>
   </aside>
   {#if hint && ed.ready}<Hint {ed} {...hint} />{/if}
@@ -232,15 +264,21 @@
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: 60px minmax(0, 1fr) / 232px minmax(0, 1fr) 328px;
+    grid-template: 60px minmax(0, 1fr) / 232px minmax(0, 1fr) 340px;
     grid-template-areas: "top top top" "rail main side";
     background: var(--ground);
     overflow: hidden;
+    transition: grid-template-columns 0.45s var(--ease), grid-template-rows 0.45s var(--ease);
+  }
+  .pull,
+  .closed,
+  .tiny {
+    display: none;
   }
   header {
     grid-area: top;
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr) 328px;
+    grid-template-columns: 232px minmax(0, 1fr) 340px;
     align-items: center;
     box-shadow: 0 1px var(--line);
     z-index: 2;
@@ -294,10 +332,18 @@
   nav {
     grid-area: rail;
     min-height: 0;
+    overflow: hidden;
+    transition: visibility 0.45s;
     box-shadow: 1px 0 var(--line);
+  }
+  nav > :global(*) {
+    width: 232px;
   }
   .veil {
     display: none;
+  }
+  .view .side {
+    margin-left: -7px;
   }
   main {
     grid-area: main;
@@ -527,24 +573,24 @@
   }
   .rows {
     display: grid;
-    gap: 5px;
+    gap: 2px;
   }
   .from {
     display: flex;
     align-items: center;
     justify-content: space-between;
     height: 36px;
-    padding: 0 4px 0 13px;
-    border-radius: 8px;
-    background: var(--soft);
   }
   .from div {
     display: flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--soft);
   }
   .from button {
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 5px;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 6px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
@@ -581,6 +627,12 @@
     padding: 10px 16px 16px;
     box-shadow: 0 -1px var(--line);
   }
+  .fold:not(.bare) {
+    grid-template-columns: 0 minmax(0, 1fr) 340px;
+  }
+  .fold nav {
+    visibility: hidden;
+  }
   .bare {
     grid-template-columns: 0 minmax(0, 1fr) 0;
   }
@@ -605,6 +657,12 @@
       translate: -100% 0;
       transition: translate 0.4s var(--ease), visibility 0.4s;
     }
+    nav > :global(*) {
+      width: auto;
+    }
+    .view .side {
+      display: none;
+    }
     nav.list {
       visibility: visible;
       translate: 0 0;
@@ -627,11 +685,65 @@
   @media (max-width: 760px) {
     .studio,
     .studio:not(.bare) {
-      grid-template: 52px minmax(0, 46dvh) minmax(0, 1fr) / minmax(0, 1fr);
+      grid-template: 52px minmax(0, 1fr) calc(76px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
       grid-template-areas: "top" "main" "side";
     }
+    .studio.sheet {
+      grid-template-rows: 52px minmax(0, 1fr) 48dvh;
+    }
     .studio.bare {
-      grid-template-rows: 52px minmax(0, 1fr) 0;
+      grid-template-rows: 52px minmax(0, 1fr) 0px;
+    }
+    .sheet :is(.view, .dock) {
+      display: none;
+    }
+    .pull {
+      display: block;
+      position: relative;
+      flex: none;
+      height: 20px;
+      touch-action: none;
+    }
+    .pull::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: calc(50% - 18px);
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--press);
+    }
+    .closed {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 0 12px;
+    }
+    .studio:not(.sheet) aside > :not(.pull, .closed),
+    .sheet .closed,
+    .late {
+      display: none;
+    }
+    .lead {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 10px;
+      padding: 0 16px 4px;
+    }
+    .tiny {
+      display: grid;
+      place-items: center;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--act);
+      color: var(--act-on);
+    }
+    .lead .tabs {
+      margin: 0;
+    }
+    .tabs button {
+      height: 38px;
     }
     .home {
       margin-left: 6px;
@@ -663,10 +775,11 @@
       padding: 8px 14px 10px;
     }
     aside {
-      box-shadow: 0 -1px var(--line);
-    }
-    .tabs {
-      margin: 8px 16px 0;
+      border-radius: 16px 16px 0 0;
+      background: var(--ground);
+      box-shadow: 0 -1px var(--line), 0 -12px 30px -18px #0005;
+      overflow: hidden;
+      z-index: 1;
     }
     .body {
       padding-bottom: 12px;
@@ -678,10 +791,11 @@
   }
   @media (pointer: coarse) {
     .from {
-      height: 44px;
+      height: 48px;
+      font-size: 14px;
     }
     .from button {
-      height: 36px;
+      height: 34px;
     }
   }
 </style>

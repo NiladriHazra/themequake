@@ -8,6 +8,10 @@ export interface Control {
   group?: string;
   hint?: string;
   at?: number;
+  /** For its two example pictures: how close to look, where (0 to 1 across the page), and words for the least and the most. */
+  near?: number;
+  eye?: [number, number];
+  ends?: [string, string];
   min?: number;
   max?: number;
   step?: number;

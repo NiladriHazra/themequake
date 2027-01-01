@@ -5,7 +5,7 @@
 - A heavy effect returns `{ before, draw }` from `scene` in place of one function, see `effects/hammerfall.js`. Models (`tools.x.ahead`) and soft pictures (`aside` with a name) go in `before`, so the big picture is opened once. Both get `base.ago`, the moment the shutter opened, for motion blur. It equals `t` when nothing moves.
 - `sh tools/lab/serve.sh` puts the hammer before and after this change on one page at localhost:5182.
 - An effect's settings live only in its `controls` object. Defaults, the editor, the types and the generated code all come from it.
-- A control can say more for the editor: `group`, `hint` (one sentence), and `at`, the moment of the film that shows it best. `moments` on the effect names the parts of the film strip. `effects/hammerfall.js` has all of it.
+- A control can say more for the editor: `group`, `hint` (one sentence), `at`, the moment of the film that shows it best, and for its two example pictures `near`, `eye` and `ends`. `moments` on the effect names the parts of the film strip. `effects/hammerfall.js` has all of it.
 - The editor is `apps/web/src/lib/studio`, at `/studio/<effect>`. It draws with `scene`, never with the page's own run.
 - After changing an effect, run `bun run pack`. It rewrites the `.d.ts` files, the effect list and `themequake.zip`. Do not edit those by hand.
 - After changing Rust in `engine`, run `sh engine/build.sh`.

@@ -1,6 +1,6 @@
 <script lang="ts">
   // a colour: a square for how strong and how bright, a rainbow for which one, and the hex if you know it
-  let { label, value, made, onset, onhold }: { label: string; value: string; made?: string; onset: (v: string) => void; onhold?: (held: boolean) => void } = $props();
+  let { label, value, made, hint, onset, onhold }: { label: string; value: string; made?: string; hint?: string; onset: (v: string) => void; onhold?: (held: boolean) => void } = $props();
   let open = $state(false);
   type HSV = [number, number, number];
   const toHsv = (hex: string): HSV => {
@@ -61,6 +61,7 @@
   </div>
   {#if open}
     <div class="pick">
+      {#if hint}<p>{hint}</p>{/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="field" role="slider" tabindex="0" aria-label="{label}, strength and brightness" aria-valuenow={Math.round(mine[1] * 100)} aria-valuetext="{Math.round(mine[1] * 100)}% strong, {Math.round(mine[2] * 100)}% bright" style:--hue="hsl({mine[0]} 100% 50%)" {...drag((x, y) => put([mine[0], x, 1 - y]))} onkeydown={(e) => step(e, (x, y) => put([mine[0], near(mine[1] + x / 100), near(mine[2] + y / 100)]))}>
         <b style:left="{mine[1] * 100}%" style:top="{(1 - mine[2]) * 100}%" style:background={value}></b>
@@ -82,18 +83,17 @@
     align-items: center;
     height: 36px;
     border-radius: 8px;
-    background: var(--soft);
-    transition: background-color 0.14s;
   }
-  .row:hover {
-    background: var(--press);
+  p {
+    display: none;
+    color: var(--muted);
+    text-wrap: pretty;
   }
   .name {
     flex: 1;
     display: flex;
     align-items: center;
     height: 100%;
-    padding-left: 13px;
     text-align: left;
     border-radius: 6px;
   }
@@ -107,11 +107,12 @@
   }
   input {
     width: 74px;
-    height: 100%;
-    padding: 0 12px 0 0;
+    height: 28px;
+    margin-left: 10px;
+    padding: 0 8px;
     border: 0;
-    border-radius: 6px;
-    background: none;
+    border-radius: 7px;
+    background: var(--soft);
     text-align: right;
     font: 400 12.5px var(--mono);
     color: var(--muted);
@@ -121,7 +122,7 @@
     outline: none;
   }
   .pick {
-    padding: 10px 8px 4px;
+    padding: 8px 0 10px;
     display: grid;
     gap: 14px;
   }
@@ -179,12 +180,17 @@
     outline-offset: 2px;
   }
   @media (pointer: coarse) {
+    p {
+      display: block;
+    }
     .row {
-      height: 44px;
+      height: 48px;
+      font-size: 14px;
     }
     input {
       font-size: 16px;
       width: 96px;
+      height: 36px;
     }
     .ready button {
       width: 28px;
