@@ -67,9 +67,14 @@
       translate: 0 6px;
     }
   }
-  @media (max-width: 400px) {
+  @media (max-width: 480px) {
     .star,
     .long {
+      display: none;
+    }
+  }
+  @media (max-width: 374px) {
+    .n {
       display: none;
     }
   }
