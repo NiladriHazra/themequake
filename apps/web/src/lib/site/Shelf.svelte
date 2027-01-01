@@ -6,6 +6,8 @@
   import { stage } from "$lib/stage.svelte";
 
   let { set, onset }: { set: SetId; onset: (v: SetId) => void } = $props();
+  // what stands for each kind. a kind without a picture is just its colour
+  const faces: Record<string, string> = { heroes: "shield", animals: "rabbit", space: "rock", light: "prism", things: "car" };
   const kinds = sets.filter((s) => s.id !== "all").map((s, i) => ({ ...s, paint: paints[i % paints.length]!, many: effects.filter((e) => e.set === s.id).length }));
   const rows = $derived(effects.filter((e) => e.set === set));
   const kind = $derived(kinds.find((k) => k.id === set)!);
@@ -14,11 +16,12 @@
 </script>
 
 <section id="all" class="other" style:--paint={kind.paint}>
+  <img class="hang" src="/cuts/chimp.webp" alt="" />
   <h2 class="serif">All {effects.length} ways to lose a page</h2>
   <div class="two">
     <div class="rail" role="group" aria-label="Kinds of effect">
       {#each kinds as k (k.id)}
-        <button style:--paint={k.paint} aria-pressed={k.id === set} onclick={() => onset(k.id)}><span>{String(k.many).padStart(2, "0")}</span><b>{k.name}</b></button>
+        <button style:--paint={k.paint} aria-pressed={k.id === set} onclick={() => onset(k.id)}><span>{String(k.many).padStart(2, "0")}</span>{#if faces[k.id]}<img src="/cuts/{faces[k.id]}.webp" alt="" />{/if}<b>{k.name}</b></button>
       {/each}
     </div>
     <ul>
@@ -40,9 +43,30 @@
 
 <style>
   section {
+    position: relative;
     padding: clamp(64px, 11svh, 112px) var(--edge) clamp(72px, 12svh, 120px);
     background: var(--ground);
     color: var(--ink);
+  }
+  /* holds on to the edge of the section, feet over the first film */
+  .hang {
+    position: absolute;
+    z-index: 2;
+    top: -12px;
+    right: 9vw;
+    height: clamp(190px, 27vw, 440px);
+    pointer-events: none;
+    transform-origin: 50% 0;
+    animation: sway 3.4s ease-in-out infinite alternate;
+    filter: drop-shadow(0 18px 16px #0004);
+  }
+  @keyframes sway {
+    from {
+      rotate: -4deg;
+    }
+    to {
+      rotate: 5deg;
+    }
   }
   h2 {
     font-size: clamp(46px, 8vw, 136px);
@@ -64,6 +88,8 @@
     gap: 8px;
   }
   .rail button {
+    position: relative;
+    overflow: hidden;
     flex: 1 1 64px;
     display: flex;
     flex-direction: column;
@@ -75,6 +101,30 @@
     color: #16160f;
     text-align: left;
     transition: flex-grow 0.5s var(--spring);
+  }
+  .rail img {
+    position: absolute;
+    right: 10px;
+    top: 42%;
+    height: 64%;
+    max-width: 66%;
+    object-fit: contain;
+    translate: 0 -50%;
+    transition: rotate 0.5s var(--spring), scale 0.5s var(--spring);
+  }
+  .rail button:hover img {
+    rotate: -6deg;
+    scale: 1.08;
+  }
+  .rail [aria-pressed="true"] img {
+    height: 60%;
+    max-width: 86%;
+    top: 44%;
+  }
+  .rail span,
+  .rail b {
+    position: relative;
+    z-index: 1;
   }
   .rail button:hover {
     flex-grow: 1.5;
@@ -159,11 +209,20 @@
     .rail button,
     .rail button[aria-pressed="true"] {
       flex: none;
-      min-width: 108px;
-      min-height: 84px;
+      min-width: 148px;
+      min-height: 92px;
     }
     .rail [aria-pressed="true"] b {
       font-size: 26px;
+    }
+    .rail img,
+    .rail [aria-pressed="true"] img {
+      top: 38%;
+      height: 62%;
+      max-width: 60%;
+    }
+    .hang {
+      right: 32px;
     }
     .on .film {
       height: 48vw;
@@ -177,6 +236,11 @@
     .line {
       grid-column: 1 / -1;
       grid-row: 2;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hang {
+      animation: none;
     }
   }
 </style>

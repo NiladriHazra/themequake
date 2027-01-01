@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { page } from "$app/state";
   import { calm } from "$themequake/core/page.js";
   import { code, flavours, type Flavour } from "$lib/code";
   import { effects, picks, sets, type SetId } from "$lib/effects";
@@ -46,14 +47,22 @@
   }
 
   const facts = [
-    { n: String(effects.length), text: "effects, each one a file you can import by itself", tag: "In the folder", paint: "#e6ff9c" },
-    { n: "0", text: "dependencies, and no build step", tag: "To install", paint: "#ff9ecb" },
-    { n: "70 KB", text: "of physics, loaded only when an effect has something to break", tag: "Wasm", paint: "#6fd3ff" },
+    { n: String(effects.length), text: "effects, each one a file you can import by itself", tag: "In the folder", cut: "spider", paint: "#e6ff9c" },
+    { n: "0", text: "dependencies, and no build step", tag: "To install", cut: "leap", paint: "#ff9ecb" },
+    { n: "70 KB", text: "of physics, loaded only when an effect has something to break", tag: "Wasm", cut: "kettlebell", paint: "#6fd3ff" },
   ];
 </script>
 
 <svelte:head>
   <title>Themequake: theme switches that take your page apart</title>
+  <meta property="og:title" content="Themequake" />
+  <meta property="og:description" content="Dark mode, but something happens to your page" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{page.url.origin}/" />
+  <meta property="og:image" content="{page.url.origin}/page/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="{effects.length} light and dark theme switches that smash, burn, unzip and run off with the real page. Plain JavaScript and shaders, no dependencies." />
 </svelte:head>
 <svelte:window onkeydown={keys} />
@@ -78,7 +87,7 @@
   <section class="facts" aria-label="What is in it">
     <ul>
       {#each facts as f}
-        <li style:background={f.paint}><b class="serif">{f.n}</b><span>{f.text}</span><i>{f.tag}</i></li>
+        <li style:background={f.paint}><b class="serif">{f.n}</b><img class={f.cut} src="/cuts/{f.cut}.webp" alt="" loading="lazy" /><span class="serif">{f.text}</span><i>{f.tag}</i></li>
       {/each}
     </ul>
   </section>
@@ -155,6 +164,7 @@
     gap: 8px;
   }
   .facts li {
+    position: relative;
     display: grid;
     grid-template-columns: 7fr 4fr 2fr;
     align-items: center;
@@ -165,16 +175,49 @@
     color: #16160f;
   }
   .facts b {
-    font-size: clamp(104px, 17.5vw, 330px);
+    font-size: clamp(104px, 16.5vw, 320px);
     line-height: 0.8;
     letter-spacing: -0.07em;
     white-space: nowrap;
     /* the figures sit high in their line */
     padding-top: 0.13em;
   }
+  .facts img {
+    position: absolute;
+    filter: drop-shadow(0 14px 12px #0003);
+    transition: transform 0.6s var(--spring);
+  }
+  /* each one has something to do with its number */
+  .facts .spider {
+    left: 18.5vw;
+    bottom: 1.2vw;
+    width: 19vw;
+  }
+  .facts .leap {
+    left: 9.4vw;
+    top: 3vw;
+    width: 19vw;
+  }
+  .facts .kettlebell {
+    left: 39vw;
+    bottom: 1.4vw;
+    width: 10.5vw;
+    transform-origin: 50% 100%;
+  }
+  .facts li:hover .spider {
+    transform: translateY(-1.6vw);
+  }
+  .facts li:hover .leap {
+    transform: translate(4vw, -1vw) rotate(-5deg);
+  }
+  .facts li:hover .kettlebell {
+    transform: rotate(9deg);
+  }
   .facts span {
-    max-width: 28em;
-    font-size: 14px;
+    max-width: 15em;
+    font-size: clamp(20px, 2.1vw, 36px);
+    line-height: 1.1;
+    text-wrap: pretty;
   }
   .facts i {
     font-style: normal;
@@ -298,11 +341,28 @@
     }
     .facts b {
       grid-column: 1 / -1;
-      font-size: 34vw;
+      font-size: 27vw;
     }
     .facts span {
-      max-width: 20em;
-      font-size: 12.5px;
+      max-width: 11em;
+    }
+    .facts .spider {
+      left: 40vw;
+      bottom: auto;
+      top: 5vw;
+      width: 44vw;
+    }
+    .facts .leap {
+      left: 17vw;
+      top: 4vw;
+      width: 42vw;
+    }
+    .facts .kettlebell {
+      left: auto;
+      right: 3vw;
+      bottom: auto;
+      top: -3vw;
+      width: 23vw;
     }
     .facts i {
       align-self: end;

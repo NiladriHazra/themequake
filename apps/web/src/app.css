@@ -21,7 +21,7 @@
   --lamp: #e6ff9c;
   --on: #2b2c24;
   --ring: #333330;
-  --bar: #e3e0d6b8;
+  --bar: #e9e6dcee;
   --float: 0 1px 2px #33333014, 0 20px 50px -12px #33333047;
   --serif: "Newsreader", Georgia, serif;
   --mono: "Azeret Mono", ui-monospace, monospace;
@@ -41,7 +41,7 @@
   --muted: #aeab9e;
   --line: #36362f;
   --ring: #e6ff9c;
-  --bar: #33332cb8;
+  --bar: #2b2b25ee;
   --float: 0 1px 2px #0006, 0 20px 50px -12px #000c;
   color-scheme: dark;
 }
