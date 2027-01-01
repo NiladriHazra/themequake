@@ -77,7 +77,12 @@ async function styles() {
 
 export async function warmCapture() {
   await document.fonts.ready;
-  await Promise.all([styles(), ...[...document.images].map((i) => dataUrl(i.currentSrc || i.src))]);
+  // only what is on screen. a picture for the other theme is hidden now, so its place is taken from what it sits in
+  const here = (i) => {
+    const b = (i.getClientRects().length ? i : i.parentElement).getBoundingClientRect();
+    return b.bottom > 0 && b.top < innerHeight;
+  };
+  await Promise.all([styles(), ...[...document.images].filter(here).map((i) => dataUrl(i.currentSrc || i.src))]);
 }
 
 const SKIP = "script,noscript,link,iframe,object,embed,nextjs-portal,vite-error-overlay,[data-themequake]";

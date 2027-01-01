@@ -176,6 +176,11 @@
     flex-wrap: wrap;
     mask-image: none;
     padding-right: 0;
+    gap: 2px;
+  }
+  .many .kinds button {
+    padding: 0 9px 0 8px;
+    gap: 6px;
   }
   ul {
     display: grid;
