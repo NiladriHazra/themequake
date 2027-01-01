@@ -1,5 +1,5 @@
 <script lang="ts">
-  // the sun with a bite taken out of it. what is left after dark is the moon. give it a bite from 0 to 1, or it follows the theme
+  // the sun with a bite taken out of it. what is left at night is the moon. give it a bite from 0 to 1, or it follows the theme
   let { size = 24, bite }: { size?: number; bite?: number } = $props();
   const id = $props.id();
   const lobes = [150, 184, 218, 252, 286, 320].map((a) => [Math.cos((a * Math.PI) / 180) * 0.86, -Math.sin((a * Math.PI) / 180) * 0.86]);

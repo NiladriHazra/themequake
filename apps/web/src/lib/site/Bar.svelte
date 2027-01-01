@@ -2,6 +2,8 @@
   // where to go and the theme switch, which stay with you, and the effect that switch is loaded with
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
+  import Sky from "$lib/site/Sky.svelte";
+  import Stars from "$lib/site/Stars.svelte";
   import { stage } from "$lib/stage.svelte";
 </script>
 
@@ -12,14 +14,12 @@
     <a href="#install">Install</a>
     <Switch />
   </nav>
-  <a class="brand serif" href="/"><Logo size={24} />Themequake</a>
+  <div class="brand">
+    <a class="serif" href="/"><Logo size={24} />Themequake</a>
+    <Stars />
+  </div>
   {#if !stage.panel}
-    <button class="next" onclick={(ev) => stage.show(stage.id, ev)}>
-      <span class="what"><span class="dot"></span>On the switch</span>
-      <span class="name">{stage.e.name}</span>
-      <img class="day" src="/films/{stage.id}.webp" alt="" width="96" height="54" />
-      <img class="night" src="/films/{stage.id}-night.webp" alt="" width="96" height="54" />
-    </button>
+    <Sky />
   {/if}
 </header>
 
@@ -57,73 +57,42 @@
     translate: -50% 0;
     display: flex;
     align-items: center;
+    gap: 18px;
+  }
+  .brand .serif {
+    display: flex;
+    align-items: center;
     gap: 10px;
     height: 40px;
     font-size: 30px;
-  }
-  .next {
-    position: absolute;
-    top: var(--edge);
-    right: var(--edge);
-    display: grid;
-    grid-template-columns: 1fr 96px;
-    grid-template-rows: auto 1fr;
-    column-gap: 20px;
-    width: 288px;
-    padding: 10px;
-    border-radius: 8px;
-    background: var(--soft);
-    text-align: left;
-    transition: scale 0.35s var(--spring);
-  }
-  .next:active {
-    scale: 0.975;
-  }
-  .what {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--muted);
-  }
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--lamp);
-    box-shadow: 0 0 0 1px #3333;
-  }
-  .name {
-    align-self: end;
-  }
-  img {
-    grid-area: 1 / 2 / 3 / 3;
-    width: 96px;
-    height: 54px;
-    border-radius: 4px;
-    object-fit: cover;
-  }
-  .night,
-  :global(.dark) .day {
-    display: none;
-  }
-  :global(.dark) .night {
-    display: block;
   }
   @media (max-width: 980px) {
     .home {
       display: flex;
       padding: 0 12px;
     }
+    /* the small logo is in the bar, so only GitHub is left, next to it */
     .brand {
+      left: 346px;
+      translate: none;
+    }
+    .brand .serif {
       display: none;
     }
   }
   @media (max-width: 760px) {
-    .next {
-      display: none;
+    .brand {
+      top: var(--edge);
+      left: auto;
+      right: var(--edge);
     }
     nav a:not(.home) {
-      padding: 0 12px;
+      padding: 0 8px;
+    }
+  }
+  @media (max-width: 374px) {
+    nav a:not(.home) {
+      padding: 0 5px;
     }
   }
 </style>

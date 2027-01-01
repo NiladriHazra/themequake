@@ -18,6 +18,7 @@
   import Shelf from "$lib/site/Shelf.svelte";
   import Tile from "$lib/site/Tile.svelte";
   import Wordmark from "$lib/site/Wordmark.svelte";
+  import { source } from "$lib/repo";
   import { stage } from "$lib/stage.svelte";
 
   onMount(() => {
@@ -127,6 +128,7 @@
       <a href="#install">Install</a>
       <a href="/themequake.zip" download>Download</a>
       <a href="/themequake/README.md">Read the docs</a>
+      <a href={source} target="_blank" rel="noreferrer">Code on GitHub</a>
     </nav>
   </div>
   <Wordmark />
