@@ -7,7 +7,7 @@ void main(){ vec2 p=start(); float w=2.*asp/u_n,g=(p.x+asp)/w,i=min(floor(g),u_n
   float k=sat((t*(1.+u_wave)-far*u_wave)); k=k*k*k*(k*(6.*k-15.)+10.); float a=k*PI,ca=cos(a),sa=sin(a)*u_way; 
   // straight on, with a touch of depth: the near edge is a little bigger
   float F=7.,x=u*F/(F*ca+u*sa+(abs(F*ca+u*sa)<1e-4?1e-4:0.)); float s=(F-x*sa)/F; float yy=p.y*mix(1.,s,ss(0.,.2,abs(sa))); bool back=ca<0.; float in1=ss(1.,1.-4./(w*u_size.y*.5)*step(.001,abs(sa)),abs(x)); if(abs(sa)<.001) in1=1.; 
-  vec2 q=vec2(c0+(back?-x:x)*w*.5,yy); if(abs(sa)<.001) q=p; vec3 f=back?Next(q):Was(q); float li=1.-u_shade*.55*abs(sa)*(.6+.4*sign(back?-sa:sa)); f*=li; vec3 gap=mix(Was(p),Next(p),k)*.10; o=vec4(mix(gap,f,in1),1.); }`;
+  vec2 q=vec2(c0+(back?-x:x)*w*.5,yy); if(abs(sa)<.001) q=p; vec3 f=back?Next(q):Was(q); float li=1.-u_shade*.55*abs(sa)*(.6+.4*sign(back?-sa:sa)); f*=li; vec3 gap=Next(p)*mix(.55,1.,k); o=vec4(mix(gap,f,in1),1.); }`;
 
 export default define({
   id: "louvre",

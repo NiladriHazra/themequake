@@ -316,4 +316,52 @@ export const presets: Record<string, Preset[]> = {
     { name: "Long lines", set: { rows: 10 } },
     { name: "Blue and amber", set: { gone: "#f0a030", added: "#3f8cff" } },
   ],
+  zipper: [
+    { name: "Silver", set: { metal: "#c9d2dc" } },
+    { name: "Chunky", set: { teeth: 0.65 } },
+  ],
+  contour: [
+    { name: "Sea floor", set: { low: "#0b2a5b", high: "#7fe3dc" } },
+    { name: "Canyon", set: { low: "#5a1f1a", high: "#ffb27a", wild: 1.5 } },
+  ],
+  fireflies: [
+    { name: "Embers", set: { glow: "#ffa04a" } },
+    { name: "Just a few", set: { many: 8 } },
+  ],
+  caustics: [
+    { name: "Lagoon", set: { water: "#4fe0b0", light: 1.4 } },
+    { name: "Shallow", set: { depth: 0.4, light: 0.6 } },
+  ],
+  thermal: [
+    { name: "Fever", set: { heat: 1.6 } },
+    { name: "Sharp", set: { soft: 0, flow: 0.3 } },
+  ],
+  "lava-lamp": [
+    { name: "Lime", set: { wax: "#3fd07a", lamp: "#e6ff5a" } },
+    { name: "Violet", set: { wax: "#8a4dff", lamp: "#ff6ad5" } },
+  ],
+  letterpress: [
+    { name: "Deep press", set: { depth: 1.8 } },
+    { name: "Smooth card", set: { grain: 0 } },
+  ],
+  radar: [
+    { name: "Amber", set: { phosphor: "#ffb347" } },
+    { name: "Long trail", set: { trail: 1.9 } },
+  ],
+  corridor: [
+    { name: "Straight", set: { twist: 0 } },
+    { name: "Spiral", set: { twist: 1.5, frame: 0.4 } },
+  ],
+  poster: [
+    { name: "Soaked", set: { flow: 1.7, band: 1.3 } },
+    { name: "Neat rings", set: { flow: 0.15, band: 0.7 } },
+  ],
+  "paper-plane": [
+    { name: "Pink paper", set: { paper: "#ff9db5" } },
+    { name: "Stiff card", set: { bend: 0.15, grain: 0.4 } },
+  ],
+  liftoff: [
+    { name: "Blue flame", set: { plume: "#5f8dff", fire: "#ffb05c" } },
+    { name: "Thick paint", set: { brush: 1.8, smoke: 1.3 } },
+  ],
 };

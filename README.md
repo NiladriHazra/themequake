@@ -2,7 +2,7 @@
 
 **Dark mode, but something happens to your page.**
 
-80 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+92 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
 
 ![A few of the effects playing](docs/themequake.webp)
 
@@ -168,6 +168,26 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/aurora.js"><img src="apps/web/static/tiles/aurora.webp" alt="Aurora" /></a><br /><b>Aurora</b><br />Curtains of green and violet light move down the page and leave the other theme behind them.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/diff.js"><img src="apps/web/static/tiles/diff.webp" alt="Diff" /></a><br /><b>Diff</b><br />Old lines go red and slide out, and new lines come in green.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/corridor.js"><img src="apps/web/static/tiles/corridor.webp" alt="Corridor" /></a><br /><b>Corridor</b><br />A page hangs inside the page, and another inside that. You fly through to the last one.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/radar.js"><img src="apps/web/static/tiles/radar.webp" alt="Radar" /></a><br /><b>Radar</b><br />One sweep of a radar beam, and everything it passes glows and turns.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/letterpress.js"><img src="apps/web/static/tiles/letterpress.webp" alt="Letterpress" /></a><br /><b>Letterpress</b><br />The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/lava-lamp.js"><img src="apps/web/static/tiles/lava-lamp.webp" alt="Lava Lamp" /></a><br /><b>Lava Lamp</b><br />Warm blobs float up through the page, run together, and leave the other theme.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/thermal.js"><img src="apps/web/static/tiles/thermal.webp" alt="Thermal" /></a><br /><b>Thermal</b><br />The page through a heat camera: it warms up from the button and cools into the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/caustics.js"><img src="apps/web/static/tiles/caustics.webp" alt="Caustics" /></a><br /><b>Caustics</b><br />Clear water covers the page, light ripples across it, and it drains to the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/fireflies.js"><img src="apps/web/static/tiles/fireflies.webp" alt="Fireflies" /></a><br /><b>Fireflies</b><br />Dusk falls, fireflies come out, and each one lights up a little of the other theme.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/contour.js"><img src="apps/web/static/tiles/contour.webp" alt="Contour" /></a><br /><b>Contour</b><br />Sheets of cut paper rise like a map, and the top one is the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/paper-plane.js"><img src="apps/web/static/tiles/paper-plane.webp" alt="Paper Plane" /></a><br /><b>Paper Plane</b><br />The page folds itself into a paper plane, one crease at a time, and flies away.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/zipper.js"><img src="apps/web/static/tiles/zipper.webp" alt="Zipper" /></a><br /><b>Zipper</b><br />A zip runs down the middle of the page and it falls open on the other theme.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/poster.js"><img src="apps/web/static/tiles/poster.webp" alt="Poster" /></a><br /><b>Poster</b><br />The letters swell, and inked bands of colour pour out of them until the page is a poster.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liftoff.js"><img src="apps/web/static/tiles/liftoff.webp" alt="Liftoff" /></a><br /><b>Liftoff</b><br />A rocket climbs through the page, and its painted smoke clears on the other theme.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/redaction.js"><img src="apps/web/static/tiles/redaction.webp" alt="Redaction" /></a><br /><b>Redaction</b><br />A bar strikes through line after line until the page is gone. Then the bars slide off the new one.</td>
 </tr>
 <tr>

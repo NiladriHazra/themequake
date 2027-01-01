@@ -7,8 +7,11 @@ import blind from "$themequake/effects/blind.js";
 import blockDrop from "$themequake/effects/block-drop.js";
 import bubblegum from "$themequake/effects/bubblegum.js";
 import carousel from "$themequake/effects/carousel.js";
+import caustics from "$themequake/effects/caustics.js";
 import clockwork from "$themequake/effects/clockwork.js";
 import combination from "$themequake/effects/combination.js";
+import contour from "$themequake/effects/contour.js";
+import corridor from "$themequake/effects/corridor.js";
 import cubeTurn from "$themequake/effects/cube-turn.js";
 import darkroom from "$themequake/effects/darkroom.js";
 import dayLine from "$themequake/effects/day-line.js";
@@ -19,6 +22,7 @@ import downpour from "$themequake/effects/downpour.js";
 import dusk from "$themequake/effects/dusk.js";
 import eventHorizon from "$themequake/effects/event-horizon.js";
 import fetchIt from "$themequake/effects/fetch.js";
+import fireflies from "$themequake/effects/fireflies.js";
 import firstBloom from "$themequake/effects/first-bloom.js";
 import firstSnow from "$themequake/effects/first-snow.js";
 import flipCard from "$themequake/effects/flip-card.js";
@@ -36,6 +40,9 @@ import ironFilings from "$themequake/effects/iron-filings.js";
 import joyride from "$themequake/effects/joyride.js";
 import kaleidoscope from "$themequake/effects/kaleidoscope.js";
 import kintsugi from "$themequake/effects/kintsugi.js";
+import lavaLamp from "$themequake/effects/lava-lamp.js";
+import letterpress from "$themequake/effects/letterpress.js";
+import liftoff from "$themequake/effects/liftoff.js";
 import liquidEclipse from "$themequake/effects/liquid-eclipse.js";
 import liquidGlass from "$themequake/effects/liquid-glass.js";
 import louvre from "$themequake/effects/louvre.js";
@@ -50,12 +57,15 @@ import nineLives from "$themequake/effects/nine-lives.js";
 import origami from "$themequake/effects/origami.js";
 import pageTurner from "$themequake/effects/page-turner.js";
 import paintJob from "$themequake/effects/paint-job.js";
+import paperPlane from "$themequake/effects/paper-plane.js";
 import pinScreen from "$themequake/effects/pin-screen.js";
 import pixelSettle from "$themequake/effects/pixel-settle.js";
 import popArt from "$themequake/effects/pop-art.js";
 import portal from "$themequake/effects/portal.js";
+import poster from "$themequake/effects/poster.js";
 import pour from "$themequake/effects/pour.js";
 import powerCycle from "$themequake/effects/power-cycle.js";
+import radar from "$themequake/effects/radar.js";
 import readThrough from "$themequake/effects/read-through.js";
 import redaction from "$themequake/effects/redaction.js";
 import ringfall from "$themequake/effects/ringfall.js";
@@ -72,6 +82,7 @@ import sundown from "$themequake/effects/sundown.js";
 import symbiote from "$themequake/effects/symbiote.js";
 import tablecloth from "$themequake/effects/tablecloth.js";
 import tectonic from "$themequake/effects/tectonic.js";
+import thermal from "$themequake/effects/thermal.js";
 import thunderhead from "$themequake/effects/thunderhead.js";
 import ticker from "$themequake/effects/ticker.js";
 import tide from "$themequake/effects/tide.js";
@@ -79,6 +90,7 @@ import tone from "$themequake/effects/tone.js";
 import webspinner from "$themequake/effects/webspinner.js";
 import windowLight from "$themequake/effects/window-light.js";
 import zip from "$themequake/effects/zip.js";
+import zipper from "$themequake/effects/zipper.js";
 
 export const sets = [
   { id: "all", name: "All" },
@@ -181,6 +193,18 @@ const every: Entry[] = [
   row(windowLight, "windowLight", "light", 0.42),
   row(aurora, "aurora", "space", 0.45),
   row(diff, "diff", "everyday", 0.34),
+  row(corridor, "corridor", "space", 0.38),
+  row(radar, "radar", "space", 0.42),
+  row(letterpress, "letterpress", "print", 0.24),
+  row(lavaLamp, "lavaLamp", "things", 0.56),
+  row(thermal, "thermal", "light", 0.5),
+  row(caustics, "caustics", "light", 0.4),
+  row(fireflies, "fireflies", "nature", 0.42),
+  row(contour, "contour", "paper", 0.44),
+  row(paperPlane, "paperPlane", "paper", 0.58),
+  row(zipper, "zipper", "things", 0.33),
+  row(poster, "poster", "print", 0.3),
+  row(liftoff, "liftoff", "space", 0.52),
   row(redaction, "redaction", "paper", 0.36),
   row(mercury, "mercury", "light", 0.46),
   row(pixelSettle, "pixelSettle", "everyday", 0.3),
@@ -196,9 +220,9 @@ const every: Entry[] = [
 ];
 
 // made, and kept, but not good enough to show yet
-const resting = new Set(["sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
+const resting = new Set(["liftoff", "poster", "zipper", "paper-plane", "contour", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
 // what the gallery opens with: the best of every kind
-const first = ["hammerfall", "page-turner", "block-drop", "event-horizon", "mercury", "day-line", "foil", "power-cycle", "window-light", "neon", "aperture"];
+const first = ["hammerfall", "page-turner", "block-drop", "event-horizon", "mercury", "power-cycle", "window-light", "neon", "aperture"];
 const place = (e: Entry) => (first.includes(e.id) ? first.indexOf(e.id) : first.length);
 /** Everything on show, in the order of the gallery. */
 export const effects: Entry[] = every.filter((e) => !resting.has(e.id)).sort((a, b) => place(a) - place(b));
