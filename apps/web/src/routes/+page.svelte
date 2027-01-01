@@ -1,16 +1,22 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { calm } from "$themequake/core/page.js";
   import { code, flavours, type Flavour } from "$lib/code";
-  import { effects, sets, type SetId } from "$lib/effects";
+  import { effects, picks, sets, type SetId } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
   import Code from "$lib/kit/Code.svelte";
   import Copy from "$lib/kit/Copy.svelte";
-  import Logo from "$lib/kit/Logo.svelte";
   import Seg from "$lib/kit/Seg.svelte";
-  import Switch from "$lib/kit/Switch.svelte";
+  import Bar from "$lib/site/Bar.svelte";
   import Film from "$lib/site/Film.svelte";
+  import Frames from "$lib/site/Frames.svelte";
+  import Hero from "$lib/site/Hero.svelte";
+  import How from "$lib/site/How.svelte";
   import Panel from "$lib/site/Panel.svelte";
+  import Pile from "$lib/site/Pile.svelte";
+  import Shelf from "$lib/site/Shelf.svelte";
   import Tile from "$lib/site/Tile.svelte";
+  import Wordmark from "$lib/site/Wordmark.svelte";
   import { stage } from "$lib/stage.svelte";
 
   onMount(() => {
@@ -19,12 +25,17 @@
     return end;
   });
   let how = $state<Flavour>("html");
-  let set = $state<SetId>("all");
-  const shown = $derived(set === "all" ? effects : effects.filter((e) => e.set === set));
-  function any(ev: MouseEvent) {
-    const rest = effects.filter((e) => e.id !== stage.id);
-    stage.show(rest[Math.floor(Math.random() * rest.length)]!.id, ev);
+  let set = $state<SetId>(sets.find((s) => s.id !== "all")!.id);
+  function file(to: SetId) {
+    set = to;
+    document.getElementById("all")?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
   }
+  const other = () => {
+    const rest = effects.filter((e) => e.id !== stage.id);
+    return rest[Math.floor(Math.random() * rest.length)]!.id;
+  };
+  const any = (ev: MouseEvent) => stage.show(other(), ev);
+  const swap = () => !stage.running && !stage.panel && stage.load(other());
   const snippet = $derived(code(stage.e, stage.opts, null, how));
   function keys(e: KeyboardEvent) {
     const el = e.target as HTMLElement;
@@ -33,6 +44,12 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") (e.preventDefault(), stage.back(e.shiftKey ? 1 : -1));
     else if (e.key === " " && !el.closest("button, a, [role=slider]")) (e.preventDefault(), stage.toggle());
   }
+
+  const facts = [
+    { n: String(effects.length), text: "effects, each one a file you can import by itself", tag: "In the folder", paint: "#e6ff9c" },
+    { n: "0", text: "dependencies, and no build step", tag: "To install", paint: "#ff9ecb" },
+    { n: "70 KB", text: "of physics, loaded only when an effect has something to break", tag: "Wasm", paint: "#6fd3ff" },
+  ];
 </script>
 
 <svelte:head>
@@ -41,210 +58,263 @@
 </svelte:head>
 <svelte:window onkeydown={keys} />
 
-<header>
-  <nav aria-label="Main">
-    <a class="brand" href="/"><Logo size={20} />Themequake</a>
-    <a class="link" href="#use">Install</a>
-    <Switch />
-  </nav>
-</header>
+<Bar />
 
 <main>
-  <div class="top">
-    <h1 class="serif">Dark mode, but something happens to your page</h1>
-    <p>Click any picture. It happens right here.</p>
-  </div>
+  <Hero {any} />
 
-  <div class="sets"><span>Filter</span><Seg label="Collections" items={[...sets]} value={set} onset={(v) => (set = v)} /></div>
+  <section class="work" id="effects" aria-label="Effects">
+    <ul class="grid">
+      {#each picks as e, i (e.id)}<li><Tile {e} soon={i < 2} onset={file} /></li>{/each}
+    </ul>
+  </section>
 
-  <ul class="grid">
-    {#if set === "all"}
-      <li>
-        <button class="any" onclick={any}>
-          <Film id="any" soon />
-          <span class="serif">Surprise me</span>
-        </button>
-      </li>
-    {/if}
-    {#each shown as e, i (e.id)}<li><Tile {e} soon={i < 4} /></li>{/each}
-  </ul>
+  <div class="wide"><Shelf {set} onset={(v) => (set = v)} /></div>
 
-  <section class="use" id="use">
-    <div>
-      <h2 class="serif">It works with the theme button you already have</h2>
-      <p>Put the folder in your site and point it at your button. It reads the page as it is, so there is nothing to mark up.</p>
-      <Button kind="main" size="l" icon="get" href="/themequake.zip" download>Download the library</Button>
+  <Frames />
+
+  <How />
+
+  <section class="facts" aria-label="What is in it">
+    <ul>
+      {#each facts as f}
+        <li style:background={f.paint}><b class="serif">{f.n}</b><span>{f.text}</span><i>{f.tag}</i></li>
+      {/each}
+    </ul>
+  </section>
+
+  <section class="use" id="install">
+    <div class="say">
+      <h2 class="serif">Keep the button. Change what it does</h2>
+      <div>
+        <p>Put the folder in your site and point it at the theme button you already have. People who ask for less motion just get the other theme.</p>
+        <Button kind="main" size="l" icon="get" href="/themequake.zip" download>Download the library</Button>
+      </div>
     </div>
-    <div class="box">
-      <div class="bar"><Seg label="Framework" items={flavours} value={how} onset={(v) => (how = v)} /><Copy text={snippet} /></div>
-      <Code text={snippet} />
+    <div class="scene">
+      {#key stage.id}<Film id={stage.id} at={stage.e.best * stage.e.fx.seconds} />{/key}
+      <div class="box">
+        <div class="bar"><Seg label="Framework" items={flavours} value={how} onset={(v) => (how = v)} /><Copy text={snippet} /></div>
+        <Code text={snippet} />
+        <div class="with"><span>With {stage.e.name}</span><Button size="s" kind="bare" icon="dice" onclick={swap}>Another one</Button></div>
+      </div>
     </div>
   </section>
 </main>
 
+<div class="end"><Pile list={picks} {any} /></div>
+
 <footer>
-  <p>Page capture started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid.</p>
-  <p>If someone asks for less motion, the theme just changes.</p>
+  <div class="foot">
+    <p>Page capture started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid. The 3D models are by other people too: <a href="/themequake/cast/CREDITS.md">who made what</a>.</p>
+    <nav aria-label="On this page">
+      <h3>Look</h3>
+      <a href="#effects">Effects</a>
+      <a href="#all">All {effects.length}</a>
+      <a href="#frames">Frame by frame</a>
+    </nav>
+    <nav aria-label="Library">
+      <h3>Use</h3>
+      <a href="#install">Install</a>
+      <a href="/themequake.zip" download>Download</a>
+      <a href="/themequake/README.md">Read the docs</a>
+    </nav>
+  </div>
+  <Wordmark />
 </footer>
 
 {#if stage.panel}<Panel />{/if}
 
 <style>
-  header {
-    position: fixed;
-    z-index: 10;
-    top: var(--edge);
-    left: var(--edge);
-  }
-  nav {
-    display: flex;
-    align-items: center;
-    padding: 4px;
-    border-radius: 8px;
-    background: var(--bar);
-    backdrop-filter: blur(40px) saturate(1.4);
-  }
-  .brand,
-  .link {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    height: 40px;
-    padding: 0 16px 0 12px;
-    border-radius: 6px;
-    transition: background-color 0.15s;
-  }
-  .link {
-    padding: 0 16px;
-  }
-  .brand:hover,
-  .link:hover {
-    background: var(--bar);
-  }
-  main,
-  footer {
-    padding: 0 var(--edge);
-  }
-  .top {
+  main {
     display: grid;
-    justify-items: center;
-    text-align: center;
-    padding: clamp(128px, 21svh, 200px) 0 clamp(56px, 11svh, 104px);
-  }
-  h1,
-  h2 {
-    text-wrap: balance;
-  }
-  h1 {
-    font-size: clamp(42px, 5.1vw, 84px);
-    line-height: 1.02;
-    max-width: 13.5em;
-  }
-  .top p {
-    margin-top: 24px;
-    font-size: 14px;
-  }
-  .sets {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 calc(var(--edge) * -1) 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(104px, 20svh, 200px);
     padding: 0 var(--edge);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
-  .sets > span {
-    color: var(--muted);
+  main :global(section) {
+    scroll-margin-top: 80px;
+  }
+  .work {
+    margin-top: calc(var(--edge) - clamp(104px, 20svh, 200px));
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 52px 16px;
+    gap: 64px 16px;
   }
-  .any {
+  .wide {
+    margin: 0 calc(var(--edge) * -1);
+  }
+  .wide :global(section) {
+    scroll-margin-top: 0;
+  }
+
+  .facts ul {
+    display: grid;
+    gap: 8px;
+  }
+  .facts li {
+    display: grid;
+    grid-template-columns: 7fr 4fr 2fr;
+    align-items: center;
+    gap: 16px;
+    min-height: clamp(150px, 23vw, 380px);
+    padding: 12px 28px;
+    border-radius: 12px;
+    color: #16160f;
+  }
+  .facts b {
+    font-size: clamp(104px, 17.5vw, 330px);
+    line-height: 0.8;
+    letter-spacing: -0.07em;
+    white-space: nowrap;
+    /* the figures sit high in their line */
+    padding-top: 0.13em;
+  }
+  .facts span {
+    max-width: 28em;
+    font-size: 14px;
+  }
+  .facts i {
+    font-style: normal;
+    text-align: right;
+  }
+
+  .use h2 {
+    font-size: clamp(46px, 8vw, 136px);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    max-width: 7.6em;
+    text-wrap: balance;
+  }
+  .say {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: end;
+    gap: 24px 16px;
+  }
+  .say p {
+    margin-bottom: 20px;
+    max-width: 42em;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .scene {
     position: relative;
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: 8px;
-    background: var(--lamp);
-    color: var(--on);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-height: min(88svh, 62vw);
+    margin-top: clamp(36px, 7svh, 64px);
+    padding: clamp(20px, 6vw, 96px) 16px;
+    border-radius: 12px;
+    background: var(--soft);
     overflow: hidden;
   }
-  .any span {
-    position: absolute;
-    left: 14px;
-    bottom: 14px;
-    padding: 0.1em 0.32em 0.16em;
-    border-radius: 6px;
-    background: var(--lamp);
-    font-size: clamp(30px, 3.4vw, 56px);
-    line-height: 1;
-    transition: scale 0.35s var(--spring);
-    transform-origin: 0 100%;
-  }
-  .any:hover span {
-    scale: 1.06;
-  }
-  .use {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 16px;
-    padding: clamp(112px, 20svh, 200px) 0 clamp(80px, 14svh, 140px);
-  }
-  .use > div {
-    min-width: 0;
-  }
-  h2 {
-    font-size: clamp(34px, 3.7vw, 60px);
-    line-height: 1.04;
-    max-width: 10em;
-  }
-  .use p {
-    margin: 20px 0 26px;
-    max-width: 44em;
-    color: var(--muted);
-  }
   .box {
-    border-radius: 8px;
-    background: var(--soft);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(680px, 100%);
+    border-radius: 12px;
+    background: var(--raised);
+    box-shadow: var(--float);
     padding: 12px;
   }
-  .bar {
+  .bar,
+  .with {
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
-  .bar :global(.b) {
-    background: var(--press);
-  }
   .box :global(pre) {
-    padding: 20px 10px 10px;
-    min-height: 280px;
+    padding: 24px 12px;
+    min-height: 290px;
   }
-  footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 24px;
-    padding-bottom: 24px;
+  .with {
+    padding-left: 12px;
     color: var(--muted);
   }
-  footer a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+
+  .end {
+    margin-top: clamp(104px, 20svh, 200px);
   }
+  footer {
+    padding: clamp(40px, 7svh, 72px) var(--edge) 0;
+    background: #e6ff9c;
+    color: #2b2c24;
+    overflow: hidden;
+  }
+  .foot {
+    display: grid;
+    grid-template-columns: 6fr 3fr 3fr;
+    gap: 40px 16px;
+    margin-bottom: clamp(56px, 16svh, 176px);
+  }
+  .foot p {
+    max-width: 36em;
+  }
+  .foot a {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.14s;
+  }
+  .foot p a,
+  .foot a:hover {
+    text-decoration-color: currentColor;
+  }
+  .foot nav {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+  }
+  .foot h3 {
+    font: inherit;
+    margin-bottom: 6px;
+    opacity: 0.66;
+  }
+  .foot nav a {
+    padding: 4px 0;
+  }
+  footer :global(:focus-visible) {
+    outline-color: #2b2c24;
+  }
+
   @media (max-width: 760px) {
     .grid,
-    .use {
+    .say {
       grid-template-columns: minmax(0, 1fr);
     }
     .grid {
-      row-gap: 40px;
+      row-gap: 48px;
     }
-    .sets > span {
-      display: none;
+    .facts li {
+      grid-template-columns: 1fr auto;
+      align-content: space-between;
+      padding: 14px 16px 16px;
+      min-height: 210px;
+    }
+    .facts b {
+      grid-column: 1 / -1;
+      font-size: 34vw;
+    }
+    .facts span {
+      max-width: 20em;
+      font-size: 12.5px;
+    }
+    .facts i {
+      align-self: end;
+    }
+    .foot {
+      grid-template-columns: 1fr 1fr;
+    }
+    .foot p {
+      grid-column: 1 / -1;
+    }
+    .foot nav a {
+      padding: 10px 0;
     }
   }
 </style>
