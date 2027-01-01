@@ -49,24 +49,28 @@ void main(){
   fly(u_was); vec2 a=flat_(w); fly(u_k); vec2 b=flat_(w),m=b-a; float L=length(m),most=u_size.y*.09; m*=min(1.,most/max(L,1e-3)); v_way=m;
   vec2 out_=(a_p-a_m); gl_Position=cam(w); if(qq<=0.) v_way=vec2(0.); gl_Position.xy+=(dot(out_,m)>0.?.5:-.5)*m/(u_size*.5)*vec2(1.,-1.)*gl_Position.w;
 #else
-  fly(u_k); v_n=nn; v_p=a_p; v_w=w; v_s=flat_(w); v_e=vec3(a_k.x,a_k.x==0.?0.:a_k.y,qq); if(u_cast>.5) w=vec3(w.xy+vec2(.18,.42)*w.z,0.); gl_Position=cam(w);
+  fly(u_k); v_n=nn; v_p=a_p; v_w=w; v_s=flat_(w); v_e=vec3(a_k.x,a_k.x==0.?0.:a_k.y,qq); if(u_cast>.5) w=vec3(a_m+(w.xy-a_m)*(1.+.045*(u_cast-3.))+(vec2(.10,.30)*(.7+.15*u_cast))*max(w.z,0.),0.); gl_Position=cam(w);
 #endif
 }`;
-const F = `in vec2 v_p,v_s; in vec3 v_n,v_w; in vec3 v_e; uniform vec3 u_tint,u_glass; uniform float u_k,u_cast,u_storm,u_clear; uniform vec2 u_hit;
+const F = `uniform float u_dark; in vec2 v_p,v_s; in vec3 v_n,v_w; in vec3 v_e; uniform vec3 u_tint,u_glass; uniform float u_k,u_cast,u_storm,u_clear; uniform vec2 u_hit;
 // what you see through a piece: the page behind it, bent and split a little by the glass
 vec3 thru(vec3 n){ vec2 b=n.xy*u_size.y*.05,p=v_s-b,s=b*.03; return vec3(texture(u_new,(p-s)/u_size).r,texture(u_new,p/u_size).g,texture(u_new,(p+s)/u_size).b); }
 vec3 sky(vec3 r){ float a=ss(.15,.4,-r.y)*(1.-ss(.55,.75,-r.y)),b=ss(.55,.7,r.x)*(1.-ss(.8,.9,r.x))*ss(-.6,.4,-r.y); return vec3(.8,.9,1.)*a*.9+vec3(1.)*b*.7; }
-void main(){ if(u_cast>.5){ o=vec4(1.); return; } if(v_e.z<=0.&&v_e.x<.5) discard;
+void main(){ if(u_cast>.5){ if(v_e.z<=0.) discard; float a=.042/(1.+7.*max(v_w.z,0.)/u_size.y)*ss(.02,.12,v_e.z)*ss(0.,.03,abs(v_e.y)/u_size.y+.012); o=vec4(vec3(.02,.05,.05)*a,a); return; } if(v_e.z<=0.&&v_e.x<.5) discard;
   float q=v_e.z,on=ss(0.,.05,q); vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n); if(dot(n,V)<0.) n=-n; vec3 r=reflect(-V,n),c;
   float fr=.04+.96*pow(1.-max(dot(n,V),0.),5.); vec3 past=thru(n);
-  if(abs(v_e.x)<.5){ c=mix(past*u_glass*.55,mix(u_glass*vec3(.34,.62,.66),mix(u_glass,vec3(1.),.5),sat(.5+.5*n.y))*(.25+.85*abs(n.y)),.3+.5*sat(.5-.8*n.y))+u_tint*.9*exp(-u_k*5.)+pow(max(r.z,0.),12.)*.8; c=mix(texture(u_old,v_p/u_size).rgb,c,on); }
+  if(abs(v_e.x)<.5){ c=mix(past*u_glass*.55,mix(u_glass*vec3(.34,.62,.66),mix(u_glass,vec3(1.),.5),sat(.5+.5*n.y))*(.25+.85*abs(n.y)),.3+.5*sat(.5-.8*n.y))+u_tint*.9*exp(-u_k*5.)+pow(max(r.z,0.),12.)*.8; if(u_dark<.5){ float up=.5-.5*n.y; c=mix(vec3(.15,.28,.26),vec3(.66,.82,.79),up*up)*(.55+.6*past)+pow(max(r.z,0.),10.)*.55*up; } c=mix(texture(u_old,v_p/u_size).rgb,c,on); }
   else { vec3 page=texture(u_old,v_p/u_size).rgb*(1.-.42*min(u_storm,1.5)*exp(-u_k*3.)); float side=v_e.x>0.?1.:0.;
     c=side>.5?page*mix(1.,.5+.55*max(dot(n,V),0.),on):page*.6;
     // the print thins out as a piece comes loose, and you look through it
     float open_=u_clear*ss(.01,.17,q); vec3 body=past*mix(vec3(1.),u_glass,.35)*.94; c=mix(c,body+page*.07,min(open_*1.08,1.));
     c+=(sky(r)*(.05+fr)*.8+pow(max(dot(r,normalize(vec3(-.35,-.6,.72))),0.),90.)*.9)*on; c+=(sky(r)*.22+vec3(.75,.88,1.)*pow(1.-max(dot(n,V),0.),2.)*.30)*open_;
+    // on a light page glass is not light. it is a grey green body, darker where it turns away, with a window in it
+    if(u_dark<.5){ float turned=1.-max(dot(n,V),0.); vec3 body2=past*mix(vec3(1.),vec3(.87,.915,.90)*(.9+.1*u_glass),u_clear)*(1.-.28*turned); float lay=dot(v_s,vec2(.62,.78))/u_size.y*2.2+r.x*1.6+r.y*1.1; body2=mix(body2,vec3(.20,.30,.29),.30*ss(.45,.95,sin(lay*3.1))+.22*ss(.3,.9,turned)); body2+=.16*ss(.55,.75,sin(lay*3.1+2.6));
+      vec3 print=mix(page,min(page,vec3(.16,.20,.19)),u_clear*ss(.02,.10,q)); vec3 pane=mix(print*.9+vec3(.03,.05,.05),body2,min(u_clear*ss(.03,.22,q)*1.1,1.)); float win=ss(.10,.16,r.x+r.y*.5)*(1.-ss(.34,.40,r.x+r.y*.5)); pane=mix(pane,vec3(.97,.99,1.),win*.55*on); pane+=pow(max(dot(r,normalize(vec3(-.35,-.6,.72))),0.),140.)*.8*on; c=mix(c,pane,on); }
     float e=v_e.y,px=1.2/u_px; float rim=1.-ss(px*.6,px*2.2,e); // the crack is a bright line while it runs, then a dark one
-    float run=u_k*5.2-length(v_p-u_hit)/u_size.y-.12*hash(floor(v_p/u_unit/50.)),in_=ss(0.,.05,run); c+=u_glass*vec3(.75,.885,.95)*(1.-ss(0.,9.*u_unit,e))*.16*max(on,in_*.6); c=mix(c,u_glass*(.75+.5*abs(n.y)),rim*.9*on); c+=u_glass*vec3(.55,.85,.9)*exp(-e/(7.*u_unit))*.26*open_; c=mix(c,c*.3,rim*in_*(1.-on)*.8); c+=mix(u_tint,vec3(1.),.35)*rim*in_*2.4*exp(-max(run,0.)*3.5); }
+    float run=u_k*5.2-length(v_p-u_hit)/u_size.y-.12*hash(floor(v_p/u_unit/50.)),in_=ss(0.,.05,run); if(u_dark>.5){ c+=u_glass*vec3(.75,.885,.95)*(1.-ss(0.,9.*u_unit,e))*.16*max(on,in_*.6); c=mix(c,u_glass*(.75+.5*abs(n.y)),rim*.9*on); c+=u_glass*vec3(.55,.85,.9)*exp(-e/(7.*u_unit))*.26*open_; }
+    else { c=mix(c,c*vec3(.50,.70,.66),exp(-e/(4.*u_unit))*.55*on); c=mix(c,mix(vec3(.12,.27,.25),vec3(.94,1.,.99),ss(.1,.6,-n.y+.35*n.x)),rim*.8*on); } c=mix(c,c*.3,rim*in_*(1.-on)*.8); c+=mix(u_tint,vec3(1.),.35)*rim*in_*2.4*exp(-max(run,0.)*3.5); }
   o=vec4(c,1.); }`;
 
 // crumbs of glass: each one turns and catches the light for a moment
@@ -168,6 +172,18 @@ export default define({
         tools.back({ ...u, u_cloud: cloud || undefined });
         full.draw();
         if (k > 0 && t < 0.97) {
+          if (!u.u_dark) {
+            // soft shadows on the light page, each pass a little wider
+            blend(gl, "over");
+            for (let i = 1; i <= 6; i++) {
+              gl.clear(gl.DEPTH_BUFFER_BIT);
+              gl.enable(gl.DEPTH_TEST);
+              tools.glass({ ...u, u_cast: i });
+              glass.draw();
+            }
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            blend(gl, "off");
+          }
           gl.enable(gl.DEPTH_TEST);
           tools.glass(u);
           glass.draw();
@@ -189,7 +205,7 @@ export default define({
         const up = k > 0 ? 1 - Math.exp(-k * 150) : 0;
         const s = k > 0 ? up * Math.exp(-k * 5) * 0.022 * opts.shake * small : 0;
         const f = up * Math.exp(-Math.max(k, 0) * 45) * 0.3 * opts.flash;
-        return { move, bloom: (k > 0 ? 0.46 : 0.75 - 0.29 * ss(0.24, HIT, t)) * opts.glow, shake: [Math.sin(k * 71) * s * 0.42, Math.cos(k * 57) * s * 0.34], split: up * 0.008 * opts.fringe * Math.exp(-Math.max(k, 0) * 5), from: [hit[0] / w, hit[1] / h], flash: [f, f, f] };
+        return { move, bloom: (k > 0 ? (u.u_dark ? 0.46 : 0.16 + 0.3 * Math.exp(-k * 9)) : 0.75 - 0.29 * ss(0.24, HIT, t)) * opts.glow, shake: [Math.sin(k * 71) * s * 0.42, Math.cos(k * 57) * s * 0.34], split: up * 0.008 * opts.fringe * Math.exp(-Math.max(k, 0) * 5), from: [hit[0] / w, hit[1] / h], flash: [f, f, f] };
       },
     };
   },

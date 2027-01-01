@@ -21,8 +21,8 @@ void main(){ vec2 p=start(); pitch=.052/u_teeth; X=clamp(O.x,-asp*.62,asp*.62);
   float tw=.034*u_band*drawn;
   if(e>0.){ // cloth, gathered where it is pulled hardest
     // it is laid in folds that run up from the slider. between two folds the print keeps its shape, and a fold swallows what is left over
-    float S=0.,lit=0.,deepf=0.,late=ss(.42,.86,t),zone=mix(1.35,4.2,late)*mix(.22,1.,ss(0.,1.1,p.y-sy)); for(int i=0;i<4;i++){ float f=float(i); float at=zone*(.16+.25*f+.03*sin(f*5.+s))+.035*sin(p.y*(2.1+.5*f)+f*2.4+s+T*.8)*u_give*ss(0.,.2,g); float wd=(.045+.014*f)*mix(.45,1.,ss(0.,.3,g)),z=(e-at)/wd; S+=.25*ss(-1.,1.,z); lit+=exp(-pow(z+2.1,2.)*.22); deepf+=exp(-pow(max(z-.2,-z*1.6),2.)*.30)*step(-9.,z); }
-    float held=ss(0.,.10,g)*(1.-.55*late); float pull=g*(1.-S); vec2 q=vec2(p.x-s*pull,p.y);
+    float S=0.,lit=0.,deepf=0.,late=ss(.45,.88,t),zone=mix(1.25,4.2,late)*mix(.22,1.,ss(0.,1.1,p.y-sy)); for(int i=0;i<4;i++){ float f=float(i); float at=zone*(.16+.25*f+.03*sin(f*5.+s))+.035*sin(p.y*(2.1+.5*f)+f*2.4+s+T*.8)*u_give*ss(0.,.2,g); float wd=(.085+.03*f)*mix(.45,1.,ss(0.,.3,g)),z=(e-at)/wd; S+=.25*ss(-1.,1.,z); lit+=exp(-pow(z+2.1,2.)*.22); deepf+=exp(-pow(max(z-.2,-z*1.6),2.)*.30)*step(-9.,z); }
+    float held=ss(0.,.10,g)*(1.-.55*late); float pull=g*(1.-S)*1.; vec2 q=vec2(p.x-s*pull,p.y);
     float rip=sin(e*9.-p.y*3.+sin(p.y*4.)*1.2)*ss(.0,.12,g)*u_give; vec3 a=Was(q);
     a*=1.+rip*.035; a*=1.-.46*sat(deepf)*held*min(u_give,1.3); a+=(1.-a)*.5*sat(lit)*held*.22+sat(lit)*held*.035; a*=1.-.30*exp(-abs(e-tw)*34.)*drawn; a*=1.+.10*exp(-pow((e-.07)*22.,2.))*ss(0.,.1,g);
     // tape, woven, with a line of stitches
