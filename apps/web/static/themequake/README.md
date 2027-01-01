@@ -145,10 +145,10 @@ Twelve made like real objects, and five plain ones. Each one works with a keyboa
 | `rocker` | an enamel wall switch in a brass frame |
 | `lamp` | a milk glass lamp on a pull chain |
 | `dial` | a turned dial: light, system, dark |
-| `glass` | a drop of glass over the words light, system and dark |
+| `glass` | a drop of glass over the words light, system and dark. In Chromium it bends the page under it |
 | `key` | a keyboard key that goes down and lights up at night |
 | `shutter` | camera blades that close over the light |
-| `jelly` | a soft button that gives where you press it |
+| `jelly` | a light set in soft gel that gives where you press it |
 | `wheel` | a thumbwheel: light, system, dark |
 | `flap` | a leaf from a station board that drops to the other word |
 | `slide` | a satin button in a channel that lights up |
@@ -158,7 +158,7 @@ Twelve made like real objects, and five plain ones. Each one works with a keyboa
 | `three` | plain: light, dark and system side by side. Add `names` to show the words |
 | `menu` | plain: light, dark and system behind one button |
 
-The made ones are drawn with WebGL2 and only while they move. They show their material best from about 36px up. A browser without WebGL2 gets a plain one instead.
+The made ones are drawn with WebGL2 and only while they move. Below 64px each one is drawn in a simpler version made for that size. A browser without WebGL2 gets a plain one instead. With `within`, `--switch-night` on that part of the page goes from 0 to 1 as the switch goes dark, so a background can follow it.
 
 Every switch on the page stays in step, and so do other open tabs. With `system`, nothing is saved and the theme follows the device.
 

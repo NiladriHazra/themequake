@@ -46,10 +46,10 @@ Twelve made like real objects, and five plain ones. Each one works with a keyboa
 | `rocker` | an enamel wall switch in a brass frame |
 | `lamp` | a milk glass lamp on a pull chain |
 | `dial` | a turned dial: light, system, dark |
-| `glass` | a drop of glass over the words light, system and dark |
+| `glass` | a drop of glass over the words light, system and dark. In Chromium it bends the page under it |
 | `key` | a keyboard key that goes down and lights up at night |
 | `shutter` | camera blades that close over the light |
-| `jelly` | a soft button that gives where you press it |
+| `jelly` | a light set in soft gel that gives where you press it |
 | `wheel` | a thumbwheel: light, system, dark |
 | `flap` | a leaf from a station board that drops to the other word |
 | `slide` | a satin button in a channel that lights up |
