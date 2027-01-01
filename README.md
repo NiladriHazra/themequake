@@ -2,7 +2,7 @@
 
 **Dark mode, but something happens to your page.**
 
-58 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+65 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
 
 ![A few of the effects playing](docs/themequake.webp)
 

@@ -31,6 +31,9 @@ spare = {
     "fire_hydrant": ["aged"],
     "vintage_suitcase": ["_02_"],
     "football": ["deflated"],
+    "rubber_boots": ["dirt"],
+    "wine_bottles_01": ["bordeaux", "alsace", "champagne"],
+    "brass_candleholders": ["_01", "_02"],
 }
 def put(p):
     """stands the object on the floor, as big as its side of the page allows"""

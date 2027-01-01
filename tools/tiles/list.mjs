@@ -23,7 +23,7 @@ moonhop|carrot_cake|0|t|bagel|#ff9a3c|#5c2200|#40153a|#ffd0a0|#ff9a5a|Warren|Cak
 basalt|bronze_whale_statue|15|l|dm|#1fa39a|#032b2a|#0a2e44|#c0fff2|#4ae0e0|Deep End|Trips,Boats,Whales|Breathe out<br>slowly|Boats leave at six in the morning.|Come along|84
 downpour|lifebuoy|15|l|familjen|#f7c21e|#3a2600|#13305a|#ffe7a0|#ffb04a|Harbour|Ferries,Tides,Tickets|Bring<br>a coat|Ferries in nearly all weather.|Check the sea|108
 fluted-glass|food_pomegranate_01|0|l|fraunces|#f7b3c4|#6b0d2b|#3d0d28|#ffc4d6|#ff5a8a|Pip|Juice,Shops,Farms|Worth the<br>stains|Pressed by hand. Wear an apron.|Have a glass|88
-hyperjump|Television_01|20|l|familjen|#12a5b5|#04262c|#0c2352|#c4f0ff|#4ad8ff|Channel 9|Tonight,Films,Guide|Nothing on.<br>Watch anyway|All the films you gave up on.|Start watching|84
+hyperjump|Television_01|20|l|familjen|#12a5b5|#04262c|#0c2352|#c4f0ff|#4ad8ff|Channel 9|Tonight,Films,Guide|Nothing on.<br>Watch anyway|All the films you gave up on.|Start watching|70
 deadweight|croissant|0|r|dm|#f4d9a4|#4b2a08|#3a2014|#ffe3b5|#ffb060|Flaky|Bread,Coffee,Hours|Just<br>the one|Baked at four. Gone by nine.|Save me one|108
 kaleidoscope|food_kiwi_01|0|r|syne|#b4e04a|#24400a|#1a3320|#e4ffb0|#c8ff5a|Fuzz|Fruit,Juice,Farms|Ugly<br>outside|Beautiful in the middle.|Cut one|62
 iris|vintage_video_camera|25|l|schibsted|#4f6bff|#ffffff|#121a52|#d7deff|#7a92ff|Second Take|Films,Cameras,Hire|Say that<br>again|Cameras for home movies.|Hire one|96
@@ -58,6 +58,13 @@ sheet|modern_arm_chair_01|30|l|familjen|#a9bda0|#1f2e1c|#1b2b24|#d9ead2|#9adfb0|
 flip-card|chess_set|20|t|instrument|#d9b98c|#3a2208|#2e2018|#f5dfc0|#ffc27a|Your move. Take your time||Play|92
 hairline|vintage_pocket_watch|0|l|instrument|#dcd8d0|#1e1c19|#1c1d22|#eceae4|#9fb4ff|Ferrant|Watches,Service,Story|Late since<br>1884|Made by hand, one at a time.|See it tick|108
 read-through|mantel_clock_01|15|l|gloock|#7f9a6a|#12200c|#1c2e22|#deedc8|#b0e08a|Quarter Past|Clocks,Repairs,Visit|Read the<br>room|And then the clock.|Wind it|96
+tide|rubber_boots|25|l|bagel|#f6b93b|#3c2200|#12304a|#ffe0a0|#ffb04a|Puddle|Boots,Coats,Weather|Ankle<br>deep|Boots for people who go in anyway.|Jump in|104
+tectonic|wine_bottles_01|0|l|gloock|#d9503a|#fff0e2|#33101a|#ffcdb8|#ff7a4a|Intertwine|Wines,Tours,Maps|Grown on<br>a volcano|It has been quiet for years.|Pour one|88
+stained-glass|brass_candleholders|0|l|instrument|#7fa8e8|#0c1d4a|#16204a|#dbe6ff|#8fb0ff|Vesper|Candles,Stands,Hours|Leave<br>one lit|Beeswax, brass and a little patience.|Light it|112
+day-line|vintage_binocular|25|l|dm|#58b8a8|#04302b|#0c2c38|#c4fff0|#4affe0|Bearing|Routes,Maps,Kit|It looked<br>closer|Long walks for people who got lost once.|Set off|92
+power-cycle|classic_laptop|25|l|syne|#f2a0c0|#4d0a2c|#35103a|#ffcbe6|#ff7ad0|Uptime|Help,Hours,Prices|Off and<br>on again|We fix computers. That is mostly how.|Get help|58
+combination|treasure_chest|20|l|rammetto|#8bc46a|#14330a|#142c22|#d6ffc0|#a8ff8a|Dibs|Lots,Dates,Sell|Finders<br>keepers|An auction house for things in lofts.|Place a bid|76
+ascii|korean_public_payphone_01|15|l|schibsted|#f4e3c0|#33270c|#2a2418|#ffecc0|#ffd27a|Dial Tone|Plans,Coverage,Help|Call<br>your mum|The phone company with one idea.|Ring her|112
 tone|dining_chair_02|30|l|instrument|#cfc6ba|#2a231b|#29242a|#eae2d6|#d0a8ff|Four Legs|Chairs,Wood,Makers|It's just<br>a chair|But look at it.|See all four|108
 `;
 export const pages = Object.fromEntries(
