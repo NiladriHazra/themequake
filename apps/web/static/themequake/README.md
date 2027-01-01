@@ -61,7 +61,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Glitch | `glitch.js` | The signal slips for a moment, and the right page locks back in. |
 | Split | `split.js` | The page parts down the middle, and the other one is already there. |
 | Cube Turn | `cube-turn.js` | The page is one face of a turning block, and the other theme is on the next. |
-| Event Horizon | `event-horizon.js` | A black hole swallows your page, shuts, and spits the other one back out. |
+| Event Horizon | `event-horizon.js` | A black hole swallows your page, draws itself in, and opens again with the other one inside. |
 | Louvre | `louvre.js` | Thick slats turn in one wave, with the other theme on their backs and light running over their edges. |
 | Radar | `radar.js` | One sweep of a radar beam, and everything it passes glows and turns. |
 | Iron Filings | `iron-filings.js` | The page turns to filings that swing along a magnet’s field and settle again. |
@@ -94,7 +94,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Moonhop | `moonhop.js` | A rabbit bounds across your words and dives nose first into the night. The splash takes the page. |
 | Fluted Glass | `fluted-glass.js` | A heavy pane of ribbed glass slides across and bends one theme into the other. |
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
-| Hyperjump | `hyperjump.js` | Punch it. Every letter stretches into a line of starlight, and the other page comes out of the same point. |
+| Hyperjump | `hyperjump.js` | Punch it. Every letter stretches into a line of starlight, and the stars shrink back into the other page. |
 | Thermal | `thermal.js` | The page through a heat camera: it warms up from the button and cools into the other theme. |
 | Nebula | `nebula.js` | A front of glowing gas crosses the page. It loosens into dust on one side and gathers as the other theme on the far side. |
 | Nine Lives | `nine-lives.js` | A cat reaches over the top of your page, pats it twice, and rips it into strips. |

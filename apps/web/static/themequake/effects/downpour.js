@@ -19,35 +19,35 @@ void main(){ vec2 p=start(); float n=6.2/u_size2;
   if(!gone){ vec4 w=water(p,wet,n); float m=u_mist*ss(.02,.29,t); c=glass(w.xyz,p,false,m); float grey=dot(c,vec3(.3,.6,.1)); c=mix(c,vec3(grey)*vec3(.86,.94,1.02),.45*u_cold*m*(1.-D*.0)); c=mix(c,c*.72+.02,ss(0.,.29,t)*D); c=mix(c,vec3(.74,.79,.84),.24*m*(w.z>.07?0.:1.-.8*sat(w.z*26.))*(D>.5?.55:1.));
     // the blade shoves a ridge of water along in front of it
     float rd=front-.012; float lump=u_push*(.014+.020*vn(vec2(length(d)*16.,T*3.))+.016*vn(vec2(length(d)*41.,T*4.5))); if(k>0.&&k<1.&&rd<lump){ float s=sat(rd/lump); float z=sqrt(max(1.-pow(s*2.-1.,2.),0.)); vec2 tn=vec2(cos(ang)*u_side,-sin(ang)); vec3 rf=Was(p-tn*(s-.5)*.22); c=mix(c,rf*(.62+.5*z)+pow(z,14.)*.32*ss(.25,.6,s),.9); } }
-  else { float since=sat((k-sat((th+open)/(2.*open)))*1.2+max(t-.74,0.)*1.5); float dry=1.-ss(.76,.95,t); float again=.0*ss(.12,.5,since)*dry*u_rain; vec4 w=water(p+7.,again,n); if(w.z<=.07) w=vec4(0.); c=glass(w.xyz,p,true,0.);
+  else { float since=sat((k-sat((th+open)/(2.*open)))*1.2+max(t-.74,0.)*1.5); float dry=1.-ss(.64,.73,t); float again=.0*ss(.12,.5,since)*dry*u_rain; vec4 w=water(p+7.,again,n); if(w.z<=.07) w=vec4(0.); c=glass(w.xyz,p,true,0.);
     float sm=vn(vec2(length(d)*150.,th*3.)); float film=exp(-since*9.)*(1.-since); c+=ss(.6,.95,sm)*film*.10*dry; c+=film*.05*vn(vec2(length(d)*44.,th*2.)); }
   // rubber and steel
-  if(k>0.&&k<1.){ float R=length(d); float side=front; float len=ss(.32,.33,R); float blade=abs(side+.004)-.0135; float sh=ss(.09,-.01,abs(side+.055))*.34*len; c*=1.-sh; c=mix(c,vec3(.018,.018,.022)+.10*ss(.004,.0,abs(side+.004)),ss(.002,-.001,blade)*len);
+  if(k>0.&&t<.72){ float R=length(d); float side=front; float len=ss(.32,.33,R); float blade=abs(side+.004)-.0135; float sh=ss(.09,-.01,abs(side+.055))*.34*len; c*=1.-sh; c=mix(c,vec3(.018,.018,.022)+.10*ss(.004,.0,abs(side+.004)),ss(.002,-.001,blade)*len);
     float x=side+.030; float arm=abs(x+.012*(R-1.)*(1.))-.0165*(1.25-.28*R); vec3 met=vec3(.055,.058,.065)+vec3(.55,.6,.68)*pow(sat(1.-abs(x+.004)/.012),4.)*.55; c=mix(c,met,ss(.002,-.002,arm)*ss(1.62,1.6,R)); for(int i=0;i<4;i++){ float r=.55+float(i)*.42; float br=max(abs(R-r)-.017,abs(side+.013)-.021); c=mix(c,vec3(.05,.052,.06)+.20*ss(.012,.0,abs(R-r+.008)),ss(.002,-.002,br)); } }
   // rain still in the air
-  for(int i=0;i<3;i++){ float f=float(i); vec2 q=turn(.10,p)*vec2(26.+f*16.,1.3+f*.5); q.y+=T*(7.+f*2.5); q.x+=f*9.; float h=hash(floor(q)); float l=ss(.12,.0,abs(fract(q.x)-.5))*ss(0.,.4,fract(q.y))*ss(1.,.7,fract(q.y)); c+=(D>.5&&!gone?-.10:.14)*l*step(.72,h)*wet*u_air*(1.-ss(.70,.86,t))*(1.-f*.22); }
+  for(int i=0;i<3;i++){ float f=float(i); vec2 q=turn(.10,p)*vec2(26.+f*16.,1.3+f*.5); q.y+=T*(7.+f*2.5); q.x+=f*9.; float h=hash(floor(q)); float l=ss(.12,.0,abs(fract(q.x)-.5))*ss(0.,.4,fract(q.y))*ss(1.,.7,fract(q.y)); c+=(D>.5&&!gone?-.10:.14)*l*step(.72,h)*wet*u_air*(1.-ss(.60,.725,t))*(1.-f*.22); }
   c+=vec3(.75,.85,1.)*bolt*(.35+.5*ss(-1.,1.,p.y)); c=mix(Was(p),c,ss(0.,.03,t)); o=vec4(max(mix(c,Next(p),ss(.93,1.,t)),0.),1.); }`;
 
 export default define({
   id: "downpour",
   name: "Downpour",
   line: "The page fogs up behind wet glass. One pass of the wiper and it's night out.",
-  seconds: 3.13,
+  seconds: 2.55,
   // the last thing to move is gone by here
-  ends: 0.92,
-  moments: [[0, "Rain"], [0.2, "Lightning"], [0.28, "Wipe"], [0.8, "Clear"]],
+  ends: 0.74,
+  moments: [[0, "Rain"], [0.25, "Lightning"], [0.34, "Wipe"], [0.88, "Clear"]],
   controls: {
-    rain: { group: "Rain", label: "Rain", hint: "How many drops land on the glass.", at: 0.26, ends: ["A drizzle", "A downpour"], unit: "%", min: 0.2, max: 1, step: 0.02, value: 0.86 },
-    drops: { group: "Rain", label: "Drop size", hint: "How big the drops are.", at: 0.26, ends: ["Tiny", "Fat"], min: 0.5, max: 2, step: 0.05, value: 1 },
-    streak: { group: "Rain", label: "Running drops", hint: "How fast drops run down the glass.", at: 0.26, move: [0.08, 0.28], ends: ["They hang", "They race"], min: 0, max: 2, step: 0.05, value: 1 },
-    air: { group: "Rain", label: "Rain in the air", hint: "The streaks that fall in front of the glass.", at: 0.26, ends: ["None", "Heavy"], min: 0, max: 4, step: 0.1, value: 1 },
-    lens: { group: "Glass", label: "Bends the page", hint: "How much your page is turned over inside each drop.", at: 0.26, near: 2.6, eye: [0.5, 0.4], ends: ["Flat", "Like a lens"], min: 0, max: 3, step: 0.05, value: 1 },
-    glint: { group: "Glass", label: "Glint", hint: "The little highlights on the drops.", at: 0.26, near: 2.6, eye: [0.35, 0.4], ends: ["None", "Sparkling"], min: 0, max: 2.5, step: 0.05, value: 1 },
-    mist: { group: "Glass", label: "Fog", hint: "How steamed up the glass gets.", at: 0.26, ends: ["Clear glass", "Steamed up"], unit: "%", min: 0, max: 1, step: 0.02, value: 0.72 },
-    cold: { group: "Glass", label: "Grey weather", hint: "How much colour the rain takes out of your page.", at: 0.26, ends: ["Full colour", "Grey day"], min: 0, max: 2, step: 0.05, value: 1 },
-    storm: { group: "Storm", label: "Lightning", hint: "The flash just before the wiper comes.", at: 0.21, ends: ["None", "Blinding"], min: 0, max: 1.5, step: 0.05, value: 0.6 },
-    side: { group: "Wiper", label: "Wipes from", hint: "The side the wiper starts on.", at: 0.5, type: "choice", choices: ["left", "right"], value: "left" },
-    push: { group: "Wiper", label: "Water it pushes", hint: "The ridge of water in front of the blade.", at: 0.48, near: 2, eye: [0.36, 0.49], ends: ["A dry blade", "A wave"], min: 0, max: 3, step: 0.05, value: 1 },
+    rain: { group: "Rain", label: "Rain", hint: "How many drops land on the glass.", at: 0.32, ends: ["A drizzle", "A downpour"], unit: "%", min: 0.2, max: 1, step: 0.02, value: 0.86 },
+    drops: { group: "Rain", label: "Drop size", hint: "How big the drops are.", at: 0.32, ends: ["Tiny", "Fat"], min: 0.5, max: 2, step: 0.05, value: 1 },
+    streak: { group: "Rain", label: "Running drops", hint: "How fast drops run down the glass.", at: 0.32, move: [0.1, 0.35], ends: ["They hang", "They race"], min: 0, max: 2, step: 0.05, value: 1 },
+    air: { group: "Rain", label: "Rain in the air", hint: "The streaks that fall in front of the glass.", at: 0.32, ends: ["None", "Heavy"], min: 0, max: 4, step: 0.1, value: 1 },
+    lens: { group: "Glass", label: "Bends the page", hint: "How much your page is turned over inside each drop.", at: 0.32, near: 2.6, eye: [0.5, 0.4], ends: ["Flat", "Like a lens"], min: 0, max: 3, step: 0.05, value: 1 },
+    glint: { group: "Glass", label: "Glint", hint: "The little highlights on the drops.", at: 0.32, near: 2.6, eye: [0.35, 0.4], ends: ["None", "Sparkling"], min: 0, max: 2.5, step: 0.05, value: 1 },
+    mist: { group: "Glass", label: "Fog", hint: "How steamed up the glass gets.", at: 0.32, ends: ["Clear glass", "Steamed up"], unit: "%", min: 0, max: 1, step: 0.02, value: 0.72 },
+    cold: { group: "Glass", label: "Grey weather", hint: "How much colour the rain takes out of your page.", at: 0.32, ends: ["Full colour", "Grey day"], min: 0, max: 2, step: 0.05, value: 1 },
+    storm: { group: "Storm", label: "Lightning", hint: "The flash just before the wiper comes.", at: 0.26, ends: ["None", "Blinding"], min: 0, max: 1.5, step: 0.05, value: 0.6 },
+    side: { group: "Wiper", label: "Wipes from", hint: "The side the wiper starts on.", at: 0.62, type: "choice", choices: ["left", "right"], value: "left" },
+    push: { group: "Wiper", label: "Water it pushes", hint: "The ridge of water in front of the blade.", at: 0.6, near: 2, eye: [0.36, 0.49], ends: ["A dry blade", "A wave"], min: 0, max: 3, step: 0.05, value: 1 },
   },
   make: (gl) => ({ paint: painted(gl, F) }),
   scene: ({ tools, full, opts }) => (t, sec, base) => {
