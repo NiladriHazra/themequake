@@ -93,7 +93,7 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/marbling.js"><img src="apps/web/static/films/marbling.webp" alt="Marbling" /></a><br /><b>Marbling</b><br />A comb pulls the page into marbled paper, then the pattern runs back into place.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pin-screen.js"><img src="apps/web/static/films/pin-screen.webp" alt="Pin Screen" /></a><br /><b>Pin Screen</b><br />Thousands of metal pins push through the page, catch the light, and sink under the other one.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/caustics.js"><img src="apps/web/static/films/caustics.webp" alt="Caustics" /></a><br /><b>Caustics</b><br />Clear water covers the page, light ripples across it, and it drains to the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/caustics.js"><img src="apps/web/static/films/caustics.webp" alt="Caustics" /></a><br /><b>Caustics</b><br />A sheet of clear water runs out from the button with the other theme under it, and the light plays in it until it settles.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pour.js"><img src="apps/web/static/films/pour.webp" alt="Pour" /></a><br /><b>Pour</b><br />The new theme fills the page from below, with a surface that sloshes and settles.</td>
@@ -121,7 +121,7 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/stained-glass.js"><img src="apps/web/static/films/stained-glass.webp" alt="Stained Glass" /></a><br /><b>Stained Glass</b><br />Lead lines draw themselves over the page, and the panes light up one by one.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/iris.js"><img src="apps/web/static/films/iris.webp" alt="Iris" /></a><br /><b>Iris</b><br />A clean circle opens from the button. Quick enough to use every day.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/iris.js"><img src="apps/web/static/films/iris.webp" alt="Iris" /></a><br /><b>Iris</b><br />The pupil of an eye opens from the button until the page is dark, and narrows back to it in the light.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/blind.js"><img src="apps/web/static/films/blind.webp" alt="Swing Shift" /></a><br /><b>Swing Shift</b><br />A chimp grabs the bar and rides the blind down. Three good yanks and it is night.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/letterpress.js"><img src="apps/web/static/films/letterpress.webp" alt="Letterpress" /></a><br /><b>Letterpress</b><br />The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up.</td>
 </tr>

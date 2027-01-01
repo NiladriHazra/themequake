@@ -95,8 +95,9 @@ export const presets: Record<string, Preset[]> = {
     { name: "Heavy", set: { size: 1.5, sag: 2.2, wood: "#5a3a28" } },
   ],
   iris: [
-    { name: "Plain", set: { bend: 0, soft: 0.3 } },
-    { name: "Big lens", set: { bend: 2.6, soft: 2.4 } },
+    { name: "Green", set: { inner: "#c9a14a", outer: "#4f8a4c" } },
+    { name: "Brown", set: { inner: "#c77a35", outer: "#6b3d22", fibres: 1.3 } },
+    { name: "Ice", set: { inner: "#dfe9f2", outer: "#6f9fd0", width: 0.8 } },
   ],
   dusk: [
     { name: "Dawn", set: { light: "#ffc7d6", warm: 1.3, soft: 1.5, tilt: -0.4 } },
