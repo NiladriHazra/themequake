@@ -1,25 +1,97 @@
 # Themequake
 
-Twelve theme switches that take the real page apart: your words, pictures and buttons get smashed, unzipped, eaten or blown away, and the other theme is underneath.
+**Dark mode, but something happens to your page.**
 
-- **The library**: [apps/web/static/themequake](apps/web/static/themequake). Plain JavaScript and WebGL2, no dependencies. Read its [README](apps/web/static/themequake/README.md) to use it.
-- **The site**: `apps/web`, SvelteKit, one page. Click an effect and it plays on that page; Customize holds the page mid effect while you change it. It runs the very files people download. `scripts/bake.py` makes the tiles' films and stills from the effects themselves.
-- **The physics**: `engine`, Rust compiled to one 64 KB Wasm file. Shattering glass, falling letters and cloth. Only the effects that need it load it.
+23 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+
+![A few of the effects playing](docs/themequake.webp)
+
+Plain JavaScript and WebGL2. No dependencies, no build step.
+
+## Use it
+
+Copy [`apps/web/static/themequake`](apps/web/static/themequake) into the folder your site serves files from, or unpack [`themequake.zip`](apps/web/static/themequake.zip) there.
+
+```html
+<button id="theme">Theme</button>
+
+<script type="module">
+  import { themequake } from "/themequake/index.js";
+  import hammerfall from "/themequake/effects/hammerfall.js";
+
+  themequake("#theme", { effect: hammerfall });
+</script>
+```
+
+Your site needs a dark theme already, switched by a `dark` class on `<html>`. The [library README](apps/web/static/themequake/README.md) covers other setups, every option and each effect's settings.
+
+People who ask for reduced motion, and browsers without WebGL2, get the theme change without the show.
+
+## Effects
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/webspinner.js"><img src="apps/web/static/films/webspinner.webp" alt="Webspinner" /></a><br /><b>Webspinner</b><br />A jumping spider webs your page, wraps it up like a fly, and leaves with it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hammerfall.js"><img src="apps/web/static/films/hammerfall.webp" alt="Hammerfall" /></a><br /><b>Hammerfall</b><br />A storm hammer hits the glass and your page comes down in pieces.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/fetch.js"><img src="apps/web/static/films/fetch.webp" alt="Zoomies" /></a><br /><b>Zoomies</b><br />A puppy you never see tears round your page. Every paw print is a hole into night.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/event-horizon.js"><img src="apps/web/static/films/event-horizon.webp" alt="Event Horizon" /></a><br /><b>Event Horizon</b><br />A black hole swallows your page, shuts, and spits the other one back out.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/symbiote.js"><img src="apps/web/static/films/symbiote.webp" alt="Symbiote" /></a><br /><b>Symbiote</b><br />Black goo swallows your page. Two eyes open in it, and look at you.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/blind.js"><img src="apps/web/static/films/blind.webp" alt="Swing Shift" /></a><br /><b>Swing Shift</b><br />A chimp grabs the bar and rides the blind down. Three good yanks and it is night.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-glass.js"><img src="apps/web/static/films/liquid-glass.webp" alt="Liquid Glass" /></a><br /><b>Liquid Glass</b><br />A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sentinel.js"><img src="apps/web/static/films/sentinel.webp" alt="Sentinel" /></a><br /><b>Sentinel</b><br />A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/joyride.js"><img src="apps/web/static/films/joyride.webp" alt="Joyride" /></a><br /><b>Joyride</b><br />A little yellow coupe drifts across the page, and night pours out of the tyre smoke.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/meteor.js"><img src="apps/web/static/films/meteor.webp" alt="Meteor" /></a><br /><b>Meteor</b><br />A rock comes in hot, lands where you clicked, and the page burns away from it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/moonhop.js"><img src="apps/web/static/films/moonhop.webp" alt="Moonhop" /></a><br /><b>Moonhop</b><br />A rabbit crosses on your own words. Night opens under every landing.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/portal.js"><img src="apps/web/static/films/portal.webp" alt="Portal" /></a><br /><b>Portal</b><br />Draw a circle in the air with sparks. Step through to the other side.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/spectrum.js"><img src="apps/web/static/films/spectrum.webp" alt="Spectrum" /></a><br /><b>Spectrum</b><br />A laser meets a glass prism. The rainbow sweeps round once and repaints the page.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/zip.js"><img src="apps/web/static/films/zip.webp" alt="Fly Down" /></a><br /><b>Fly Down</b><br />The page was only ever a jacket. Night is what it had on underneath.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/nine-lives.js"><img src="apps/web/static/films/nine-lives.webp" alt="Nine Lives" /></a><br /><b>Nine Lives</b><br />Something behind the page puts a paw through it.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hyperjump.js"><img src="apps/web/static/films/hyperjump.webp" alt="Hyperjump" /></a><br /><b>Hyperjump</b><br />Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/heat-vision.js"><img src="apps/web/static/films/heat-vision.webp" alt="Heat Vision" /></a><br /><b>Heat Vision</b><br />You look at the page. The page catches fire.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/tablecloth.js"><img src="apps/web/static/films/tablecloth.webp" alt="Tablecloth" /></a><br /><b>Tablecloth</b><br />One hand, one pull, and the page is a sheet of silk leaving the room.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/downpour.js"><img src="apps/web/static/films/downpour.webp" alt="Downpour" /></a><br /><b>Downpour</b><br />The page fogs up behind wet glass. One pass of the wiper and it's night out.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/night-shift.js"><img src="apps/web/static/films/night-shift.webp" alt="Night Shift" /></a><br /><b>Night Shift</b><br />Something disturbs the roost. A thousand bats carry the daylight off.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-eclipse.js"><img src="apps/web/static/films/liquid-eclipse.webp" alt="Liquid Eclipse" /></a><br /><b>Liquid Eclipse</b><br />A drop of glass where the sun and the moon meet, then it floods.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/departures.js"><img src="apps/web/static/films/departures.webp" alt="Departures" /></a><br /><b>Departures</b><br />An old airport board clatters through every wrong page to find the right one.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/deadweight.js"><img src="apps/web/static/films/deadweight.webp" alt="Deadweight" /></a><br /><b>Deadweight</b><br />Twenty kilos of iron lands on the page. Everything on it falls off.</td>
+</tr>
+</table>
 
 ## Work on it
 
+You need [Bun](https://bun.sh).
+
 ```sh
 bun install
-bun run dev                 # the site
-sh engine/build.sh          # after changing Rust (needs the wasm32-unknown-unknown target)
-cd apps/web && bun run pack # after changing an effect: writes its types and the zip
-bunx svelte-check --threshold warning
+bun run dev           # the site, on http://localhost:5173
+bun run check-types
+bun run pack          # after changing an effect: types, effect list and zip
+sh engine/build.sh    # after changing Rust: needs the wasm32-unknown-unknown target
 ```
 
-## How an effect works
+| Folder | What is in it |
+| --- | --- |
+| `apps/web/static/themequake` | the library, the same files people download |
+| `apps/web` | the site, in SvelteKit: play an effect on the page, customize it, copy the code |
+| `engine` | the physics for breaking glass, falling letters and cloth: Rust, one 70 KB Wasm file that loads only when an effect needs it |
+| `tools` | makes the tile pictures and packs the 3D models |
 
-Every effect is a pure picture of one moment, `t` from 0 to 1. That is why it can be played, stopped, turned round, scrubbed on a timeline or used as a still. Its settings live in one `controls` object, which feeds the defaults, the editor, the types and the generated code.
+Every effect is a pure picture of one moment, `t` from 0 to 1. That is why it can play, stop, turn round or be scrubbed on a timeline.
 
-## Thanks
+## Credits
 
-Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid (MIT). Its licence ships with the library.
+Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid (MIT, [licence](apps/web/static/themequake/LICENSE-theme-fx)). The 3D models are by other people, mostly CC-BY: [who made what](apps/web/static/themequake/cast/CREDITS.md). Fonts are [Newsreader](apps/web/static/fonts/newsreader-LICENSE.txt) and [Azeret Mono](apps/web/static/fonts/azeret-mono-LICENSE.txt).

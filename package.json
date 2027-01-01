@@ -1,5 +1,5 @@
 {
-  "name": "app-template",
+  "name": "themequake",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -7,9 +7,10 @@
   ],
   "scripts": {
     "dev": "bun run --cwd apps/web dev",
-    "dev:mobile": "bun run --cwd apps/mobile dev",
     "build": "bun run --cwd apps/web build",
     "start": "bun run --cwd apps/web start",
-    "check-types": "bun run --cwd apps/web check-types && bun run --cwd apps/mobile check-types"
-  }
+    "pack": "bun run --cwd apps/web pack",
+    "check-types": "bun run --cwd apps/web check-types"
+  },
+  "description": "Light and dark theme switches that take the real page apart"
 }

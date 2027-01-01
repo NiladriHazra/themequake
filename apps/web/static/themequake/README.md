@@ -73,7 +73,7 @@ Call an effect to change its settings: `hammerfall({ bolts: 6, lightning: "#ff5a
 
 - People who ask for reduced motion get the theme change without the show. So does any browser without WebGL2.
 - Pictures and fonts from another domain only appear in the effect if that domain allows it (CORS).
-- Videos and iframes are left out of the picture, so their place is empty while the effect runs. The real ones come back untouched.
+- A video is pictured at the frame it is on, if its domain allows it. Iframes are left out, so their place is empty while the effect runs. The real ones come back untouched.
 - Put `data-themequake` on anything the effect should leave out.
 
 Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid, MIT. See `LICENSE-theme-fx`.

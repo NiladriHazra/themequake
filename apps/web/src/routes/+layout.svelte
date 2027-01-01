@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import type { Snippet } from "svelte";
   import { dev } from "$app/environment";
   import "../app.css";
@@ -9,8 +8,6 @@
   }
 
   let { children }: LayoutProps = $props();
-
-  const queryClient = new QueryClient();
 </script>
 
 <svelte:head>
@@ -20,6 +17,4 @@
   {/if}
 </svelte:head>
 
-<QueryClientProvider client={queryClient}>
-  {@render children()}
-</QueryClientProvider>
+{@render children()}

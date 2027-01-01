@@ -1,7 +1,7 @@
 import type { RequestHandler } from "./$types";
 
 const paths = Object.keys(import.meta.glob("/src/routes/**/+page.svelte"))
-  .filter((file) => !file.includes("[") && !file.includes("/(app)/"))
+  .filter((file) => !file.includes("["))
   .map(
     (file) =>
       file.replace(/^\/src\/routes|\/\([^)]+\)|\/?\+page\.svelte$/g, "") || "/",
