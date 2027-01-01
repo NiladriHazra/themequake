@@ -18,7 +18,23 @@ const fonts = {
   syne: [all("syne"), 800, "-.05em", 0.95],
   fraunces: [all("fraunces"), 600, "-.045em", 0.94],
 };
+/** A painted page: one word as big as the page will take, behind what the painting is about. */
+function poster(p, photos, dark) {
+  const [file, weight, space] = fonts[p.font];
+  const pic = (n) => `url(data:image/png;base64,${data(`${photos}/${p.id}-${dark ? "night" : "day"}${n}.png`)}) 0 0/960px 540px`;
+  return `<!doctype html><meta charset="utf-8"><style>${face("H", file)}${face("U", all("schibsted-grotesk"))}
+*{margin:0;box-sizing:border-box}
+body{width:960px;height:540px;overflow:hidden;position:relative;background:${pic("")};color:${dark ? p.nightInk : p.dayInk};-webkit-font-smoothing:antialiased}
+body::after{content:"";position:absolute;inset:0;background:${pic("-front")}}
+h1{position:absolute;inset:0;font:${weight} 300px/.8 H;letter-spacing:${space};white-space:nowrap}
+h1 span{position:absolute}
+header{position:absolute;z-index:2;inset:24px 28px auto;display:flex;justify-content:space-between;align-items:center;font:600 21px/1 U;letter-spacing:-.03em}
+i{width:56px;height:30px;border-radius:99px;border:2.5px solid;position:relative}
+i::after{content:"";position:absolute;top:3.5px;${dark ? "right" : "left"}:3.5px;width:18px;height:18px;border-radius:50%;background:currentColor}
+</style><header><b>${p.name}</b><i></i></header><h1>${p.head}</h1>`;
+}
 export function page(p, photos, dark) {
+  if (p.poster) return poster(p, photos, dark);
   const [file, weight, space, line] = fonts[p.font];
   const [ink, wall] = dark ? [p.nightInk, p.night] : [p.dayInk, p.day];
   const pale = parseInt(ink.slice(1, 3), 16) > 150;

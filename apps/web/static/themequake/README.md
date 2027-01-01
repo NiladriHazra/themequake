@@ -88,7 +88,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Moonhop | `moonhop.js` | A rabbit bounds across your words and dives nose first into the night. The splash takes the page. |
 | Fluted Glass | `fluted-glass.js` | A heavy pane of ribbed glass slides across and bends one theme into the other. |
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
-| Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
+| Hyperjump | `hyperjump.js` | Punch it. You fly through the words of your page, they stretch into starlight, and the other page comes out of the same point. |
 | Nebula | `nebula.js` | A front of glowing gas crosses the page. It loosens into dust on one side and gathers as the other theme on the far side. |
 | Nine Lives | `nine-lives.js` | A cat reaches over the top of your page, pats it twice, and rips it into strips. |
 | First Bloom | `first-bloom.js` | Flowers open all over the page, one after another, and night is at the heart of each. |
@@ -107,7 +107,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Tectonic | `tectonic.js` | The page cracks into plates that drift apart over the light underneath. |
 | Clockwork | `clockwork.js` | Interlocking gears cut from the page turn until the other theme clicks into place. |
 | Foil | `foil.js` | The page tilts like holographic foil, and the sheen carries the change across. |
-| Block Drop | `block-drop.js` | Blocks turn, drop and lock. Every row you fill flashes, clears and leaves the other page behind. |
+| Block Drop | `block-drop.js` | Your page was blocks all along. Rows clear, the rest falls and locks, and the other page is behind it. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
 | Ink Drop | `ink-drop.js` | Ink falls into clear water and unfolds in slow clouds until it fills the page. |
 | Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |
