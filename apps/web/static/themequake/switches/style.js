@@ -22,6 +22,11 @@ theme-switch .tq-made{all:unset;box-sizing:border-box;position:relative;display:
 theme-switch .tq-made canvas{position:absolute;left:calc(var(--s)*var(--ax)*-1);top:calc(var(--s)*var(--ay)*-1);width:calc(var(--s)*(var(--w) + 2*var(--ax)));height:calc(var(--s)*(var(--h) + 2*var(--ay)));pointer-events:none}
 theme-switch .tq-made:is(.lever,.rocker,.lamp){touch-action:pan-x}
 theme-switch .tq-made:is(button):focus-visible{outline-offset:6px;border-radius:calc(var(--s)*.3)}
+/* the two words beside a lever, as on the front of an amplifier. a small one goes without */
+theme-switch .tq-made .names{position:absolute;left:calc(100% + var(--s)*.02);top:50%;height:calc(var(--s)*.92);translate:0 -50%;display:flex;flex-direction:column;justify-content:space-between;font-size:max(11px,calc(var(--s)*.1));pointer-events:none}
+theme-switch .tq-made[data-small] .names{display:none}
+theme-switch .names i{font-style:normal;transition:opacity .25s}
+theme-switch[data-mode]:not([data-dark]) .names i+i,theme-switch[data-dark] .names i:first-child{opacity:.45}
 theme-switch .tq-made.mercury:focus-visible{border-radius:99px}
 theme-switch .tq-made.glass{display:grid;grid-template-columns:repeat(3,1fr);font-weight:500}
 theme-switch .tq-made label{cursor:pointer;display:grid}
@@ -36,7 +41,7 @@ theme-switch .tq-made.flap{font-weight:600;letter-spacing:-.02em}
 theme-switch .tq-made.wheel{font-weight:500}
 theme-switch .tq-made.dial .grip{position:absolute;left:50%;bottom:0;width:calc(var(--s)*.86);height:calc(var(--s)*.86);translate:-50% calc(var(--s)*-.02);border-radius:50%;touch-action:none;cursor:grab}
 theme-switch .tq-made.dial:active .grip{cursor:grabbing}
-theme-switch .tq-made.dial label{position:absolute;font-size:max(11px,calc(var(--s)*.105));padding:.6em .8em;opacity:.55;transition:opacity .25s;white-space:nowrap}
+theme-switch .tq-made.dial label{position:absolute;width:max-content;font-size:max(11px,calc(var(--s)*.105));padding:.6em .8em;opacity:.55;transition:opacity .25s;white-space:nowrap}
 theme-switch .tq-made.dial label:hover,theme-switch .tq-made.dial label:has(:checked){opacity:1}
 theme-switch .tq-made.dial [data-v=light]{right:calc(50% + var(--s)*.4);top:calc(var(--s)*.33)}
 theme-switch .tq-made.dial [data-v=dark]{left:calc(50% + var(--s)*.4);top:calc(var(--s)*.33)}

@@ -4,7 +4,7 @@ import { shapes } from "./shapes.js";
 import { draw, ready } from "./studio.js";
 
 const clip = (v, a, b) => Math.min(b, Math.max(a, v));
-const LINKS = 14, LINK = 0.075, TOP = -0.42;
+const LINKS = 14, LINK = 0.075, TOP = -0.42, PULL = 0.36;
 export const isMade = (look) => Object.hasOwn(shapes, look);
 /** True for the ones with a third choice, for what the device does. */
 export const isThree = (look) => !!shapes[look]?.stops;
@@ -14,7 +14,7 @@ const safe = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 export function markup(look, id, say) {
   const s = shapes[look];
   const size = `--w:${s.w};--h:${s.h ?? 1};--ax:${s.air[0]};--ay:${s.air[1]}`;
-  if (!s.stops) return `<button type="button" class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas></button>`;
+  if (!s.stops) return `<button type="button" class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${s.names ? `<span class="names" aria-hidden="true"><i>${safe(say.light)}</i><i>${safe(say.dark)}</i></span>` : ""}</button>`;
   return `<fieldset class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${look === "dial" || s.grip ? '<i class="grip"></i>' : ""}${["light", "system", "dark"].map((v) => `<label data-v="${v}"><input type="radio" name="${id}" value="${v}"><span>${safe(say[v])}</span></label>`).join("")}</fieldset>`;
 }
 
@@ -31,6 +31,10 @@ export function make(box, look, say, pick, fail) {
   };
   if (s.pts) hang();
 
+  // nobody lets go of a chain quite straight
+  const kick = () => {
+    if (s.pts) for (let i = 6; i < LINKS; i++) old[i * 2] -= 0.0011 * (i - 5);
+  };
   const wake = () => {
     if (!on || frame || gone) return;
     last = performance.now();
@@ -41,6 +45,7 @@ export function make(box, look, say, pick, fail) {
     // a very big one is drawn a little smaller, so that it never costs more than a frame has
     const d = Math.min(2, devicePixelRatio || 1, Math.sqrt(1.6e6 / (pic.clientWidth * pic.clientHeight || 1))), w = Math.round(pic.clientWidth * d), h = Math.round(pic.clientHeight * d);
     if (!w || !h) return false;
+    box.toggleAttribute("data-small", box.clientHeight < 72);
     if (pic.width !== w || pic.height !== h) (pic.width = w), (pic.height = h), (drawn = false);
     s.unit = h / ((shape.h ?? 1) + shape.air[1] * 2) / 2;
     s.mid = [w / 2, h / 2 - (shape.rise ?? 0) * s.unit];
@@ -81,7 +86,7 @@ export function make(box, look, say, pick, fail) {
   function chain(t) {
     const p = s.pts, n = LINKS;
     for (let i = 1; i < n; i++) {
-      const X = p[i * 2], Y = p[i * 2 + 1], k = grab?.chain ? 0.9 : 0.994;
+      const X = p[i * 2], Y = p[i * 2 + 1], k = grab?.chain ? 0.9 : 0.995;
       p[i * 2] = X + (X - old[i * 2]) * k;
       p[i * 2 + 1] = Y + (Y - old[i * 2 + 1]) * k - 26 * t * t;
       old[i * 2] = X;
@@ -130,7 +135,8 @@ export function make(box, look, say, pick, fail) {
     for (const i of [0, 1]) s.lean[i] += (lean[i] - s.lean[i]) * Math.min(1, t * 9);
     if (s.pts) {
       const pull = grab?.chain ? grab.pull : tug > 0 ? 1 : 0;
-      ov += ((pull * 0.15 - out) * 900 - ov * 34) * t;
+      // it is drawn back in by a soft spring, slower than the chain falls, so the chain never crumples
+      ov += ((pull * PULL - out) * (pull ? 800 : 70) - ov * (pull ? 34 : 13)) * t;
       out += ov * t;
       chain(t);
     }
@@ -199,9 +205,9 @@ export function make(box, look, say, pick, fail) {
       }
       if (grab?.chain) {
         // it can be swung about, but only as far as it is long
-        const d = [at[0], at[1] - TOP], l = Math.hypot(...d), full = LINK * (LINKS - 2) + 0.15, far = Math.min(l, full + 0.15);
+        const d = [at[0], at[1] - TOP], l = Math.hypot(...d), full = LINK * (LINKS - 2) + 0.15, far = Math.min(l, full + PULL);
         grab.at = [(d[0] / l) * far, TOP + (d[1] / l) * far];
-        grab.pull = clip((l - full * 0.97) / 0.15, 0, 1);
+        grab.pull = clip((l - full * 0.97) / PULL, 0, 1);
         if (grab.pull > 0.8 && !grab.done) (grab.done = true), pick(!dark);
         if (grab.pull < 0.3) grab.done = false;
       } else if (grab) {
@@ -219,6 +225,7 @@ export function make(box, look, say, pick, fail) {
     follow(false);
     from = grab = null;
     held = 0;
+    if (was?.chain) kick();
     if (was && !was.chain && e.type === "pointerup") {
       if (shape.stops) {
         const i = clip(Math.round(was.x * 2), 0, 2);
@@ -262,8 +269,8 @@ export function make(box, look, say, pick, fail) {
     },
     /** Pressed with a key or a quick click: the chain is tugged, the button goes down. */
     tug() {
-      tug = s.pts || shape.push ? 0.11 : 0;
-      if (s.pts) old[LINKS * 2 - 2] -= 0.006;
+      tug = s.pts ? 0.15 : shape.push ? 0.11 : 0;
+      kick();
       wake();
     },
     drop() {

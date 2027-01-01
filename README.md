@@ -43,7 +43,7 @@ Twelve made like real objects, and five plain ones. Each one works with a keyboa
 | --- | --- |
 | `lever` | a chrome toggle you can flick or push |
 | `mercury` | liquid metal that runs across a groove |
-| `rocker` | a wall switch with lit marks |
+| `rocker` | an enamel wall switch in a brass frame |
 | `lamp` | a milk glass lamp on a pull chain |
 | `dial` | a turned dial: light, system, dark |
 | `glass` | a drop of glass over the words light, system and dark |

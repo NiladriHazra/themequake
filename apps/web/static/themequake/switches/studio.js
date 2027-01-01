@@ -29,7 +29,7 @@ vec3 key(){return normalize(vec3(-.5+lean.x*.45,.8+lean.y*.35,1.05));}
 vec3 room(vec3 d,float r){
   float s=.02+r*.9;
   vec3 K=key(),U=normalize(cross(vec3(0,1,0),K)),V=cross(K,U);
-  float f=max(dot(d,K),.001);vec2 q=vec2(dot(d,U),dot(d,V))/f;
+  float f=max(dot(d,K),.001);vec2 q=vec2(dot(d,U),dot(d,V))/f+WARP(d);
   float soft=dot(d,K)>0.?smoothstep(.62+s,.62-s,abs(q.x))*smoothstep(.34+s,.34-s,abs(q.y)):0.;
   float strip=smoothstep(.13+s,.13-s,abs(d.x-.86))*smoothstep(-.7-s,-.2+s,d.y)*smoothstep(.95+s,.5-s,d.y);
   float low=smoothstep(.1+s,.1-s,abs(d.y+.72))*smoothstep(.9+s,.3-s,abs(d.x+.2));
@@ -115,7 +115,7 @@ function program(name) {
     return s;
   };
   const shape = shapes[name];
-  const body = shape.flat ? shape.glsl + FLAT : `\n#define EYE 9.\n#define TOP ${(shape.top ?? 1).toFixed(3)}\n#define STEP ${(shape.step ?? 0.9).toFixed(2)}\n${shape.glsl}${shape.glsl.includes("vec4 spill") ? "" : "vec4 spill(vec2 q){return vec4(0);}"}${ROOM}`;
+  const body = shape.flat ? shape.glsl + FLAT : `\n#define EYE 9.\n#define TOP ${(shape.top ?? 1).toFixed(3)}\n#define STEP ${(shape.step ?? 0.9).toFixed(2)}\n${shape.glsl}${shape.glsl.includes("define WARP") ? "" : "\n#define WARP(d) 0.\n"}${shape.glsl.includes("vec4 spill") ? "" : "vec4 spill(vec2 q){return vec4(0);}"}${ROOM}`;
   const p = gl.createProgram();
   const parts = [part(gl.VERTEX_SHADER, VERT), part(gl.FRAGMENT_SHADER, HEAD + body)];
   for (const s of parts) gl.attachShader(p, s);
