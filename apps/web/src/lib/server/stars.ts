@@ -13,7 +13,7 @@ async function ask() {
       headers: { accept: "application/vnd.github+json", "user-agent": "themequake", ...(token && { authorization: `Bearer ${token}` }) },
       signal: AbortSignal.timeout(5000),
     });
-    if (!r.ok) return console.warn(`stars: GitHub said ${r.status}${r.status === 404 && !token ? ". a private repository needs GITHUB_TOKEN" : ""}`);
+    if (!r.ok) return console.warn(`stars: GitHub said ${r.status}`);
     const n = ((await r.json()) as { stargazers_count?: unknown }).stargazers_count;
     if (typeof n === "number") stars = n;
   } catch (e) {
