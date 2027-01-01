@@ -29,24 +29,33 @@ export function beats(p) {
 
 /**
  * How big the picture is worked out, next to the screen. A first look at this machine is taken before anything plays.
- * It steps down when several of the last frames came late, and back up after a run without trouble, but never again to a size that was too much.
+ * It steps down when several of the last frames came late, and back up after a few runs without trouble. A size that was too much is tried again more and more rarely.
  */
 const STEPS = [1, 0.86, 0.74, 0.62, 0.5];
 const sizes = new Map();
 /** What is known about how heavy an effect is here. */
-export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0 }), sizes.get(id));
+export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0, calm: 0, wait: 3 }), sizes.get(id));
 function watch(me, dt) {
-  const slow = dt > 0.0215 ? 1 : 0;
+  // one long stop is never the picture's weight: that shows as many frames a little late
+  const slow = dt > 0.0215 && dt < 0.08 ? 1 : 0;
   me.trouble = (me.trouble || 0) + slow;
   (me.late ||= []).push(slow);
   if (me.late.length > 10) me.late.shift();
   if (me.late.reduce((a, b) => a + b, 0) < 4) return;
   me.late.length = 0;
+  // light enough at this size, so the computer is busy with something else and a smaller picture would not help
+  if (me.ms * STEPS[me.step] ** 2 < 5) return;
   me.step = Math.min(STEPS.length - 1, me.step + 1);
-  me.most = Math.max(me.most, me.step);
+  if (me.step > me.most) me.most = me.step;
+  else me.wait = Math.min(48, me.wait * 2);
+  me.calm = 0;
 }
 const rested = (me) => {
-  if ((me.trouble || 0) < 4 && me.step > me.most) me.step--;
+  me.calm = (me.trouble || 0) < 3 ? me.calm + 1 : 0;
+  if (me.calm && me.step > 0 && (me.step > me.most || me.calm >= me.wait)) {
+    me.step--;
+    me.calm = 0;
+  }
   me.trouble = 0;
   me.late = [];
 };
@@ -231,9 +240,10 @@ async function run(fx, opts, { toDark, origin, flip }) {
       const tick = (time) => {
         try {
           // a slow frame stretches the moment instead of skipping it
-          const dt = last === null ? 0 : sat((time - last) / 1000, 0, 0.034);
+          const real = last === null ? 0 : (time - last) / 1000;
+          const dt = sat(real, 0, 0.034);
           last = time;
-          if (sec > 0.1) pace(dt), watch(work(fx.id), dt);
+          if (sec > 0.1) pace(dt), watch(work(fx.id), real);
           sec += dt;
           const step = (dt * me.dir * site.speed) / length;
           t = sat(t + step);
