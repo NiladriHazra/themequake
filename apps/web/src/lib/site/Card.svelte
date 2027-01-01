@@ -45,6 +45,10 @@
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;
+    transition: scale 0.3s var(--ease);
+  }
+  .pic:active {
+    scale: 0.985;
   }
   .mine {
     box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ring);

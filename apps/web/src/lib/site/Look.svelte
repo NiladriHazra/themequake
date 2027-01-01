@@ -1,50 +1,100 @@
 <script lang="ts">
-  // one ready-made switch, working, with the tag that puts it on a page
+  // one made switch on a tile of its own. pressing it changes that tile, and nothing else on the page
   import Copy from "$lib/kit/Copy.svelte";
   import type { Look } from "$lib/switches";
-  let { l, ready }: { l: Look; ready: boolean } = $props();
+  let { l, ready, small = false }: { l: Look; ready: boolean; small?: boolean } = $props();
 </script>
 
-<article class={l.look}>
-  <div class="stage" style:--switch-size={l.size ? `${l.size}px` : undefined}>{#if ready}<theme-switch look={l.look}></theme-switch>{/if}</div>
-  <div class="foot">
-    <div><h3>{l.name}</h3><p>{l.text}</p></div>
-    <Copy text={`<theme-switch look="${l.look}"></theme-switch>`} name="Copy the {l.name} tag" />
+<article class:small>
+  <div class="tile" class:photo={l.photo} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+    {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
+    {#if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
   </div>
+  {#if !small}
+    <h3 class="serif">{l.name}</h3>
+    <div class="foot">
+      <p>{l.text}</p>
+      <Copy text={`<theme-switch look="${l.look}"></theme-switch>`} label="Copy tag" name="Copy the {l.name} tag" />
+    </div>
+  {/if}
 </article>
 
 <style>
-  .stage {
+  .tile {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
     display: grid;
     place-items: center;
-    height: clamp(190px, 17vw, 260px);
-    border-radius: 10px;
-    background: var(--soft);
-    --switch-ground: var(--raised);
+    aspect-ratio: 3 / 2;
+    border-radius: 8px;
+    overflow: hidden;
+    color: #24231f;
+    background: radial-gradient(90% 90% at 24% 0%, #ffffff5c, #fff0) var(--day);
+    transition: background-color 0.45s var(--ease), color 0.3s;
   }
-  .word .stage {
-    --switch-text: 52px;
-    font-weight: 600;
-    letter-spacing: -0.04em;
+  .small .tile {
+    aspect-ratio: auto;
+    height: 104px;
   }
-  .cards .stage {
-    height: auto;
-    display: block;
-    padding: clamp(20px, 6vw, 88px) clamp(16px, 16vw, 260px);
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    background: radial-gradient(90% 90% at 24% 0%, #ffffff12, #fff0) var(--night);
+    transition: opacity 0.45s var(--ease);
+  }
+  .tile:global(.dark) {
+    color: #f1efe5;
+  }
+  .tile:global(.dark)::before {
+    opacity: 1;
+  }
+  .pic {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/page/switches/day.webp") center / cover;
+  }
+  .late {
+    background-image: url("/page/switches/night.webp");
+    opacity: 0;
+    transition: opacity 0.6s var(--ease);
+  }
+  .tile:global(.dark) .late {
+    opacity: 1;
+  }
+  /* glass is nothing without something behind it */
+  .photo :global(fieldset) {
+    border-radius: 99px;
+    background: #f4efe67a;
+    backdrop-filter: blur(18px) saturate(1.5);
+    transition: background-color 0.45s;
+  }
+  .photo:global(.dark) :global(fieldset) {
+    background: #0b162a80;
+  }
+  h3 {
+    margin-top: 12px;
+    font-size: 34px;
+    line-height: 1.1;
   }
   .foot {
     display: flex;
     justify-content: space-between;
     align-items: start;
-    gap: 16px;
-    padding-top: 12px;
-  }
-  h3 {
-    font-size: 14px;
-    font-weight: 550;
+    gap: 24px;
+    margin-top: 8px;
   }
   p {
     color: var(--muted);
     text-wrap: pretty;
+  }
+  @media (max-width: 760px) {
+    h3 {
+      font-size: 30px;
+    }
   }
 </style>

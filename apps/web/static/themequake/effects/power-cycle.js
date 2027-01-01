@@ -9,7 +9,7 @@ float box(vec2 p,vec2 b,float r){ vec2 d=abs(p)-b+r; return length(max(d,0.))+mi
 vec3 look(bool old,vec2 z,float lod){ vec2 uv=toP(z)/u_size; uv=clamp(uv,vec2(.001),vec2(.999)); return old?textureLod(u_old,uv,lod).rgb:textureLod(u_new,uv,lod).rgb; }
 // three guns that never quite land on the same spot
 vec3 guns(bool old,vec2 z,float lod,float off){ return vec3(look(old,z+vec2(off,0.),lod).r,look(old,z,lod).g,look(old,z-vec2(off,off*.3),lod).b); }
-void main(){ vec2 p=start(); float tube=ss(0.,.085,t)*ss(1.,.86,t); bool off=t<.43; if(!off) t=.50+(t-.43)*(.50/.57);
+void main(){ vec2 p=start(); float tube=ss(0.,.095,t)*ss(1.,.78,t); bool off=t<.43; if(!off) t=.50+(t-.43)*(.50/.57);
   // step back a little: the page is a picture on a bulging glass, in a dark surround
   float out1=1.+.075*tube; vec2 g=p*out1; vec2 nr=g/vec2(asp,1.); vec2 q=g*(1.+.050*u_curve*tube*dot(nr,nr)); vec2 half0=vec2(asp,1.); float rim=box(q,half0,.10*tube); float glass=ss(.004,-.004,rim); 
   // OFF
@@ -46,7 +46,9 @@ export default define({
   id: "power-cycle",
   name: "Power Cycle",
   line: "An old television goes off and comes back. The picture falls to a line, a spot, an afterglow, then warms up, rolls once and catches.",
-  seconds: 2.6,
+  seconds: 2.8,
+  // the page is taken into the glass gently, then the switch goes
+  beats: [[0, 0], [0.07, 0.022], [0.16, 0.1], [0.39, 0.33], [0.49, 0.5], [1, 1]],
   controls: {
     glow: { label: "Glow", type: "color", value: "#d6e6ff" },
     lines: { label: "Lines", min: 0, max: 2, step: 0.05, value: 1 },

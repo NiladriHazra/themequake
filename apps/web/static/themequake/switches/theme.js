@@ -51,6 +51,34 @@ async function go(el) {
   }
 }
 
+/** The same thing for one part of the page: it changes only `el`, saves nothing and plays nothing. */
+export function local(el) {
+  const own = new Set();
+  const dark = () => isDark(el);
+  let way = dark() ? "dark" : "light";
+  const it = {
+    get mode() {
+      return way;
+    },
+    get dark() {
+      return dark();
+    },
+    set(next) {
+      way = next === "dark" || next === "light" ? next : "system";
+      paint(el, way === "system" ? device.matches : way === "dark");
+      own.forEach((f) => f(it));
+    },
+    toggle: () => it.set(dark() ? "light" : "dark"),
+    watch(f) {
+      own.add(f);
+      f(it);
+      return () => own.delete(f);
+    },
+  };
+  if (here) device.addEventListener("change", () => way === "system" && own.size && it.set("system"));
+  return it;
+}
+
 export const theme = {
   /** "light", "dark" or "system". */
   get mode() {

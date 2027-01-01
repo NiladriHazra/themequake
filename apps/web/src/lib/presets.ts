@@ -47,7 +47,7 @@ export const presets: Record<string, Preset[]> = {
     { name: "Mercury", set: { sun: "#dfe8ff", bend: 1.8, split: 2.6, wobble: 1.8, corona: 0.4 } },
   ],
   departures: [
-    { name: "Terminal 5", set: { rows: 26, flaps: 12, wrong: 1, gap: 0.4 } },
+    { name: "Terminal 5", set: { rows: 22, flaps: 10, wrong: 0.5, gap: 0.4 } },
     { name: "Village halt", set: { rows: 6, flaps: 3, wave: 0.6, wrong: 0.2, accent: "#2fb36d" } },
   ],
   meteor: [
@@ -87,7 +87,7 @@ export const presets: Record<string, Preset[]> = {
     { name: "Big one", set: { rings: 9, silk: 2.4, size: 1.8 } },
   ],
   fetch: [
-    { name: "Small dog", set: { size: 0.6, wild: 1.7, spread: 0.8 } },
+    { name: "Small dog", set: { size: 0.6, wild: 1.7, spread: 0.7 } },
     { name: "Big dog", set: { size: 1.6, wild: 0.5, press: 1.7 } },
   ],
   blind: [
@@ -111,8 +111,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
   ],
   origami: [
-    { name: "Crane", set: { paper: "#f6f1e4", size: 1.5, wave: 0.9, lift: 0.5 } },
-    { name: "Confetti", set: { paper: "#5b7cff", size: 0.55, wave: 2.4 } },
+    { name: "Big folds", set: { folds: 6, wave: 0.3 } },
+    { name: "Fine pleats", set: { folds: 18, slant: 58, tight: 0.9 } },
   ],
   "block-drop": [
     { name: "Handheld", set: { a: "#9bbc0f", b: "#6f9410", c: "#306230", d: "#1d4a1d", shine: 0.5 } },
@@ -127,8 +127,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Desert", set: { sun: "#fff0c2", near: "#ffb03b", far: "#b3262e", bands: 3, size: 1.5, wave: 0.4 } },
   ],
   sundae: [
-    { name: "Chocolate", set: { sauce: "#5a2a18", wide: 1.3, gloss: 1.4 } },
-    { name: "Honey", set: { sauce: "#f0a01c", bits: 0, gloss: 1.8, thick: 0.7 } },
+    { name: "Chocolate", set: { sauce: "#5a2a18", clear: 0.1, wide: 1.3, gloss: 1.3 } },
+    { name: "Mint", set: { sauce: "#22b98a", clear: 0.9, thick: 0.8 } },
   ],
   bubblegum: [
     { name: "Mint", set: { gum: "#4fd8b4", thin: 1, wobble: 1.8 } },
@@ -262,7 +262,7 @@ export const presets: Record<string, Preset[]> = {
   ],
   foil: [
     { name: "Trading card", set: { size: 0.6, colour: 1.6 } },
-    { name: "Just silver", set: { colour: 0.35, tilt: 1.4 } },
+    { name: "Just silver", set: { colour: 0.35, spread: 1.4 } },
   ],
   pour: [
     { name: "Mint", set: { tint: "#7fe0c0" } },
@@ -315,5 +315,53 @@ export const presets: Record<string, Preset[]> = {
   diff: [
     { name: "Long lines", set: { rows: 10 } },
     { name: "Blue and amber", set: { gone: "#f0a030", added: "#3f8cff" } },
+  ],
+  zipper: [
+    { name: "Silver", set: { metal: "#c9d2dc" } },
+    { name: "Chunky", set: { teeth: 0.65 } },
+  ],
+  contour: [
+    { name: "Sea floor", set: { low: "#0b2a5b", high: "#7fe3dc" } },
+    { name: "Canyon", set: { low: "#5a1f1a", high: "#ffb27a", wild: 1.5 } },
+  ],
+  fireflies: [
+    { name: "Embers", set: { glow: "#ffa04a" } },
+    { name: "Just a few", set: { many: 8 } },
+  ],
+  caustics: [
+    { name: "Lagoon", set: { water: "#4fe0b0", light: 1.4 } },
+    { name: "Shallow", set: { depth: 0.4, light: 0.6 } },
+  ],
+  thermal: [
+    { name: "Fever", set: { heat: 1.6 } },
+    { name: "Sharp", set: { soft: 0, flow: 0.3 } },
+  ],
+  "lava-lamp": [
+    { name: "Lime", set: { wax: "#3fd07a", lamp: "#e6ff5a" } },
+    { name: "Violet", set: { wax: "#8a4dff", lamp: "#ff6ad5" } },
+  ],
+  letterpress: [
+    { name: "Deep press", set: { depth: 1.8 } },
+    { name: "Smooth card", set: { grain: 0 } },
+  ],
+  radar: [
+    { name: "Amber", set: { phosphor: "#ffb347" } },
+    { name: "Long trail", set: { trail: 1.9 } },
+  ],
+  corridor: [
+    { name: "Straight", set: { twist: 0 } },
+    { name: "Spiral", set: { twist: 1.5, frame: 0.4 } },
+  ],
+  poster: [
+    { name: "Soaked", set: { flow: 1.7, band: 1.3 } },
+    { name: "Neat rings", set: { flow: 0.15, band: 0.7 } },
+  ],
+  "paper-plane": [
+    { name: "Pink paper", set: { paper: "#ff9db5" } },
+    { name: "Stiff card", set: { bend: 0.15, grain: 0.4 } },
+  ],
+  liftoff: [
+    { name: "Blue flame", set: { plume: "#5f8dff", fire: "#ffb05c" } },
+    { name: "Thick paint", set: { brush: 1.8, smoke: 1.3 } },
   ],
 };

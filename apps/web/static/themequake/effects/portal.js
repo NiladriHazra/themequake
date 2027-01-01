@@ -24,8 +24,8 @@ export default define({
   id: "portal",
   name: "Portal",
   line: "Draw a circle in the air with sparks. Step through to the other side.",
-  seconds: 2.5,
-  beats: [[0, 0], [0.3, 0.3], [0.5, 0.56], [0.86, 0.8], [1, 0.87]],
+  seconds: 2.3,
+  beats: [[0, 0], [0.3, 0.3], [0.43, 0.56], [0.84, 0.8], [1, 0.87]],
   controls: {
     fire: { label: "Sparks", type: "color", value: "#ff8a1f" },
     ring: { label: "Size", min: 0.5, max: 1.6, step: 0.05, value: 1 },

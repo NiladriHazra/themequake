@@ -16,7 +16,7 @@
   const words = TITLE.split(" ");
   const ID = "hammerfall";
   // it fills its canvas, with room left to turn in
-  const FIT = { big: 1.3, up: 0.015, x: -0.02 };
+  const FIT = { big: 1.24, up: 0.03, x: -0.015 };
 
   let box: HTMLElement;
   let head: HTMLElement;
@@ -88,12 +88,12 @@
     if (mouse) lean(mouse[0], mouse[1], 190, 46);
     return [x, y, a];
   }
-  // with nobody pointing, an ember walks along the headline a few times by itself and then lets it rest
+  // with nobody pointing, an ember walks along the headline once by itself and then lets it rest
   let quiet = 0;
   let along = 0;
   let walks = 0;
   function walk(sec: number): boolean {
-    if (!hot || fall || walks > 3) return false;
+    if (!hot || fall || walks > 0) return false;
     quiet += sec;
     if (quiet < 3.2) return true;
     const from = along;
@@ -143,7 +143,8 @@
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
     if (fall || drop) thing.style.transform = `translateY(${(-drop * 130).toFixed(2)}%)`;
     else if (thing.style.transform) thing.style.transform = "";
-    if (hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"))) busy = true;
+    flowing = !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
+    if (flowing) busy = true;
     if (!draw) return busy;
     const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
     look = look.map((v, i) => v + (to[i]! - v) * (1 - Math.exp(-sec * 5)));
@@ -175,14 +176,18 @@
   let seen = true;
   let last = 0;
   let slow = 0;
+  let flowing = false;
   function tick(ms: number) {
     frame = 0;
     const real = ms - last;
     last = ms;
     if (!seen || sliding) return;
-    if (!stage.running && !stage.held && !move(Math.min(real / 1000, 0.25))) return;
-    slow = real > 26 && nth < 2 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 14 && canvas.width > 300) (share *= 0.7), (canvas.width = canvas.height = Math.round(canvas.width * 0.7)), (slow = 0), (nth = 0);
+    const free = !stage.running && !stage.held;
+    // late while the hammer turns or the liquid flows. a new size empties a canvas, so it is set right before it is drawn again
+    slow = free && real > 26 && (nth < 2 || flowing) ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 14 && share > 0.5) (share *= 0.7), (slow = 0), measure();
+    if (free && !move(Math.min(real / 1000, 0.25))) return;
+    cancelAnimationFrame(frame);
     frame = requestAnimationFrame(tick);
   }
   // the liquid comes once the page is there, and the headline does not need it
@@ -204,7 +209,10 @@
   };
   function wake() {
     if (frame || sliding || calm()) return;
-    last = performance.now();
+    const now = performance.now();
+    // after a long rest the machine may be free again
+    if (share < 1 && now - last > 20000) (share = Math.min(1, share / 0.7)), requestAnimationFrame(measure);
+    last = now;
     frame = requestAnimationFrame(tick);
   }
 
@@ -225,30 +233,38 @@
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     };
   });
+  // a page that has only just changed is left alone for a moment
+  let still = 0;
   const aim = (ev: PointerEvent) => {
     // the page sliding away under a still pointer also counts as a move, but of no distance
-    if (ev.pointerType !== "mouse" || !(ev.movementX || ev.movementY)) return;
+    if (ev.pointerType !== "mouse" || !(ev.movementX || ev.movementY) || performance.now() < still) return;
     const o = box.getBoundingClientRect();
     const at: [number, number] = [ev.clientX - o.left, ev.clientY - o.top];
     const by = mouse ? [at[0] - mouse[0], at[1] - mouse[1]] : [0, 0];
     const far = Math.hypot(by[0]!, by[1]!);
     if (mouse && far < 400) hot?.heat(mouse[0], mouse[1], at[0], at[1], { r: 52, hot: Math.min(0.34, 0.05 + far * 0.012), push: [by[0]! * 9, by[1]! * 9] });
     mouse = at;
-    quiet = along = walks = 0;
+    quiet = along = 0;
     wake();
   };
-  // the hammer that hits the page is this one: it goes up, and comes down again when the page is whole
+  // the hammer that hits the page is this one. it is picked up as the effect begins, and comes to rest again while the
+  // glass still falls. where it is depends only on how far the effect is, so it is home when the effect ends and nothing follows
   const swung = $derived(stage.id === ID && (stage.running || stage.held));
-  $effect(() => {
-    if (!swung) return;
-    return () => {
-      drop = 1;
-      fall = true;
-      thing.style.transform = "translateY(-130%)";
-      wake();
-    };
+  const away = $derived.by(() => {
+    if (!swung) return null;
+    const far = stage.far;
+    if (far < 0.16) return [1, (far / 0.16) ** 2.6];
+    return far < 0.67 ? [0, 1] : [-1, (1 - Math.min(1, (far - 0.67) / 0.29)) ** 3];
+  });
+  const taken = $derived(stage.running || stage.held);
+  $effect.pre(() => {
+    if (!taken) return;
+    hot?.out();
+    // whatever was still warm cools down, and no ember starts on a page that has only just come to rest
+    return () => ((walks = 1), (mouse = null), (still = performance.now() + 1400), wake());
   });
   const press = (ev: PointerEvent) => {
+    if (thing.contains(ev.target as Node)) return;
     const o = box.getBoundingClientRect();
     const [x, y] = [ev.clientX - o.left, ev.clientY - o.top];
     hot?.heat(x, y, x, y, { r: 84, hot: 0.9, burst: 620 });
@@ -263,7 +279,7 @@
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
   <canvas class="fire" bind:this={fire} aria-hidden="true"></canvas>
-  <button class="thing" data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(ID, ev)} aria-label="Throw the hammer at this page">
+  <button class="thing" data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} class:up={away && !away[0]} style:translate={away && `${away[0]! * away[1]! * 22}vw ${-away[1]! * 130}svh`} style:rotate={away && `${away[0]! * away[1]! * 70}deg`} style:--low={away ? 1 - away[1]! : 1} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(ID, ev)} aria-label="Throw the hammer at this page">
     <canvas class="shade" bind:this={shade} width="96" height="96"></canvas>
     <canvas bind:this={canvas} width="760" height="760"></canvas>
     <span class="go">Throw it</span>
@@ -331,28 +347,21 @@
   .thing .shade {
     position: absolute;
     inset: 0;
-    opacity: 0.34;
+    opacity: calc(0.34 * var(--low, 1) * var(--low, 1));
     translate: -3% 7%;
     filter: blur(20px);
   }
   :global(.dark) .shade {
-    opacity: 0.75;
+    opacity: calc(0.75 * var(--low, 1) * var(--low, 1));
   }
-  /* picked up and out of the window, in front of everything, just before it comes down on the glass */
+  /* in front of the effect while it plays */
   .swung .thing {
     z-index: 2147483090;
-    animation: lift 0.42s cubic-bezier(0.55, -0.35, 0.85, 0.5) forwards;
     pointer-events: none;
   }
-  .swung .go {
-    visibility: hidden;
-  }
-  @keyframes lift {
-    to {
-      translate: 12vw -125svh;
-      rotate: 38deg;
-      visibility: hidden;
-    }
+  .swung .go,
+  .up {
+    visibility: hidden !important;
   }
   .gone {
     display: none;
@@ -416,7 +425,7 @@
     }
     .thing {
       right: 2vw;
-      bottom: 150px;
+      bottom: 176px;
       width: min(66vw, 38svh);
     }
     .under {
