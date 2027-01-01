@@ -52,7 +52,7 @@ export default define({
   name: "Poster",
   line: "The letters swell, and inked bands of colour pour out of them until the page is a poster.",
   seconds: 3,
-  moments: [[0, "Swells"], [0.3, "Floods the page"], [0.64, "Settles"]],
+  moments: [[0, "Swells"], [0.18, "Floods the page"], [0.7, "Settles"]],
   controls: {
     letters: { group: "Letters", label: "Colour", hint: "The colour the letters swell up in.", at: 0.5, near: 1.5, eye: [0.33, 0.55], type: "color", value: "#f0441c" },
     fat: { group: "Letters", label: "Swelling", hint: "How fat the letters get.", at: 0.5, near: 1.5, eye: [0.33, 0.55], ends: ["Barely", "Bursting"], min: 0.2, max: 1.6, step: 0.05, value: 1 },
