@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import Cover from "$lib/site/Cover.svelte";
+  import { find } from "$lib/effects";
   import moments from "$lib/moments.json";
   import { stage } from "$lib/stage.svelte";
 
@@ -42,7 +43,7 @@
   function begin() {
     const dark = document.documentElement.classList.contains("dark");
     const half = film.duration / 2;
-    film.currentTime = (dark ? half : 0) + (moments as Record<string, number[]>)[id]![+dark]! * (half - REST);
+    film.currentTime = (dark ? half : 0) + ((moments as Record<string, number[]>)[id]?.[+dark] ?? find(id)!.best) * (half - REST);
   }
 </script>
 

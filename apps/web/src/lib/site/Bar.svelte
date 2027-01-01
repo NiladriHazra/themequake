@@ -1,22 +1,26 @@
 <script lang="ts">
   // the name, search, the code, and the theme switch once the big one is out of sight
+  import type { Snippet } from "svelte";
   import Logo from "$lib/kit/Logo.svelte";
   import Sky from "$lib/kit/Sky.svelte";
   import Find from "$lib/site/Find.svelte";
   import Stars from "$lib/site/Stars.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  let { small }: { small: boolean } = $props();
+  // another page has no list to search, and brings its own switch
+  let { small = false, at, children }: { small?: boolean; at?: "switches"; children?: Snippet } = $props();
 </script>
 
 <header>
   <div class="left">
     <a class="brand title" href="/" aria-label="Themequake"><Logo size={24} /><span>Themequake</span></a>
-    <a class="to" href="#install">Install</a>
+    <a class="to" href="/switches" aria-current={at ? "page" : undefined}>Switches</a>
+    <a class="to less" href="/#install">Install</a>
   </div>
-  <Find />
+  {#if at}<i></i>{:else}<Find />{/if}
   <div class="right" class:small={small && !stage.panel}>
     <Stars />
+    {@render children?.()}
     {#if small && !stage.panel}
       <div class="switch" title="On the switch: {stage.e.name}"><span>{stage.e.name}</span><Sky /></div>
     {/if}
@@ -58,7 +62,8 @@
     font-weight: 550;
     transition: color 0.15s;
   }
-  .to:hover {
+  .to:hover,
+  .to[aria-current] {
     color: var(--ink);
   }
   .right {
@@ -80,7 +85,7 @@
     header {
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
-    .to {
+    .less {
       display: none;
     }
   }
@@ -94,6 +99,7 @@
       gap: 12px;
     }
     .brand span,
+    .to:not([aria-current]),
     .small > :global(a) {
       display: none;
     }

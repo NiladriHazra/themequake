@@ -71,4 +71,6 @@ vec3 bg(vec2 q,float n){ vec3 c=two(0xffb56b,0x1b1242,n); if(n>.5) c+=star(q,.22
   "paint-job": `vec3 bg(vec2 q,float n){ vec3 c=two(0xffe9c9,0x16203a,n); float x=q.x*2.2+.3*q.y,i=floor(x); float e=(abs(fract(x)-.5)-.40-.05*vn(vec2(q.y*6.,i)))/2.2; float h=mod(i+30.,4.); c=on(c,h<1.?two(0xff6b4a,0x24407e,n):h<2.?two(0xffc23d,0x3a2f7a,n):h<3.?two(0x3fb6a8,0x1d5a6e,n):two(0x4f7bff,0x4a2a72,n),e); return orb(c,q-vec2(.0,.02),.54,n,0xfff8ea,0xffd3a0,0xf4ead2,0x46528c); }`,
   "pop-art": `vec3 bg(vec2 q,float n){ vec2 p=q-vec2(.0,.02); float a=atan(p.y,p.x); vec3 c=two(0x38c6ff,0x1a1450,n); c=mix(c,two(0xffffff,0x3a2c94,n),dots(q,.075,ss(1.3,.5,length(p))*.5)); c=mix(c,two(0xffe02e,0xff3d8a,n),aa(length(p)*.5-.36-.06*abs(fract(a/TAU*15.)-.5)*4.)); c=orb(c,p,.50,n,0xff3d5a,0xc81c3c,0xfff0f6,0x5a3cb0); return on(c,two(0x17141c,0x0a0820,n),abs(length(p)-.50)-.012); }`,
 };
+/** The ids that have a picture of their own. Everything else is filmed over page.html. */
+export const has = (id) => id in worlds;
 export const world = (id) => `${kit}${worlds[id]}${end}`;

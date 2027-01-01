@@ -8,6 +8,7 @@
   import Install from "$lib/site/Install.svelte";
   import Library from "$lib/site/Library.svelte";
   import Panel from "$lib/site/Panel.svelte";
+  import Switches from "$lib/site/Switches.svelte";
   import Top from "$lib/site/Top.svelte";
   import { stage } from "$lib/stage.svelte";
 
@@ -50,11 +51,13 @@
 <main>
   <Top onsight={(seen) => (big = seen)} {swap} />
   <Library />
+  <Switches />
   <Install {swap} />
 </main>
 <footer>
   <p>Page capture started from <a href="https://github.com/SiddDevZ/theme-fx">theme-fx</a> by Sid. The 3D models are by other people too: <a href="/themequake/cast/CREDITS.md">who made what</a>.</p>
   <nav aria-label="Library">
+    <a href="/switches">Switches</a>
     <a href="/themequake/README.md">Docs</a>
     <a href="/themequake.zip" download>Download</a>
     <a href={source} target="_blank" rel="noreferrer">GitHub</a>
@@ -67,7 +70,7 @@
   main {
     padding: 0 var(--edge);
   }
-  main > :global(#install) {
+  main > :global(:is(#switches, #install)) {
     margin-top: clamp(96px, 18svh, 180px);
   }
   footer {
