@@ -4,7 +4,7 @@ const t = `
 hammerfall|marble_bust_01|20|l|instrument|#1c3fe0|#ffffff|#0b1350|#dfe5ff|#6f8cff|Forum|Exhibitions,Tickets,Shop|Two thousand<br>years of<br>bad haircuts|Open until nine, every day but Monday.|Book a visit|92
 sundae|strawberry_chocolate_cake|0|t|bagel|#f59ac0|#a3123f|#3a0d3a|#ffb8dc|#ff6ac8|Crumb|Cakes,Orders,Hours|Eat it for breakfast||Order one|92
 zip|mid_century_lounge_chair|35|l|familjen|#f2641a|#3a0f02|#43101a|#ffd2bd|#ff7a3a|Low Sit|Chairs,Sofas,Repairs|Sit down.<br>Stay down.|Walnut, leather, and no wheels at all.|See the chair|96
-symbiote|horse_statue_01|0|l|schibsted|#ee3a26|#fff3ec|#4a0d2a|#ffc9d4|#ff5a7a|Gallop|Lessons,Stables,Prices|Hold on<br>to something|Riding lessons for people who said they could ride.|Saddle up|88
+symbiote|horse_statue_01|0|l|schibsted|#ee3a26|#4a0a12|#4a0d2a|#ffc9d4|#ff5a7a|Gallop|Lessons,Stables,Prices|Hold on<br>to something|Riding lessons for people who said they could ride.|Saddle up|88
 liquid-glass|lambis_shell|0|r|fraunces|#c9b6f2|#2e1463|#1c1450|#dccfff|#8f7bff|Tidal|Finds,Maps,Journal|The sea left<br>you this|A shop of things that washed up.|Look closer|80
 meteor|garden_gnome|10|l|bagel|#69c8ff|#0c3452|#14224f|#ffd9c4|#ff8a5a|Gnome & Co|Gnomes,Lawns,Help|He's seen<br>things|Handmade garden company.|Adopt him|88
 fetch|football|20|l|rammetto|#3fb56a|#06301a|#0b3026|#c8ffd6|#6affa0|Sunday|Teams,Pitches,Join|He won't<br>give it back|Five a side. Dogs on a lead, please.|Join a team|62
@@ -13,6 +13,7 @@ bubblegum|rubber_duck_toy|-30|l|bagel|#6fd0f7|#0b3c5c|#14235c|#ffd6ee|#ff8ad0|Pl
 joyride|boombox|20|l|syne|#e5352b|#fff0e0|#330b3d|#ffc2f0|#ff4ad0|Loud|Tapes,Radios,Shows|Wake the<br>street|Six batteries. No headphone socket.|Turn it up|54
 kintsugi|antique_ceramic_vase_01|0|l|instrument|#efe6d6|#1d2b66|#151d42|#f2e6cf|#ffcf7a|Kiln|Pots,Glazes,Classes|Drop it.<br>We'll fix it|Repairs in clay, glue and gold.|Send the bits|104
 pop-art|Megaphone_01|25|l|rammetto|#ffd91a|#d4142c|#2c1160|#ffe45a|#ff5ab0|Oi|News,Shouts,Shop|Say it<br>louder|A newspaper for the back row.|Speak up|88
+poster|Megaphone_01|25|l|rammetto|#ffd91a|#d4142c|#2c1160|#ffe45a|#ff5ab0|Oi|News,Shouts,Shop|Say it<br>louder|A newspaper for the back row.|Speak up|88
 portal|large_castle_door|0|l|gloock|#9a7bea|#1c0a4a|#21104d|#e2d5ff|#b08aff|Moat|Rooms,Dinner,Ghosts|Knock<br>first|A castle with six rooms and one ghost.|Stay the night|108
 webspinner|vintage_grandfather_clock_01|-20|l|gloock|#b9d3b0|#1d3320|#14231f|#d5eccb|#8be0a0|Attic|Clocks,Cabinets,Sell|It was here<br>when we came|Old furniture with opinions.|Look around|86
 heat-vision|fire_hydrant|20|l|rammetto|#39c2d8|#062c36|#3a0d0d|#ffd0a8|#ff6a2a|Station 7|Help,Visits,Join|Break<br>glass|Your local fire station, open Sundays.|Say thanks|96
@@ -60,6 +61,7 @@ tide|rubber_boots|25|l|bagel|#f6b93b|#3c2200|#12304a|#ffe0a0|#ffb04a|Puddle|Boot
 tectonic|wine_bottles_01|0|l|gloock|#d9503a|#fff0e2|#33101a|#ffcdb8|#ff7a4a|Intertwine|Wines,Tours,Maps|Grown on<br>a volcano|It has been quiet for years.|Pour one|88
 stained-glass|brass_candleholders|0|l|instrument|#7fa8e8|#0c1d4a|#16204a|#dbe6ff|#8fb0ff|Vesper|Candles,Stands,Hours|Leave<br>one lit|Beeswax, brass and a little patience.|Light it|112
 day-line|vintage_binocular|25|l|dm|#58b8a8|#04302b|#0c2c38|#c4fff0|#4affe0|Bearing|Routes,Maps,Kit|It looked<br>closer|Long walks for people who got lost once.|Set off|92
+paper-plane|vintage_binocular|25|l|dm|#7fb8ee|#0d2a55|#101f4e|#d4e4ff|#7aa2ff|Bearing|Routes,Maps,Kit|It looked<br>closer|Long walks for people who got lost once.|Set off|92
 combination|treasure_chest|20|l|rammetto|#8bc46a|#14330a|#142c22|#d6ffc0|#a8ff8a|Dibs|Lots,Dates,Sell|Finders<br>keepers|An auction house for things in lofts.|Place a bid|76
 ascii|korean_public_payphone_01|15|l|schibsted|#f4e3c0|#33270c|#2a2418|#ffecc0|#ffd27a|Dial Tone|Plans,Coverage,Help|Call<br>your mum|The phone company with one idea.|Ring her|112
 skyline|desk_lamp_arm_01|20|l|fraunces|#ff9db0|#5a0c22|#1d1a44|#ffd3dc|#ffb06a|Nightowl|Lamps,Bulbs,Repairs|Up late<br>again|Lamps for one more chapter.|Switch on|112
@@ -89,9 +91,59 @@ export const pages = Object.fromEntries(
 );
 // painted pages: a world made by paint.py, and one word as big as the page will take standing in it
 const painted = {
-  'page-turner':{day:'#1e4a78',night:'#0b2350',name:'Orbital',font:'instrument',dayInk:'#fff4de',nightInk:'#ffc9a0',head:'<span style="left:16px;top:74px;font-size:364px;letter-spacing:-.035em">Lif</span><span style="right:34px;top:74px;font-size:364px;letter-spacing:-.035em">off</span>'},
+  'page-turner':{day:'#9fc9ea',night:'#0b2350',name:'Orbital',opts:{pattern:0,one:'#f0a878',two:'#24407c'},font:'instrument',dayInk:'#123a66',nightInk:'#ffc9a0',head:'<span style="left:16px;top:74px;font-size:364px;letter-spacing:-.035em">Lif</span><span style="right:34px;top:74px;font-size:364px;letter-spacing:-.035em">off</span>'},
   'power-cycle':{day:'#3fa7a3',night:'#06323a',name:'Channel 9',font:'schibsted',dayInk:'#06323a',nightInk:'#9ff3e6',head:'<span style="left:12px;top:196px;font-size:350px;letter-spacing:-.065em">Down</span>'},
   'nine-lives':{day:'#ff8a66',night:'#2a1266',thing:'ArmChair_01',turn:28,side:'t',rim:'#ffb066',name:'Mrs. Paws',font:'bagel',dayInk:'#fff1cf',nightInk:'#ffb3c7',head:'<span style="left:0;right:0;text-align:center;top:44px;font-size:372px;letter-spacing:-.02em">Mine</span>'},
 };
+// effect: word, world, [height, across, foot] of the object, and anything else. the colours stay the ones of the list above
+const worlds = {
+  hammerfall: ["Forever", "clouds", [0.9, 0.5, 1.06]],
+  sundae: ["Eat", "sun", [0.8, 0.5, 1.0]],
+  zip: ["Sit", "clouds", [0.66, 0.5, 0.96]],
+  symbiote: ["Whoa", "hills", [0.94, 0.5, 1.02]],
+  "liquid-glass": ["Listen", "sea", [0.6, 0.5, 0.94], { water: 0.86 }],
+  meteor: ["Uh oh", "hills", [0.78, 0.5, 1.0]],
+  tide: ["Splash", "sea", [0.72, 0.5, 0.97], { water: 0.84 }],
+  fetch: ["Goal", "plume", [0.44, 0.5, 0.68]],
+  "event-horizon": ["Later", "plume", [0.5, 0.5, 0.7]],
+  bubblegum: ["Plonk", "sea", [0.66, 0.5, 0.95], { water: 0.82 }],
+  joyride: ["Loud", "sun", [0.6, 0.5, 0.97]],
+  kintsugi: ["Oops", "clouds", [0.62, 0.5, 0.97]],
+  "stained-glass": ["Glow", "sun", [0.9, 0.5, 1.02]],
+  portal: ["Knock", "clouds", [0.72, 0.5, 0.98]],
+  webspinner: ["Hush", "hills", [0.98, 0.5, 1.04]],
+  "heat-vision": ["Hot", "plume", [0.56, 0.5, 0.72]],
+  "liquid-eclipse": ["Sour", "sun", [0.6, 0.5, 0.96]],
+  "pin-screen": ["Roar", "sun", [0.7, 0.5, 0.98]],
+  downpour: ["Swim", "sea", [0.62, 0.5, 0.95], { water: 0.8 }],
+  pour: ["When", "sea", [0.6, 0.5, 0.95], { water: 0.86 }],
+  "fluted-glass": ["Juicy", "sun", [0.62, 0.5, 0.97]],
+  poster: ["Oi", "sun", [0.66, 0.5, 0.97]],
+  "paper-plane": ["Away", "clouds", [0.6, 0.5, 0.95]],
+  hyperjump: ["Static", "plume", [0.5, 0.5, 0.7]],
+  deadweight: ["Flaky", "clouds", [0.5, 0.5, 0.88], { wide: 0.56 }],
+  foil: ["Winner", "sun", [0.84, 0.5, 1.02]],
+  nebula: ["Hello", "plume", [0.5, 0.5, 0.7]],
+  iris: ["Action", "sun", [0.7, 0.5, 0.98]],
+  origami: ["Trunk", "hills", [0.72, 0.5, 0.97]],
+  neon: ["Kaching", "sun", [0.72, 0.5, 0.99]],
+  "block-drop": ["Play", "clouds", [0.74, 0.5, 0.98]],
+  tablecloth: ["Steady", "clouds", [0.56, 0.5, 0.94]],
+  "ink-drop": ["Lunch", "sea", [0.66, 0.5, 0.94], { water: 0.82 }],
+  "day-line": ["Look", "hills", [0.62, 0.5, 0.97]],
+  departures: ["Gone", "clouds", [0.68, 0.5, 0.97]],
+  marbling: ["Spun", "clouds", [0.88, 0.5, 1.02]],
+  louvre: ["Siesta", "hills", [0.84, 0.5, 1.0]],
+  sentinel: ["Bull", "sun", [0.84, 0.5, 1.0]],
+  combination: ["Dibs", "sea", [0.58, 0.5, 0.95], { water: 0.84 }],
+  aperture: ["Cheese", "sun", [0.6, 0.5, 0.96]],
+  "window-light": ["Grow", "sun", [0.94, 0.5, 1.02]],
+  aurora: ["North", "hills", [0.84, 0.5, 1.0]],
+  mercury: ["Wish", "clouds", [0.84, 0.5, 1.0]],
+  dusk: ["Evening", "hills", [0.84, 0.5, 1.0]],
+  "soft-focus": ["Nap", "clouds", [0.5, 0.5, 0.92]],
+  hairline: ["Late", "sun", [0.8, 0.5, 0.98]],
+};
+for (const [id, [word, world, at, more]] of Object.entries(worlds)) painted[id] = { ...pages[id], word, world, at, ...more };
 for (const [id, p] of Object.entries(painted)) pages[id] = { id, poster: true, ...p };
 if (process.argv[1]?.endsWith("list.mjs")) console.log(JSON.stringify(pages));

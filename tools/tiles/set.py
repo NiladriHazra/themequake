@@ -67,6 +67,19 @@ for id in ids or pages:
         tall = put(p)
         day = when == "day"; wall = p[when]
         if CUT:
+            # on nothing, glass would be black. it is made nearly clear, and a flame is only its light
+            for mt in bpy.data.materials:
+                n = mt.name.lower()
+                if "glass" not in n and "flame" not in n: continue
+                t = mt.node_tree; end = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL")
+                clear, mixer = t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader")
+                if "glass" in n:
+                    top = t.nodes.new("ShaderNodeBsdfGlossy"); top.inputs["Roughness"].default_value = .08; mixer.inputs[0].default_value = .10
+                else:
+                    top = t.nodes.new("ShaderNodeEmission"); top.inputs[0].default_value = rgb("#ffd9a0"); top.inputs[1].default_value = 3
+                    im = next((x for x in t.nodes if x.type == "TEX_IMAGE"), None)
+                    if im: t.links.new(im.outputs[0], mixer.inputs[0])
+                t.links.new(clear.outputs[0], mixer.inputs[1]); t.links.new(top.outputs[0], mixer.inputs[2]); t.links.new(mixer.outputs[0], end.inputs[0])
             sc.render.film_transparent = True
             sc.render.image_settings.color_mode = "RGBA"
         # the backdrop: a floor that bends up into the wall
@@ -83,7 +96,7 @@ for id in ids or pages:
         if CUT:
             warm, sky = ("#ffb066", "#9fc8ff") if day else ("#ff7a3c", "#6a5cff")
             bg.inputs[0].default_value = rgb(sky); bg.inputs[1].default_value = .55 if day else .16
-            area((-2.6, -2.2, 2.6), (0, 0, .6), .9, 190 if day else 70, "#fff0d8" if day else "#ffc8a8", 90)
+            area((-2.6, -2.2, 2.6), (0, 0, .6), .9, 130 if day else 70, "#fff0d8" if day else "#ffc8a8", 90)
             area((-1.8, 1.6, -.2), (0, 0, .7), 1.2, 260 if day else 240, warm)
             area((2.4, 1.0, 1.9), (0, 0, .7), 1, 240 if day else 260, warm if day else sky)
             area((.4, -2.4, -1.1), (0, 0, .5), 1.6, 70 if day else 60, warm)

@@ -53,7 +53,7 @@ const tell = `const __FILES={${text}},__TYPES=${JSON.stringify(types)};window.__
 const safe = (s) => s.replaceAll("</script", "<\\/script").replaceAll("<!--", "<\\!--");
 const html = readFileSync(here("index.html"), "utf8")
   .replace("</head>", () => `<style>${css}</style>\n  </head>`)
-  .replace('<script type="module" src="./main.ts"></script>', () => `<script>${tell}</script>\n    <script type="module">${safe(js)}</script>`);
+  .replace('<script type="module" src="./main.ts"></script>', () => `<script>${tell}</script>\n    <script type="module">${safe(js.replace(/(["'`])\/page\//g, "$1page/"))}</script>`);
 mkdirSync(out, { recursive: true });
 writeFileSync(`${out}/index.html`, html);
 console.log(list.map((f) => f.fileName).join(" "), (html.length / 1e6).toFixed(2), "MB");
