@@ -2,7 +2,7 @@ import type { Effect } from "../index.js";
 
 /** The page curls over like the page of a book. Night is the next chapter. */
 declare const effect: Effect<{
-  /** Spare sheets. How many plain sheets lie between your two pages. 0 to 2, 1 as made. */
+  /** Spare sheets. How many plain sheets lie between your two pages. 0 to 2, 0 as made. */
   sheets?: number;
   /** First sheet. The colour of the sheet right behind your page. A hex colour, #d9cfbd as made. */
   one?: string;

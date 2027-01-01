@@ -47,7 +47,7 @@ export default define({
     cold: { group: "Glass", label: "Grey weather", hint: "How much colour the rain takes out of your page.", at: 0.26, ends: ["Full colour", "Grey day"], min: 0, max: 2, step: 0.05, value: 1 },
     storm: { group: "Storm", label: "Lightning", hint: "The flash just before the wiper comes.", at: 0.21, ends: ["None", "Blinding"], min: 0, max: 1.5, step: 0.05, value: 0.6 },
     side: { group: "Wiper", label: "Wipes from", hint: "The side the wiper starts on.", at: 0.5, type: "choice", choices: ["left", "right"], value: "left" },
-    push: { group: "Wiper", label: "Water it pushes", hint: "The ridge of water in front of the blade.", at: 0.6, near: 2, eye: [0.5, 0.45], ends: ["A dry blade", "A wave"], min: 0, max: 3, step: 0.05, value: 1 },
+    push: { group: "Wiper", label: "Water it pushes", hint: "The ridge of water in front of the blade.", at: 0.48, near: 2, eye: [0.36, 0.49], ends: ["A dry blade", "A wave"], min: 0, max: 3, step: 0.05, value: 1 },
   },
   make: (gl) => ({ paint: painted(gl, F) }),
   scene: ({ tools, full, opts }) => (t, sec, base) => {

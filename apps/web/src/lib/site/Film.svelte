@@ -3,14 +3,14 @@
   // exactly there, all the way round, and stops where it began
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
-  import { cards } from "$lib/cards";
+  import { cards, moment } from "$lib/cards";
   import { find } from "$lib/effects";
   import { done, hush, point, seen } from "$lib/reel";
   import Cover from "$lib/site/Cover.svelte";
   import { tiles } from "$lib/tiles";
   import { stage } from "$lib/stage.svelte";
 
-  let { id, soon = false, turn = true }: { id: string; soon?: boolean; /** It may play when it is on screen. */ turn?: boolean } = $props();
+  let { id, soon = false, turn = true, ahead = false }: { id: string; soon?: boolean; /** Its turn may come next, so have the film here already. */ ahead?: boolean; /** It may play when it is on screen. */ turn?: boolean } = $props();
   let film: HTMLVideoElement;
   // over the picture only while it shows the very same frame or has gone on from there, so the two never mix
   let live = $state(false);
@@ -27,7 +27,7 @@
     new Promise<unknown>((ok) => {
       const e = find(id)!;
       const move = Math.round(e.fx.seconds * FPS);
-      start = (Math.round((cards[id]?.at ?? e.best) * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
+      start = (Math.round(moment(id, e.best, stage.x > 0.5) * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
       film.addEventListener("seeked", ok, { once: true });
       film.currentTime = start;
     });
@@ -72,6 +72,9 @@
   // svelte-ignore state_referenced_locally
   let gone = cards[id]?.film === false;
   const lost = () => ((gone = true), seen(self, false));
+  $effect(() => {
+    if (ahead && !gone && !calm() && film.readyState === 0) (film.preload = "auto"), film.load();
+  });
   let inside = $state(false);
   $effect(() => seen(self, inside && turn));
 
@@ -83,6 +86,7 @@
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
     const aim = (ev: Event) => {
+      if (gone) return;
       if (ev.type === "pointerenter" ? !turn : !over) return;
       over = ev.type === "pointerenter";
       point(self, over);

@@ -7,6 +7,8 @@
   import Kinds from "$lib/site/Kinds.svelte";
   import Find from "$lib/site/Find.svelte";
   import Card from "$lib/site/Card.svelte";
+  import Row from "$lib/site/Row.svelte";
+  import { cards } from "$lib/cards";
 
   const all = effects;
   const nameOf = (id: string) => sets.find((s) => s.id === id)!.name;
@@ -24,6 +26,10 @@
     await tick();
     if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "instant" });
   }
+  // the ones with a card of their own lie in the row, strongest first, and the rest follows underneath
+  const top = all.filter((e) => cards[e.id]);
+  const open = $derived(top.length > 3 && kind === "all" && !words.length);
+  const rest = $derived(open ? list.filter((e) => !cards[e.id]) : list);
   const clear = () => ((prefs.find = ""), (kind = "all"));
   // what you look for is in all of them
   $effect(() => {
@@ -36,9 +42,10 @@
     <Kinds value={kind} onset={pick} />
     <div class="find"><Find /></div>
   </div>
+  {#if open}<Row best={top} />{/if}
   {#if list.length}
     <ul>
-      {#each list as e, i (e.id)}<li><Card {e} soon={i < 2} onset={pick} /></li>{/each}
+      {#each rest as e, i (e.id)}<li><Card {e} soon={!open && i < 2} onset={pick} /></li>{/each}
     </ul>
   {:else}
     <div class="none" role="status">

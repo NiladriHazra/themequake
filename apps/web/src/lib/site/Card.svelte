@@ -44,7 +44,7 @@
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;
-    transition: scale 0.3s var(--ease);
+    transition: scale 0.09s linear;
   }
   .pic:active {
     scale: 0.985;

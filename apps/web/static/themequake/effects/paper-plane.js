@@ -97,7 +97,7 @@ export default define({
   id: "paper-plane",
   name: "Paper Plane",
   line: "The page folds itself into a paper plane, one crease at a time, and flies away.",
-  seconds: 3.6,
+  seconds: 3.3,
   solid: true,
   controls: {
     paper: { label: "Back of the paper", type: "color", value: "#f2eee4" },
@@ -122,8 +122,8 @@ export default define({
       const side = ease(0.2, 0.42, t);
       const show = ease(0.34, 0.62, t);
       // it is already moving when the wings open, and from there it only gathers speed
-      const go = sat((t - 0.34) / 0.63);
-      const fly = go ** 2.7;
+      const go = sat((t - 0.28) / 0.82);
+      const fly = go ** 1.75;
       const away = ease(0.55, 1, t);
       const small = 1 - 0.42 * ease(0.05, 0.42, t);
       const sway = Math.sin((t - 0.5) * 11) * 0.05 * show;
@@ -132,7 +132,7 @@ export default define({
       const roll = 1.06 * side - 0.02 * show - 0.3 * away + sway;
       const s = small * (1 + 0.12 * fly);
       const pose = mul(mul(rz(yaw), ry(pitch)), rx(roll)).map((v) => v * s);
-      const at = [2.1 * A * fly, 0.24 * B * arc(ease(0.3, 0.98, t)) - 0.95 * B * fly, h * 0.18 * side];
+      const at = [(tall ? 2.4 : 2.1) * A * fly, 0.24 * B * arc(ease(0.3, 0.98, t)) - 0.95 * B * fly, h * 0.18 * side];
       const u = { ...base, u_half: [A, B], u_mid: [w / 2, h / 2], u_turn: turn, u_bend: bend, u_keel: keel, u_tall: tall ? 1 : 0, u_pa: pose.slice(0, 3), u_pb: pose.slice(3, 6), u_pc: pose.slice(6), u_at: at, u_back: hex(opts.paper), u_grain: opts.grain, u_live: live, u_drop: 1 };
       const shade = aside(k, 2, () => {
         tools.sheet({ ...u, u_cast: 1 });
