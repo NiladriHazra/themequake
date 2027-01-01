@@ -49,7 +49,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Swing Shift | `blind.js` | A chimp grabs the bar and rides the blind down. Three good yanks and it is night. |
 | Night Shift | `night-shift.js` | Something disturbs the roost. A thousand bats carry the daylight off. |
 | Sundown | `sundown.js` | The sun sinks through the page in rings of colour and pulls the night down after it. |
-| Power Cycle | `power-cycle.js` | The screen shrinks to a line, then a dot, then switches back on. |
+| Power Cycle | `power-cycle.js` | An old television goes off and comes back. The picture falls to a line, a spot, an afterglow, then warms up, rolls once and catches. |
 | Sentinel | `sentinel.js` | A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go. |
 | Aperture | `aperture.js` | Camera blades close over the page and open on the other one. |
 | Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
@@ -86,7 +86,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
 | Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
 | Nebula | `nebula.js` | The page loosens into glowing dust, drifts, and gathers into the other one. |
-| Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |
+| Nine Lives | `nine-lives.js` | A cat reaches over the top of your page, pats it twice, and rips it into strips. |
 | First Bloom | `first-bloom.js` | Flowers open all over the page, one after another, and night is at the heart of each. |
 | Darkroom | `darkroom.js` | The new page develops slowly out of blank paper under a red light. |
 | Page Turner | `page-turner.js` | The page curls over like the page of a book. Night is the next chapter. |

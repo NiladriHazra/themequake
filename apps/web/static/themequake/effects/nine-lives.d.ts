@@ -1,16 +1,14 @@
 import type { Effect } from "../index.js";
 
-/** Something behind the page puts a paw through it. */
+/** A cat reaches over the top of your page, pats it twice, and rips it into strips. */
 declare const effect: Effect<{
-  /** Eyes. A hex colour, #b8f23c as made. */
-  eyes?: string;
-  /** Fur. A hex colour, #1b1b20 as made. */
+  /** Coat. A hex colour, #bd9468 as made. */
   fur?: string;
-  /** Spread. 0.5 to 1.6, 1 as made. */
+  /** Paw. 0.6 to 1.5, 1 as made. */
   claws?: number;
   /** Curl. 0.4 to 1.8, 1 as made. */
   curl?: number;
-  /** Slant. -1 to 1, 0.5 as made. */
+  /** Slant. -1 to 1, 0.35 as made. */
   slant?: number;
 }>;
 export default effect;
