@@ -42,8 +42,9 @@ vec3 lit(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s){
   c+=u_rim*pow(1.-nv,2.2)*1.1*ao; return c+s.glow; }
 
 // real hair. every strand is rooted in the skin, stands up a little, then lies the way it is combed. walk through it from the outside in
+float dim(vec3 p,vec3 l){ float s=1.,t=.05; for(int i=0;i<9;i++){ float h=map(p+l*t).x; s=min(s,.5+.5*h/(.13*t)); t+=clamp(h,.05,.3); if(s<0.||t>1.4) break; } s=max(s,0.); return s*s*(3.-2.*s); } // a shadow hair can do with
 vec4 fluff(vec3 p,vec3 D,mat3 M,float m,float cw){ vec4 hr=hair(m,p); float len=hr.w; vec3 n=slope(p,max(cw,.004)),comb=normalize(hr.xyz-n*dot(hr.xyz,n)+1e-4); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m,p,n,s);
-  vec3 L=normalize(vec3(-.5,.72,.62)),l=L*M,V=-D; float sh=shade(p+n*.02,l),ao=near(p-n*len*.5,n); vec3 wn=M*n; float nl=dot(n,l),wrap=sat((nl+.35)/1.35)*mix(sh,1.,.22),back=pow(sat(dot(D,l)*.5+.5),3.);
+  vec3 L=normalize(vec3(-.5,.72,.62)),l=L*M,V=-D; float sh=dim(p+n*.02,l),ao=near(p-n*len*.5,n); vec3 wn=M*n; float nl=dot(n,l),wrap=sat((nl+.35)/1.35)*mix(sh,1.,.22),back=pow(sat(dot(D,l)*.5+.5),3.);
   vec3 sky=mix(vec3(.30,.27,.27),vec3(.72,.78,.88),wn.y*.5+.5),sum=vec3(0); float a=0.,nv=max(dot(n,V),.16),st=len*.085/nv; st=min(st,len*.3); vec3 q=p+D*st*.6*hash(p*913.); float F=u_hair;
   for(int i=0;i<22;i++){ vec2 mm=map(q); if(mm.y>m+.5&&mm.x<cw){ break; } float h=mm.x/len; if(h>1.15+(i<4?cw/len*1.5:0.)) break; float hh=sat(h);
     vec3 root=q-n*hh*len*.55-comb*hh*(.6+hh)*len*1.25; float cl=vn(root*F*.23),c2=vn(root*F*.23+31.); root+=(cl-.5)*hh*hh*len*.9*cross(n,comb)+(c2-.5)*hh*len*.5*comb;
@@ -66,7 +67,7 @@ void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat
   float d=max(-b-h,from),far=-b+h,best=1e3,bd=d; vec2 m=vec2(1.); bool hit=false;
   for(int i=0;i<90;i++){ m=skirt(O+D*d); if(m.x<best){ best=m.x; bd=d; } if(m.x<cw*.35){ hit=true; break; } d+=m.x*.88; if(d>far) break; }
   float a=1.; if(!hit){ a=1.-ss(0.,cw*1.1,best); if(a<.01) discard; d=bd; m=skirt(O+D*d); }
-  if(u_hair>0.&&hair(m.y,O+D*d).w>.004){ vec4 f=fluff(O+D*d,D,M,m.y,cw); a*=u_alpha; float open=1.-f.a; vec4 under=vec4(0); if(open>.03){ float e=d; vec2 k; for(int i=0;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; } if(k.x<cw*.6){ vec3 p=O+D*e,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(k.y,p,n,s); if(hair(k.y,p).w>.004) s.c*=.3; under=vec4(lit(p,normalize(n),D,M,s),1.); } } f+=under*open; o=vec4(max(f.rgb,0.),f.a)*a; return; }
+  if(u_hair>0.&&hair(m.y,O+D*d).w>.004){ vec4 f=fluff(O+D*d,D,M,m.y,cw); a*=u_alpha; if(f.a>.8) f/=f.a; float open=1.-f.a; vec4 under=vec4(0); if(open>.03){ float e=d; vec2 k; for(int i=0;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; } if(k.x<cw*.6){ vec3 p=O+D*e,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(k.y,p,n,s); if(hair(k.y,p).w>.004) s.c*=.3; under=vec4(lit(p,normalize(n),D,M,s),1.); } } f+=under*open; o=vec4(max(f.rgb,0.),f.a)*a; return; }
   vec3 p=O+D*d,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m.y,p,n,s);
   vec3 c=s.rough<0.?clear(p,n,D,M,s,q):lit(p,normalize(n),D,M,s); a*=u_alpha; o=vec4(max(c,0.)*a,a); }`;
 // see-through things look at whatever is behind them. on the page that is the page
