@@ -79,7 +79,7 @@ import stainedGlass from "$themequake/effects/stained-glass.js";
 import starChart from "$themequake/effects/star-chart.js";
 import sundae from "$themequake/effects/sundae.js";
 import sundown from "$themequake/effects/sundown.js";
-import from "$themequake/effects/symbiote.js";
+import symbiote from "$themequake/effects/symbiote.js";
 import tablecloth from "$themequake/effects/tablecloth.js";
 import tectonic from "$themequake/effects/tectonic.js";
 import thermal from "$themequake/effects/thermal.js";
