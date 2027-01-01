@@ -10,7 +10,7 @@
   import { tiles } from "$lib/tiles";
   import { stage } from "$lib/stage.svelte";
 
-  let { id, soon = false, turn = true }: { id: string; soon?: boolean; /** It may play when it is on screen. */ turn?: boolean } = $props();
+  let { id, soon = false, turn = true, ahead = false }: { id: string; soon?: boolean; /** Its turn may come next, so have the film here already. */ ahead?: boolean; /** It may play when it is on screen. */ turn?: boolean } = $props();
   let film: HTMLVideoElement;
   // over the picture only while it shows the very same frame or has gone on from there, so the two never mix
   let live = $state(false);
@@ -72,6 +72,9 @@
   // svelte-ignore state_referenced_locally
   let gone = cards[id]?.film === false;
   const lost = () => ((gone = true), seen(self, false));
+  $effect(() => {
+    if (ahead && !gone && !calm() && film.readyState === 0) (film.preload = "auto"), film.load();
+  });
   let inside = $state(false);
   $effect(() => seen(self, inside && turn));
 
