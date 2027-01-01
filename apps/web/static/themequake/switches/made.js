@@ -1,0 +1,265 @@
+// what makes a drawn switch move: springs, a hand that can take hold of it, and one drawing a frame for as long as something moves
+import { calm } from "../core/page.js";
+import { shapes } from "./shapes.js";
+import { draw, ready } from "./studio.js";
+
+const clip = (v, a, b) => Math.min(b, Math.max(a, v));
+const LINKS = 14, LINK = 0.075, TOP = -0.42;
+export const isMade = (look) => Object.hasOwn(shapes, look);
+
+const safe = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/** The markup of one. Two-way ones are a button, three-way ones are radios. */
+export function markup(look, id, say) {
+  const s = shapes[look];
+  const size = `--w:${s.w};--h:${s.h ?? 1};--ax:${s.air[0]};--ay:${s.air[1]}`;
+  if (!s.stops) return `<button type="button" class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas></button>`;
+  return `<fieldset class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${look === "dial" ? '<i class="grip"></i>' : ""}${["light", "system", "dark"].map((v) => `<label data-v="${v}"><input type="radio" name="${id}" value="${v}"><span>${safe(say[v])}</span></label>`).join("")}</fieldset>`;
+}
+
+/** Brings the markup to life. `pick(dark | mode)` is called when somebody uses it, `fail` when this browser cannot draw it. */
+export function make(box, look, say, pick, fail) {
+  const shape = shapes[look], pic = box.querySelector("canvas"), to = pic.getContext("2d");
+  const s = { x: 0, y: 0, night: 0, press: 0, time: 0, lean: [0, 0], mid: [0, 0], unit: 1, room: 1, words: null, pts: shape.way === "pull" ? new Float32Array(LINKS * 2) : null };
+  let goal = null, dark = false, vx = 0, vy = 0, nv = 0, ring = 0, lean = [0, 0], held = 0, grab = null, frame = 0, last = 0, late = 0, on = false, drawn = false, out = 0, ov = 0, tug = 0, skip = false, gone = false;
+  const old = s.pts && new Float32Array(LINKS * 2);
+  const rest = (i) => (i === LINKS - 1 ? 0.15 : LINK);
+  const hang = () => {
+    let y = TOP;
+    for (let i = 0; i < LINKS; i++) (s.pts[i * 2] = old[i * 2] = 0), (y -= i ? rest(i) : 0), (s.pts[i * 2 + 1] = old[i * 2 + 1] = y);
+  };
+  if (s.pts) hang();
+
+  const wake = () => {
+    if (!on || frame || gone) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+
+  function size() {
+    const d = Math.min(2, devicePixelRatio || 1), w = Math.round(pic.clientWidth * d), h = Math.round(pic.clientHeight * d);
+    if (!w || !h) return false;
+    if (pic.width !== w || pic.height !== h) (pic.width = w), (pic.height = h), (drawn = false);
+    s.unit = h / ((shape.h ?? 1) + shape.air[1] * 2) / 2;
+    s.mid = [w / 2, h / 2 - (shape.rise ?? 0) * s.unit];
+    return true;
+  }
+
+  // the words are written by the browser in the font of the page, and the glass bends that picture of them
+  let was = "";
+  function write() {
+    if (!shape.words) return;
+    const c = getComputedStyle(pic), w = Math.round(shape.w * 2 * s.unit), h = Math.round(2 * s.unit);
+    const key = [c.color, c.fontFamily, c.fontWeight, w, h, say.light, say.system, say.dark].join();
+    if (key === was) return;
+    was = key;
+    s.words ??= document.createElement("canvas");
+    (s.words.width = w), (s.words.height = h);
+    const g = s.words.getContext("2d", { willReadFrequently: true });
+    g.fillStyle = c.color;
+    g.fillRect(0, 0, 1, 1);
+    s.ink = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255);
+    g.clearRect(0, 0, w, h);
+    const cell = (w - 0.11 * s.unit * 2) / 3, all = [say.light, say.system, say.dark];
+    g.textAlign = "center";
+    g.textBaseline = "alphabetic";
+    let px = h * 0.3;
+    const font = () => (g.font = `${c.fontWeight} ${px}px ${c.fontFamily}`);
+    font();
+    px *= Math.min(1, (cell * 0.74) / Math.max(...all.map((t) => g.measureText(t).width)));
+    font();
+    all.forEach((t, i) => g.fillText(t, w / 2 + (i - 1) * cell, h / 2 + px * 0.34));
+    s.fresh = true;
+  }
+
+  // a chain of fixed links, let go under its own weight
+  function chain(t) {
+    const p = s.pts, n = LINKS;
+    for (let i = 1; i < n; i++) {
+      const X = p[i * 2], Y = p[i * 2 + 1], k = grab?.chain ? 0.9 : 0.994;
+      p[i * 2] = X + (X - old[i * 2]) * k;
+      p[i * 2 + 1] = Y + (Y - old[i * 2 + 1]) * k - 26 * t * t;
+      old[i * 2] = X;
+      old[i * 2 + 1] = Y;
+    }
+    for (let j = 0; j < 22; j++) {
+      p[0] = 0;
+      p[1] = TOP - out;
+      if (grab?.chain) (p[n * 2 - 2] = grab.at[0]), (p[n * 2 - 1] = grab.at[1]);
+      for (let i = 1; i < n; i++) {
+        const a = i * 2 - 2, b = i * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1e-5, f = (l - rest(i)) / l;
+        const wa = i === 1 ? 0 : 0.5, wb = i === n - 1 && grab?.chain ? 0 : 1 - wa;
+        p[a] += dx * f * wa, p[a + 1] += dy * f * wa, p[b] -= dx * f * wb, p[b + 1] -= dy * f * wb;
+      }
+    }
+  }
+
+  function step(t) {
+    const [k, c] = shape.spring;
+    const want = grab && shape.way !== "pull" ? grab.x : shape.stops || shape.way === "pull" ? goal : goal + (goal ? -1 : 1) * held * (shape.nudge ?? 0.1);
+    vx += ((want - s.x) * (grab ? k * 2.4 : k) - vx * (grab ? c * 1.6 : c)) * t;
+    s.x += vx * t;
+    // the ends are hard. it knocks and comes back a little
+    const give = shape.give ?? 0;
+    if (s.x < -give) (s.x = -give), (vx *= -0.28);
+    if (s.x > 1 + give) (s.x = 1 + give), (vx *= -0.28);
+    if (shape.tail) {
+      const [a, b] = shape.tail;
+      vy += ((s.x - s.y) * a - (vy - vx * 0.25) * b) * t;
+      s.y += vy * t;
+      ring += (clip(Math.abs(vx - vy) * 0.2, 0, 1) - ring) * Math.min(1, t * 5);
+      s.time += t;
+      s.press = ring * Math.cos(s.time * 30) + held * 0.35;
+    } else {
+      if (shape.words) s.y = vx;
+      s.press += (held - s.press) * Math.min(1, t * 22);
+    }
+    const nk = look === "lamp" ? 700 : 190;
+    nv += ((dark ? 1 : 0) - s.night) * nk * t - nv * 2 * Math.sqrt(nk) * t;
+    s.night = clip(s.night + nv * t, 0, 1);
+    for (const i of [0, 1]) s.lean[i] += (lean[i] - s.lean[i]) * Math.min(1, t * 9);
+    if (s.pts) {
+      const pull = grab?.chain ? grab.pull : tug > 0 ? 1 : 0;
+      ov += ((pull * 0.15 - out) * 900 - ov * 34) * t;
+      out += ov * t;
+      tug -= t;
+      chain(t);
+    }
+  }
+  function quiet() {
+    if (grab || tug > 0 || Math.abs(goal - s.x) > 0.0008 && !(held && !shape.stops) || Math.abs(vx) > 0.006) return false;
+    if (Math.abs((dark ? 1 : 0) - s.night) > 0.002 || Math.abs(lean[0] - s.lean[0]) + Math.abs(lean[1] - s.lean[1]) > 0.006) return false;
+    if (shape.tail ? Math.abs(s.x - s.y) > 0.001 || ring > 0.01 : Math.abs(held - s.press) > 0.01) return false;
+    if (s.pts) for (let i = 0; i < LINKS * 2; i++) if (Math.abs(s.pts[i] - old[i]) > 0.00035) return false;
+    return true;
+  }
+  function settle() {
+    s.x = s.y = goal;
+    if (shape.words) s.y = 0;
+    s.night = dark ? 1 : 0;
+    s.press = shape.tail ? 0 : held;
+    vx = vy = nv = ring = ov = out = 0;
+  }
+  function tick(now) {
+    frame = 0;
+    const t = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+    // a slow machine gets a coarser edge while things move, and the fine one as soon as they stop
+    late = late * 0.8 + (now - last > 24 ? 0.2 : 0);
+    if (late > 0.6) (s.room = Math.max(0.2, s.room * 0.6)), (late = 0);
+    last = now;
+    const can = ready(look);
+    if (can === null) return (gone = true), fail();
+    if (can === false || !size()) return void (frame = requestAnimationFrame(tick));
+    write();
+    if (calm()) settle();
+    else for (let i = 0; i < 6; i++) step(t / 6);
+    const still = calm() || quiet();
+    if (still && !held) settle();
+    drawn = draw(look, to, s, still);
+    if (!still || !drawn) frame = requestAnimationFrame(tick);
+  }
+
+  // the hand
+  const spot = (e) => {
+    const b = pic.getBoundingClientRect(), u = (s.unit * b.height) / (pic.height || 1);
+    return [(e.clientX - b.left - (s.mid[0] * b.width) / (pic.width || 1)) / u, -(e.clientY - b.top - (s.mid[1] * b.height) / (pic.height || 1)) / u];
+  };
+  const ways = { x: (a, b) => (b[0] - a[0]) / (shape.go ?? 2), y: (a, b) => (a[1] - b[1]) / (shape.go ?? 1.3), turn: (a, b) => { const d = Math.atan2(b[0], b[1]) - Math.atan2(a[0], a[1]); return Math.atan2(Math.sin(d), Math.cos(d)) / 1.92; } };
+  let from = null;
+  const down = (e) => {
+    if (e.button || from) return;
+    held = 1;
+    skip = false;
+    from = { at: spot(e), x: goal, sum: 0, id: e.pointerId, far: [e.clientX, e.clientY] };
+    // the hand soon leaves something this small, so from here on it is followed everywhere
+    follow(true);
+    wake();
+  };
+  const move = (e) => {
+    if (from && e.pointerId !== from.id) return;
+    const at = spot(e);
+    if (e.pointerType === "mouse") (lean = [clip(at[0] / shape.w, -1, 1), clip(at[1], -1, 1)]);
+    if (from && !calm()) {
+      if (!grab && Math.hypot(e.clientX - from.far[0], e.clientY - from.far[1]) > 4) {
+        box.setPointerCapture(from.id);
+        skip = true;
+        grab = shape.way === "pull" ? { chain: true, at, pull: 0, done: false } : { x: from.x };
+      }
+      if (grab?.chain) {
+        // it can be swung about, but only as far as it is long
+        const d = [at[0], at[1] - TOP], l = Math.hypot(...d), full = LINK * (LINKS - 2) + 0.15, far = Math.min(l, full + 0.15);
+        grab.at = [(d[0] / l) * far, TOP + (d[1] / l) * far];
+        grab.pull = clip((l - full * 0.97) / 0.15, 0, 1);
+        if (grab.pull > 0.8 && !grab.done) (grab.done = true), pick(!dark);
+        if (grab.pull < 0.3) grab.done = false;
+      } else if (grab) {
+        from.sum += ways[shape.way](from.at, at);
+        from.at = at;
+        const raw = from.x + from.sum;
+        grab.x = raw < 0 ? raw * 0.12 : raw > 1 ? 1 + (raw - 1) * 0.12 : raw;
+      }
+    }
+    wake();
+  };
+  const up = (e) => {
+    if (!from || e.pointerId !== from.id) return;
+    const was = grab;
+    follow(false);
+    from = grab = null;
+    held = 0;
+    if (was && !was.chain && e.type === "pointerup") {
+      if (shape.stops) {
+        const i = clip(Math.round(was.x * 2), 0, 2);
+        if (i / 2 !== goal) pick(["light", "system", "dark"][i]);
+      } else if (was.x > 0.5 !== goal > 0.5) pick(was.x > 0.5);
+    }
+    wake();
+  };
+  const hover = (e) => from || move(e);
+  const follow = (yes) => {
+    for (const [k, f] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) yes ? addEventListener(k, f) : removeEventListener(k, f);
+  };
+  const leave = () => ((lean = [0, 0]), wake());
+  // the click that ends a drag is not a click
+  const click = (e) => {
+    if (!skip || !e.detail) return;
+    skip = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  const all = { pointerdown: down, pointermove: hover, pointerleave: leave };
+  for (const [k, f] of Object.entries(all)) box.addEventListener(k, f);
+  box.addEventListener("click", click, true);
+
+  const fit = new ResizeObserver(() => ((drawn = false), wake()));
+  fit.observe(pic);
+  const eye = new IntersectionObserver(([v]) => {
+    on = v.isIntersecting;
+    on ? wake() : (cancelAnimationFrame(frame), (frame = 0));
+  }, { rootMargin: "300px" });
+  eye.observe(pic);
+  document.fonts?.ready.then(wake);
+
+  return {
+    show(isDark, mode) {
+      const g = shape.stops ? { light: 0, system: 0.5, dark: 1 }[mode] : isDark ? 1 : 0;
+      const first = goal === null;
+      (goal = g), (dark = isDark);
+      if (first) settle();
+      wake();
+    },
+    /** A press without a pull: the chain is tugged for you. */
+    tug() {
+      if (!s.pts) return;
+      tug = 0.11;
+      old[LINKS * 2 - 2] -= 0.006;
+      wake();
+    },
+    drop() {
+      gone = true;
+      follow(false);
+      cancelAnimationFrame(frame);
+      fit.disconnect();
+      eye.disconnect();
+    },
+  };
+}

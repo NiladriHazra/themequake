@@ -29,10 +29,10 @@ People who ask for reduced motion, and browsers without WebGL2, get the theme ch
 
 ## Switches
 
-Eight ready-made controls for real products. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
+Six made like real objects, and five plain ones. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
 
 ```html
-<theme-switch look="button"></theme-switch>
+<theme-switch look="lever"></theme-switch>
 
 <script type="module">
   import "/themequake/switches/index.js";
@@ -41,14 +41,17 @@ Eight ready-made controls for real products. Each one works with a keyboard and 
 
 | Look | What it is |
 | --- | --- |
-| `button` | a sun that turns into a moon |
-| `eclipse` | the moon slides over the sun |
-| `slide` | a plain sliding switch |
-| `sky` | a small window: clouds by day, stars by night |
-| `word` | a text link whose letters roll over |
-| `three` | light, dark and system side by side. Add `names` to show the words |
-| `menu` | light, dark and system behind one button |
-| `cards` | light, dark and system as pictures, for a settings page |
+| `lever` | a chrome toggle you can flick or push |
+| `mercury` | liquid metal that runs across a groove |
+| `rocker` | a wall switch with lit marks |
+| `lamp` | a milk glass lamp on a pull chain |
+| `dial` | a turned dial: light, system, dark |
+| `glass` | a drop of glass over the words light, system and dark |
+| `button` | plain: a sun that turns into a moon |
+| `slide` | plain: a sliding switch |
+| `word` | plain: a text link whose letters roll over |
+| `three` | plain: light, dark and system side by side. Add `names` to show the words |
+| `menu` | plain: light, dark and system behind one button |
 
 The [library README](apps/web/static/themequake/README.md#switches) has the rest. See them all at `/switches` on the site.
 

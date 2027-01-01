@@ -1,12 +1,10 @@
-/** The ready-made switches of `/themequake/switches`. `size` is how big each is drawn on its tile, in pixels. */
+/** The made switches of `/themequake/switches`. `size` is how big each is drawn, in hundredths of its tile. `day` and `night` are its tile. */
 export const looks = [
-  { look: "button", name: "Button", text: "The sun draws in its rays and a moon is bitten out of it.", size: 96 },
-  { look: "eclipse", name: "Eclipse", text: "The moon slides over the sun and leaves the ring lit.", size: 96 },
-  { look: "slide", name: "Slide", text: "The plain one, for a settings row.", size: 68 },
-  { look: "sky", name: "Sky", text: "Clouds sink, stars come out.", size: 72 },
-  { look: "three", name: "Three", text: "Light, dark, or what the device does.", size: 60 },
-  { look: "menu", name: "Menu", text: "The same three choices behind one small button.", size: 60 },
-  { look: "word", name: "Word", text: "Letters that roll over, for a footer.", size: 0 },
-  { look: "cards", name: "Cards", text: "For a settings page. Each one shows what you will get.", size: 0 },
+  { look: "lever", name: "Lever", text: "A chrome toggle. Flick it, or push it over with your finger.", size: 34, day: "#d9d5ca", night: "#161615" },
+  { look: "mercury", name: "Mercury", text: "Liquid metal that runs to the other side and pulls itself together.", size: 25, day: "#b4c4d4", night: "#0e131a" },
+  { look: "dial", name: "Dial", text: "Turned aluminium with three stops: light, dark, or what the device does.", size: 31, day: "#dcdcd8", night: "#121315" },
+  { look: "lamp", name: "Lamp", text: "Milk glass on a brass chain. Press it, or take the chain and pull.", size: 29, day: "#e6dcc9", night: "#14110d" },
+  { look: "rocker", name: "Rocker", text: "The one on the wall, with a light behind its marks.", size: 35, day: "#e3a98c", night: "#1c1210" },
+  { look: "glass", name: "Glass", text: "A drop of glass that bends the words under it. Drag it along.", size: 16, day: "#6d93b8", night: "#0a1a33", photo: true },
 ];
 export type Look = (typeof looks)[number];
