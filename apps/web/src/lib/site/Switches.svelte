@@ -4,14 +4,16 @@
   import Button from "$lib/kit/Button.svelte";
   import Look from "$lib/site/Look.svelte";
   import { looks } from "$lib/switches";
+  import { isDark } from "$themequake/core/page.js";
 
   let ready = $state(false);
+  let night = $state(false);
   let box: HTMLElement;
   onMount(() => {
-    // they come in just before they are needed
+    // they come in just before they are needed, each time as light or as dark as the page is by then
     const eye = new IntersectionObserver(async ([x]) => {
       if (!x!.isIntersecting) return;
-      eye.disconnect();
+      night = isDark();
       await import("$themequake/switches/index.js");
       ready = true;
     }, { rootMargin: "600px" });
@@ -29,7 +31,7 @@
     <Button href="/switches">See all {looks.length} switches</Button>
   </div>
   <ul>
-    {#each looks.slice(0, 3) as l (l.look)}<li><Look {l} {ready} /></li>{/each}
+    {#each looks.slice(0, 3) as l (l.look)}<li><Look {l} {ready} {night} /></li>{/each}
   </ul>
 </section>
 
