@@ -35,7 +35,8 @@
     z-index: 11;
     top: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 420px) minmax(0, 1fr);
+    /* the sides never get narrower than what is in them: the search gives way */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 420px) minmax(max-content, 1fr);
     align-items: center;
     gap: 16px;
     height: var(--bar-h);
