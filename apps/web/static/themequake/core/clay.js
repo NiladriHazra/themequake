@@ -1,5 +1,5 @@
 // the sculpting kit. a model is a shape written as a distance, plus what each part is made of. this lights it like a studio shot
-import { HEAD, program, target } from "./gl.js";
+import { HEAD, program, shared, target } from "./gl.js";
 
 const KIT = `
 uniform vec4 u_rect,u_fine; uniform sampler2D u_rough; uniform vec3 u_at,u_m0,u_m1,u_m2,u_rim,u_bg; uniform float u_k,u_j[32],u_mode,u_R,u_alpha,u_floor;
@@ -118,8 +118,8 @@ function room(gl) {
     rooms.set(gl, {
       none: none.tex,
       count: 0,
-      lay: program(gl, HEAD + V, LAY),
-      sweep: program(gl, HEAD + V, SWEEP),
+      lay: shared(() => program(gl, HEAD + V, LAY)),
+      sweep: shared(() => program(gl, HEAD + V, SWEEP)),
       // grows when it has to and is shared by every model
       get(id, w, h) {
         const t = made[id];

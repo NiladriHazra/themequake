@@ -1,5 +1,6 @@
 // the room the made objects are photographed in. one WebGL2 canvas for every switch on the page: each object is a shape described by
 // distances, lit by a big soft lamp from above, and everything around it (its shadow, its glow) comes out see-through so it sits on any page
+import { turn } from "../core/queue.js";
 import { shapes } from "./shapes.js";
 
 const VERT = `#version 300 es
@@ -110,9 +111,7 @@ function open() {
   return gl;
 }
 
-// started early and asked about later, so that building one never holds the page up
 function program(name) {
-  if (made.has(name)) return made.get(name);
   const part = (type, text) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, text);
@@ -126,22 +125,43 @@ function program(name) {
   for (const s of parts) gl.attachShader(p, s);
   gl.bindAttribLocation(p, 0, "a");
   gl.linkProgram(p);
-  const it = { p, parts, at: null, ok: null };
-  made.set(name, it);
-  return it;
+  return { p, parts };
+}
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const done = async (card) => {
+  const sync = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  card.flush();
+  while (!card.isContextLost() && card.clientWaitSync(sync, 0, 0) === card.TIMEOUT_EXPIRED) await rest(4);
+};
+// builds one and draws a dot with it, and asks nothing before the graphics card has finished, so the page is never held up
+async function build(name, it) {
+  const card = gl;
+  if (it.ok !== null || !card || made.get(name) !== it) return;
+  const { p, parts } = program(name);
+  card.flush();
+  const fast = card.getExtension("KHR_parallel_shader_compile");
+  if (fast) while (!card.isContextLost() && !card.getProgramParameter(p, fast.COMPLETION_STATUS_KHR)) await rest(4);
+  await done(card);
+  if (card.isContextLost()) return;
+  const ok = card.getProgramParameter(p, card.LINK_STATUS);
+  if (!ok) console.warn(`theme-switch ${name}:`, card.getShaderInfoLog(parts[1]) || card.getProgramInfoLog(p));
+  else {
+    card.viewport(0, 0, 1, 1);
+    card.useProgram(p);
+    card.drawArrays(card.TRIANGLES, 0, 3);
+    await done(card);
+  }
+  Object.assign(it, { p, at: (k) => (it[`_${k}`] ??= card.getUniformLocation(p, k)), ok });
 }
 
-/** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. */
-export function ready(name) {
+/** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. rank: its place in the queue, 0 when it is on screen already. */
+export function ready(name, rank = 0) {
   if (!open()) return null;
-  const it = program(name);
+  if (!made.has(name)) made.set(name, { ok: null, rank: 9 });
+  const it = made.get(name);
   if (it.ok !== null) return it.ok || null;
-  const fast = gl.getExtension("KHR_parallel_shader_compile");
-  if (fast && !gl.getProgramParameter(it.p, fast.COMPLETION_STATUS_KHR)) return false;
-  it.ok = gl.getProgramParameter(it.p, gl.LINK_STATUS);
-  if (!it.ok && !gl.isContextLost()) console.warn(`theme-switch ${name}:`, gl.getShaderInfoLog(it.parts[1]) || gl.getProgramInfoLog(it.p));
-  it.at = (k) => (it[`_${k}`] ??= gl.getUniformLocation(it.p, k));
-  return it.ok || null;
+  if (rank < it.rank) (it.rank = rank), turn(() => build(name, it), rank).catch(() => (it.ok = false));
+  return false;
 }
 
 const MOST = 1.3e6;

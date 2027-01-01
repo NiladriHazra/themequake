@@ -1,6 +1,7 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
+import { hold as pause, rush } from "./queue.js";
 import { away, begin, blend, compiled, end, fit, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
@@ -176,7 +177,7 @@ async function heat({ fx, opts }, stop, hurry) {
   // handing shaders over holds the page up for a moment, so not while it is moving
   if (stop()) return;
   k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
-  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true });
+  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true, rank: hurry ? 0 : next?.fx === fx ? 2 : 3 });
   await d.warm(stop, false, hurry);
   d.free();
 }
@@ -276,13 +277,13 @@ const program = (k, fx) => {
 };
 
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
-export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {
+export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false, rank = 0 }) {
   const k = stage();
   const [open] = await Promise.all([fx.rust ? loadCore() : null, ...(fx.cast || []).map(fetchCast)]);
   const { gl } = k;
   const unit = sat(Math.min(h, w * 1.2) / 900, 0.12, 1.5);
   const tools = program(k, fx);
-  await compiled(gl);
+  await compiled(gl, { rank, tag: fx.id, only: k.own.get(fx.id) });
   const night = fx.mirror ? true : toDark;
   // a mirrored effect always tells the story of the dark, and light is that story run backwards
   const from = night ? 0 : 1;
@@ -293,7 +294,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const before = new Set(unused);
   const film = fx.scene(ctx);
   const own = [...k.own.get(fx.id), ...[...unused].filter((p) => !before.has(p))];
-  await compiled(gl);
+  await compiled(gl, { rank, tag: fx.id, only: own });
   // an effect in two halves does its small pictures first, so the big one is opened once and never left half way
   const draw = typeof film === "function" ? film : film.draw;
   const mine = work(fx.id);
@@ -339,7 +340,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
       if (stop()) return at;
       if (at.hot) break;
       end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
-      await through(gl);
+      await through(gl, false, 5000);
       // somebody is waiting: enough once every shader has drawn something
       if (hurry && !own.some((p) => unused.has(p))) break;
     }
@@ -389,6 +390,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
 let now = null;
 /** True while an effect has the page. */
 export const playing = () => !!now;
+pause(playing);
 
 function cover(k, w, h) {
   if (k.canvas.isConnected && k.at === `${w}|${h}`) return;
@@ -398,6 +400,8 @@ function cover(k, w, h) {
 }
 
 function prepare(fx, opts, pics, origin, toDark) {
+  // pressed while it was waiting for its turn
+  if (now) rush(fx.id);
   const id = [fx.id, JSON.stringify(opts), pics.key, ...origin.map(Math.round), toDark].join("|");
   if (!ready.has(id)) {
     if (ready.size > 3) {
@@ -405,7 +409,7 @@ function prepare(fx, opts, pics, origin, toDark) {
       p.then((d) => d.free(), () => {});
       ready.delete(old);
     }
-    ready.set(id, scene(fx, opts, { ...pics, origin, toDark }));
+    ready.set(id, scene(fx, opts, { ...pics, origin, toDark, rank: now ? 0 : 2 }));
   }
   return ready.get(id);
 }
@@ -641,8 +645,7 @@ export function define(fx) {
         };
         if (!(await landed())) return;
         await Promise.all([files(fx), warmCapture()]);
-        // the files took their time, and the page may be moving by now
-        if (!(await landed())) return;
+        if (next !== mine) return;
         program(stage(), fx);
         later(60);
         early(line);

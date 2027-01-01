@@ -125,9 +125,13 @@
 
   async function bring() {
     const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
-    draw = portrait(canvas, model);
+    const first = portrait(canvas, model);
+    await first.ready();
+    draw = first;
     base = { yaw: 0, pitch: 0, roll: 0, ...model.show };
     if (!draw(FIT)) return void (there = false);
+    // a copy of a picture the card is still working on would hold the page up
+    await first.there();
     // its shadow is its own outline, taken once. the softness is a still picture, so it costs nothing while you scroll
     const c = shade.getContext("2d")!;
     c.drawImage(canvas, 0, 0, shade.width, shade.height);

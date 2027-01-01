@@ -1,5 +1,5 @@
 // one model by itself on a clear canvas, for a tile, an icon or a loading screen. small, and nothing to do with the page
-import { FULL, HEAD, mesh, program, quad, target } from "$themequake/core/gl.js";
+import { compiled, FULL, HEAD, mesh, program, quad, target, through } from "$themequake/core/gl.js";
 import { sculpt } from "$themequake/core/clay.js";
 
 const halton = (i, b) => {
@@ -19,11 +19,11 @@ export function portrait(canvas, model) {
   const full = own && mesh(gl, [2]).fill(new Float32Array([-1, -1, 3, -1, -1, 3]));
   const body = own ? null : sculpt(gl, model);
   const s = model.show || {};
-  let lay, one, sheet, sum;
-  return ({ yaw = s.yaw || 0, pitch = s.pitch || 0, roll = s.roll || 0, j = s.j || [], x = 0, up = 0, big = 1, sec = 1, floor = s.floor, under, nth } = {}) => {
+  const lay = quad(gl, "uniform sampler2D u_a; void main(){ o=texture(u_a,vec2(v_uv.x,1.-v_uv.y)); }");
+  let one, sheet, sum;
+  const draw = ({ yaw = s.yaw || 0, pitch = s.pitch || 0, roll = s.roll || 0, j = s.j || [], x = 0, up = 0, big = 1, sec = 1, floor = s.floor, under, nth } = {}) => {
     const [w, h] = [canvas.width, canvas.height];
     if (nth !== undefined) {
-      lay ??= quad(gl, "uniform sampler2D u_a; void main(){ o=texture(u_a,vec2(v_uv.x,1.-v_uv.y)); }");
       one ??= mesh(gl, [2]).fill(new Float32Array([-1, -1, 3, -1, -1, 3]));
       if (sheet?.w !== w || sheet.h !== h) {
         for (const t of [sheet, sum]) t?.free();
@@ -58,4 +58,9 @@ export function portrait(canvas, model) {
     }
     return true;
   };
+  /** Gets it ready without holding up the page. rank: its place in the queue. Drawing before that works too, but then the page waits. */
+  draw.ready = (rank = 1) => compiled(gl, { rank });
+  /** Once what was drawn is really there. */
+  draw.there = () => through(gl, false, 5000);
+  return draw;
 }

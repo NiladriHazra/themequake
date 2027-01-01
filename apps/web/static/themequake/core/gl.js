@@ -1,5 +1,7 @@
 // the drawing kit. one canvas and one context for every effect, drawn in high dynamic range so light can be brighter than white
 
+import { turn } from "./queue.js";
+
 export const sat = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ss = (a, b, x) => {
@@ -71,17 +73,17 @@ export const solid = (gl, vs, fs) => program(gl, HEAD + PROJ + vs, HEAD + "out v
 const FS = (body) => `#version 300 es
 precision highp float; precision highp sampler2D; in vec2 v_uv; out vec4 o; ${body}`;
 
-// programs the browser is still compiling. it does that beside the page, as long as nobody asks for the result too early
+// shaders that are asked for but not ready yet. they are only noted down at first: building them is the queue's work
 const making = new WeakMap();
 const rest = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Waits for the graphics card to finish without holding up the page, and says how long that took. */
-export function through(gl, exact) {
+export function through(gl, exact, most = 400) {
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
   gl.flush();
   return new Promise((done) => {
     const look = () => {
       const ms = performance.now() - from;
-      if (ms < 400 && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
+      if (ms < most && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
       gl.deleteSync(sync);
       pipe?.port1.close();
       done(ms);
@@ -92,33 +94,92 @@ export function through(gl, exact) {
   });
 }
 
-/** Waits until every shader asked for so far is compiled, without holding up the page. */
-export async function compiled(gl) {
-  const set = making.get(gl);
-  const ext = gl.getExtension("KHR_parallel_shader_compile");
-  for (const one of set || []) {
-    while (ext && !gl.isContextLost() && !gl.getProgramParameter(one.p, ext.COMPLETION_STATUS_KHR)) await rest(8);
-    // asked while the card is busy with something else, even a short answer is a long wait
-    await through(gl);
-    if (set.has(one)) one.read();
+/**
+ * Gets every shader asked for so far ready, one after the other and without holding up the page.
+ * only: just these, and what every effect needs. rank and tag: its place in the queue.
+ */
+export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
+  for (const one of [...(making.get(gl) || [])]) {
+    if (only && !one.common && !only.includes(one)) continue;
+    // somebody in more of a hurry may get it ready first
+    await Promise.race([one.done, turn(one.ready, rank, tag)]);
   }
 }
 
-/** Programs that have not drawn anything yet. The graphics card only gets one ready for real at its first picture. */
+// one dot of a picture nobody sees. a graphics card only gets a shader ready for real when it draws with it
+const dots = new WeakMap();
+function dot(gl, p) {
+  const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.VERTEX_ARRAY_BINDING), gl.getParameter(gl.CURRENT_PROGRAM), gl.getParameter(gl.VIEWPORT), gl.isEnabled(gl.BLEND), gl.isEnabled(gl.DEPTH_TEST), gl.getParameter(gl.ACTIVE_TEXTURE)];
+  gl.activeTexture(gl.TEXTURE0);
+  const tex = gl.getParameter(gl.TEXTURE_BINDING_2D);
+  if (!dots.has(gl)) {
+    const wide = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+    const [to, from] = [wide ? gl.RGBA16F : gl.RGBA8, gl.RGBA8].map((f) => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, f, 1, 1);
+      return t;
+    });
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
+    dots.set(gl, { fbo, from, vao: gl.createVertexArray() });
+  }
+  const d = dots.get(gl);
+  gl.bindTexture(gl.TEXTURE_2D, d.from);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, d.fbo);
+  gl.bindVertexArray(d.vao);
+  gl.viewport(0, 0, 1, 1);
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(p);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.activeTexture(was[6]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, was[0]);
+  gl.bindVertexArray(was[1]);
+  gl.useProgram(was[2]);
+  gl.viewport(...was[3]);
+  if (was[4]) gl.enable(gl.BLEND);
+  if (was[5]) gl.enable(gl.DEPTH_TEST);
+}
+
+/** Programs that have not drawn anything yet. */
 export const unused = new Set();
 
+// what every effect needs belongs to none of them
+let common = false;
+/** Shaders asked for in here are got ready with whichever effect comes first. */
+export const shared = (make) => {
+  const was = common;
+  common = true;
+  try {
+    return make();
+  } finally {
+    common = was;
+  }
+};
+
+const many = new WeakMap();
+/** How many samples a dot can have at most. Asked once: an answer from a busy graphics card takes a while. */
+export const samples = (gl) => many.get(gl) ?? (many.set(gl, gl.getParameter(gl.MAX_SAMPLES)), many.get(gl));
+
 export function program(gl, vs, fs) {
-  const p = gl.createProgram();
-  const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-    return s;
-  });
-  gl.linkProgram(p);
-  let info = null;
+  let p = null, parts, info = null, tell;
+  const build = () => {
+    if (p) return;
+    p = gl.createProgram();
+    parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      return s;
+    });
+    gl.linkProgram(p);
+  };
   const read = () => {
+    build();
     making.get(gl).delete(me);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p));
     info = {};
@@ -128,12 +189,28 @@ export function program(gl, vs, fs) {
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
   };
-  const me = { p, read };
+  const me = {
+    common,
+    done: new Promise((ok) => (tell = ok)),
+    async ready() {
+      if (!info && !gl.isContextLost()) {
+        build();
+        gl.flush();
+        const ext = gl.getExtension("KHR_parallel_shader_compile");
+        if (ext) while (!info && !gl.isContextLost() && !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR)) await rest(4);
+        // asked while the card is busy with something else, even a short answer is a long wait
+        await through(gl, false, 5000);
+        if (!info) read();
+        if (unused.has(me) && !gl.isContextLost()) dot(gl, p), await through(gl, false, 5000);
+      }
+      tell();
+    },
+  };
   if (!making.has(gl)) making.set(gl, new Set());
   making.get(gl).add(me);
   unused.add(me);
   return (values) => {
-    if (!info) read();
+    if (!info) read(), tell();
     unused.delete(me);
     gl.useProgram(p);
     let unit = 0;
@@ -240,6 +317,9 @@ let kit = null;
 export const away = () => kit?.canvas.remove();
 export function stage() {
   if (kit && !kit.gl.isContextLost()) return kit;
+  return shared(open);
+}
+function open() {
   const canvas = document.createElement("canvas");
   canvas.dataset.themequake = "";
   canvas.setAttribute("aria-hidden", "true");
@@ -303,7 +383,7 @@ export function fit(k, w, h, dpr, solid, loose, scale = 1) {
   k.sets.set(key, set);
   if (solid && !set.ms) {
     // the same for every size on this screen: another number would mean getting every shader ready again
-    const n = Math.min(innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2 > 3.2e6 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES));
+    const n = Math.min(innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2 > 3.2e6 ? 2 : 4, samples(gl));
     const fbo = gl.createFramebuffer();
     const rb = [gl.createRenderbuffer(), gl.createRenderbuffer()];
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
