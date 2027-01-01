@@ -1,19 +1,19 @@
-import { HEAD, blend, hex, painted, program, sat } from "../core/gl.js";
+import { HEAD, blend, hex, painted, program, sat, ss } from "../core/gl.js";
 import { define } from "../core/show.js";
 import { seeds } from "../core/trail.js";
 
 // how wide the ring is at a moment, in halves of the page's height. it draws itself, and is already growing as the last spark closes it
-const WIDE = `float wide(float x){ float a=ss(0.,.34,x),b=max(x-.38,0.)/.62; return (.60*a*(1.+.10*sin(x*30.)*exp(-x*7.))+.22*b+b*b*(3.-1.2*b)*2.75)*u_ring; }`;
+const WIDE = `float wide(float x){ float a=ss(0.,.36,x),b=max(x-.30,0.)/.70; return (.60*a*(1.+.10*sin(x*30.)*exp(-x*7.))+.22*b+b*b*(3.-1.2*b)*2.75)*u_ring; }`;
 const back = `uniform vec3 u_fire; uniform float u_ring,u_glyph,u_spin,u_rough,u_heat,u_bend,u_light,u_deep; ${WIDE}
 float ln(float d,float w){ return exp(-abs(d)*w); }
 float ngon(vec2 p,float n,float r){ float a=atan(p.y,p.x),s=TAU/n; a=mod(a+s*.5,s)-s*.5; return length(p)*cos(a)-r*cos(s*.5); }
 float seal(vec2 q,float w){ float r=length(q),a=atan(q.y,q.x); float s=ln(r-.93,w)+ln(r-.86,w)*.8+ln(r-.52,w)*.8+ln(r-.2,w)+ln(r-.155,w)*.6; vec2 u=rot(T*u_spin*.8)*q,v=rot(-T*u_spin*1.1)*q;
   s+=ln(ngon(u,4.,.86),w)+ln(ngon(rot(PI/4.)*u,4.,.86),w)+ln(ngon(v,3.,.52),w)+ln(ngon(rot(PI)*v,3.,.52),w); float b=atan(u.y,u.x); s+=ss(.35,.5,abs(fract(b/TAU*48.)-.5))*ss(.012,.0,abs(r-.895)-.022)*1.1; float g=floor((a+T*u_spin*.5)/TAU*24.),f=fract((a+T*u_spin*.5)/TAU*24.)-.5; float y=(r-.69)/.07; if(abs(y)<1.&&r<.8){ vec2 c=vec2(f*2.6,y); float k=hash(vec2(g,3.)); float d=min(abs(length(c*vec2(1.,.8))-.55),abs(c.x*(k-.5)*2.+c.y*k)); d=k>.5?min(d,abs(c.x)):max(d,-c.y*k); s+=ss(.12,.03,d)*ss(1.,.8,abs(c.x))*.8; } return s; }
 void main(){ vec2 p=start(),d=p-O; float r=length(d),a=atan(d.y,d.x),R=wide(t); float made=ss(0.,.26,t); 
-  float n=fbm(vec2(a*2.2-T*7.,r*3.+1.)*1.)+.0; float seam=ss(.0,.35,PI-abs(a)); n=mix(.5,n,seam); float e=R+(n-.5)*.05*u_rough*(1.+R)-r; float on=ss(-.004,.004,e);
+  float n=fbm(vec2(a*2.2-T*7.,r*3.+1.)*1.)+.0; float seam=ss(.0,.35,PI-abs(a)); n=mix(.5,n,seam); float e=R+(n-.5)*.05*u_rough*(1.+R)-r; float on=ss(-.004,.004,e)*ss(-.03,.0,R*1.1*ss(.07,.25,t)-r);
   vec3 c=Was(p+d/max(r,.01)*.05*u_bend*exp(-max(-e,0.)*7.)*made); c*=1.-.20*made*(1.-ss(.75,1.,t)); c+=c*u_fire*exp(-max(-e,0.)*3.6)*.6*made*u_light;
   float zoom=1.-.16*u_deep*(1.-ss(.45,.95,t))*exp(-max(e,0.)*2.); vec3 b=Next(O+d*zoom); b=mix(b*.7+u_fire*.02,b,ss(.0,.6,e+.0)*.6+.4); float S=seal(d/max(R,.05),R*150.)*(1.-ss(.56,.72,t))*ss(.1,.3,t)*u_glyph; float draw=ss(0.,.12,ss(.08,.34,t)*1.15-fract(-a/TAU+.25)); b+=mix(u_fire,vec3(1.,.8,.4),.35)*S*draw*1.25;
-  if(D<.5) b=mix(b,b*vec3(.35,.25,.2)+u_fire*S*draw*1.2,(1.-ss(.55,.72,t))*.75);
+  if(D<.5) b=mix(b,b*vec3(.35,.25,.2)+u_fire*S*draw*1.2,(1.-ss(.5,.68,t))*.6);
   c=mix(c,b,on); float arc=ss(0.,.05,ss(0.,.22,t)*1.06-fract(-a/TAU+.25)); float str=pow(mix(.5,vn(vec2(a*26.-T*22.,(r-R)*9.)),seam),2.)*2.2; float band=exp(-abs(e)*(e>0.?46.:26.)); c+=u_heat*arc*(u_fire*(band*(.7+2.6*str)+exp(-abs(e)*7.)*.10)+vec3(1.,.82,.45)*exp(-abs(e)*150.)*3.); o=vec4(c,1.); }`;
 // sparks leave the ring the way it spins
 const V = `layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_r; uniform float u_ring,u_long,u_fall,u_dot; uniform float u_all; out vec2 v_c; out float v_q; ${WIDE}
@@ -43,10 +43,15 @@ export default define({
     deep: { group: "Your page", label: "Depth", hint: "How far away the other side looks through the ring.", at: 0.7, ends: ["Right here", "Far off"], min: 0, max: 3, step: 0.05, value: 1 },
   },
   make: (gl) => ({ back: painted(gl, back), spark: program(gl, HEAD + V, HEAD + F) }),
-  scene({ gl, tools, full, mesh, opts }) {
+  scene({ gl, tools, full, mesh, opts, w, h, ox, oy }) {
+    // the first spark is struck where you pressed. as the ring grows it drifts in, so all of it is on the page before it opens
+    const snug = Math.min(1, w / h / 0.8);
+    const room = Math.min(h * 0.37 * opts.ring * snug, w / 2, h / 2);
+    const to = [sat(ox, room, w - room), sat(oy, room, h - room)];
     const bits = mesh([4], { each: true }).fill(seeds(Math.round(opts.many) || 1, 9));
     return (t, sec, base) => {
-      const u = { ...base, u_fire: hex(opts.fire), u_ring: opts.ring, u_glyph: opts.glyph, u_spin: opts.spin, u_long: opts.long, u_all: 2.8, u_rough: opts.rough, u_heat: opts.heat, u_bend: opts.bend, u_light: opts.light, u_deep: opts.deep, u_fall: opts.fall, u_dot: opts.dot };
+      const e = ss(0, 0.34, t);
+      const u = { ...base, u_o: [ox + (to[0] - ox) * e, oy + (to[1] - oy) * e], u_fire: hex(opts.fire), u_ring: opts.ring * snug, u_glyph: opts.glyph, u_spin: opts.spin, u_long: opts.long, u_all: 2.8, u_rough: opts.rough, u_heat: opts.heat, u_bend: opts.bend, u_light: opts.light, u_deep: opts.deep, u_fall: opts.fall, u_dot: opts.dot };
       tools.back(u);
       full.draw();
       if (opts.many) {
