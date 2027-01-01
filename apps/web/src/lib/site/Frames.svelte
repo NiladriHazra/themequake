@@ -19,7 +19,7 @@
 
   let box: HTMLElement;
   let big: HTMLCanvasElement;
-  const small: HTMLCanvasElement[] = [];
+  const small: HTMLCanvasElement[] = $state([]);
   let shots: ImageBitmap[] = [];
 
   onMount(() => {
@@ -116,13 +116,14 @@
 <style>
   .head {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     gap: 20px 16px;
     align-items: end;
   }
   h2 {
-    font-size: clamp(38px, 4.2vw, 68px);
-    line-height: 1.02;
+    font-size: clamp(46px, 8vw, 136px);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
   }
   p {
     max-width: 46em;
@@ -144,7 +145,7 @@
   .screen {
     position: relative;
     /* the strip has to be on screen together with the picture it moves */
-    height: clamp(280px, 100svh - 400px, 50vw);
+    height: clamp(280px, 100svh - 430px, 50vw);
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;

@@ -20,7 +20,7 @@
   <h3 class="serif">{e.name}</h3>
   <p>{e.line}</p>
   <div class="row">
-    <button class="chip" onclick={() => onset(e.set)} aria-label="Show only {set}">{set}</button>
+    <button class="chip" onclick={() => onset(e.set)} aria-label="See every effect of the kind {set}">{set}</button>
     <span class="chip">{e.fx.seconds.toFixed(1)} s</span>
     <span class="do">
       <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>

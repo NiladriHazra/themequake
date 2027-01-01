@@ -24,7 +24,7 @@ import webspinner from "$themequake/effects/webspinner.js";
 import zip from "$themequake/effects/zip.js";
 
 export const sets = [
-  { id: "all", name: "Picks" },
+  { id: "all", name: "All" },
   { id: "heroes", name: "Heroes" },
   { id: "animals", name: "Animals" },
   { id: "space", name: "Space" },
