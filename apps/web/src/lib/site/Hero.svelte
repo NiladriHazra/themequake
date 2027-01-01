@@ -125,6 +125,7 @@
 
   async function bring() {
     const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
+    await rested();
     draw = portrait(canvas, model);
     base = { yaw: 0, pitch: 0, roll: 0, ...model.show };
     if (!draw(FIT)) return void (there = false);
