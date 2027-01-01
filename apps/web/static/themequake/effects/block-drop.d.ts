@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** Blocks fall, turn and lock together until the stack is the other page. */
+/** Blocks turn, drop and lock. Every row you fill flashes, clears and leaves the other page behind. */
 declare const effect: Effect<{
   /** First colour. A hex colour, #ff5d73 as made. */
   a?: string;

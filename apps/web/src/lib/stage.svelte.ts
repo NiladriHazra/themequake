@@ -14,6 +14,8 @@ class Stage {
   /** How dark it is: 0 is day, 1 is night, anything between is mid effect. */
   x = $state(0);
   held = $state(false);
+  /** How far the effect that is on is: 0 is the page as it was, 1 is the other theme. */
+  far = $state(0);
   running = $state(false);
   e: Entry = $derived(find(this.id) ?? effects[0]!);
 
@@ -28,6 +30,7 @@ class Stage {
       flip: (dark) => this.#flip(dark),
       onmove: (t, toDark, held) => {
         this.held = held;
+        this.far = held ? t : 0;
         if (!held) this.running = false;
         this.x = held ? (toDark ? t : 1 - t) : isDark() ? 1 : 0;
       },

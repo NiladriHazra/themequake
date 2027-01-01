@@ -4,7 +4,6 @@ const t = `
 hammerfall|marble_bust_01|20|l|instrument|#1c3fe0|#ffffff|#0b1350|#dfe5ff|#6f8cff|Forum|Exhibitions,Tickets,Shop|Two thousand<br>years of<br>bad haircuts|Open until nine, every day but Monday.|Book a visit|92
 sundae|strawberry_chocolate_cake|0|t|bagel|#f59ac0|#a3123f|#3a0d3a|#ffb8dc|#ff6ac8|Crumb|Cakes,Orders,Hours|Eat it for breakfast||Order one|92
 zip|mid_century_lounge_chair|35|l|familjen|#f2641a|#3a0f02|#43101a|#ffd2bd|#ff7a3a|Low Sit|Chairs,Sofas,Repairs|Sit down.<br>Stay down.|Walnut, leather, and no wheels at all.|See the chair|96
-nine-lives|concrete_cat_statue|0|r|gloock|#ffc91f|#2a1c05|#2b1f4a|#ffe9b8|#ffc23b|Mrs. Paws|Cats,Beds,Visit|Nobody owns<br>a cat|A house for the ones who let you stay.|Meet them|84
 symbiote|horse_statue_01|0|l|schibsted|#ee3a26|#fff3ec|#4a0d2a|#ffc9d4|#ff5a7a|Gallop|Lessons,Stables,Prices|Hold on<br>to something|Riding lessons for people who said they could ride.|Saddle up|88
 liquid-glass|lambis_shell|0|r|fraunces|#c9b6f2|#2e1463|#1c1450|#dccfff|#8f7bff|Tidal|Finds,Maps,Journal|The sea left<br>you this|A shop of things that washed up.|Look closer|80
 meteor|garden_gnome|10|l|bagel|#69c8ff|#0c3452|#14224f|#ffd9c4|#ff8a5a|Gnome & Co|Gnomes,Lawns,Help|He's seen<br>things|Handmade garden company.|Adopt him|88
@@ -38,7 +37,6 @@ sundown|Ukulele_01|-18|l|bagel|#ff6a4d|#4a0a18|#3a0f4a|#ffc9a8|#ff8a4a|Four Stri
 spectrum|vintage_microscope|25|l|schibsted|#b9c8e0|#121a2b|#141a33|#e4ebff|#8aa8ff|Tiny|Slides,Lenses,Club|Look<br>smaller|A club for people who squint.|Join in|96
 departures|vintage_suitcase|20|l|schibsted|#4fb0a0|#04302a|#12304a|#ffe9b0|#ffc24a|Window Seat|Flights,Trains,Deals|Go on,<br>then|Cheap tickets for people who pack light.|Pack|108
 marbling|spinning_wheel_01|25|l|fraunces|#f2a7ae|#5a0f26|#40102b|#ffd3dc|#ff7a9a|Spun|Wool,Classes,Shop|Pull the<br>other one|Wool, dyed in small loud batches.|Learn to spin|92
-page-turner|book_encyclopedia_set_01|20|r|dm|#e8a93a|#3d2305|#33200f|#ffe2ae|#ffb54a|Volume|Books,Shelves,Loans|You won't<br>finish it|Start anyway. We lend for a year.|Borrow it|88
 night-shift|gothic_statue|-15|l|gloock|#c3cdd8|#1c2733|#1a1c3c|#dbe2ff|#8f9aff|Belfry|Tours,History,Tickets|Mind your<br>head|Tower tours, forty minutes, steep.|Climb up|92
 darkroom|filmstrip_projector_8mm|25|l|instrument|#f0c9b8|#47140c|#3a0e14|#ffc9bd|#ff4a3a|Reel Club|Films,Nights,Join|Bring your<br>own popcorn|Every Friday, in somebody's garage.|Save a seat|92
 blind|bananas|20|r|bagel|#8ed6ff|#0d3a5a|#173063|#fff0a0|#ffe04a|Bunch|Fruit,Boxes,Farms|Sold by<br>the hand|A box on your step every Monday.|Get a box|92
@@ -62,7 +60,6 @@ tide|rubber_boots|25|l|bagel|#f6b93b|#3c2200|#12304a|#ffe0a0|#ffb04a|Puddle|Boot
 tectonic|wine_bottles_01|0|l|gloock|#d9503a|#fff0e2|#33101a|#ffcdb8|#ff7a4a|Intertwine|Wines,Tours,Maps|Grown on<br>a volcano|It has been quiet for years.|Pour one|88
 stained-glass|brass_candleholders|0|l|instrument|#7fa8e8|#0c1d4a|#16204a|#dbe6ff|#8fb0ff|Vesper|Candles,Stands,Hours|Leave<br>one lit|Beeswax, brass and a little patience.|Light it|112
 day-line|vintage_binocular|25|l|dm|#58b8a8|#04302b|#0c2c38|#c4fff0|#4affe0|Bearing|Routes,Maps,Kit|It looked<br>closer|Long walks for people who got lost once.|Set off|92
-power-cycle|classic_laptop|25|l|syne|#f2a0c0|#4d0a2c|#35103a|#ffcbe6|#ff7ad0|Uptime|Help,Hours,Prices|Off and<br>on again|We fix computers. That is mostly how.|Get help|58
 combination|treasure_chest|20|l|rammetto|#8bc46a|#14330a|#142c22|#d6ffc0|#a8ff8a|Dibs|Lots,Dates,Sell|Finders<br>keepers|An auction house for things in lofts.|Place a bid|76
 ascii|korean_public_payphone_01|15|l|schibsted|#f4e3c0|#33270c|#2a2418|#ffecc0|#ffd27a|Dial Tone|Plans,Coverage,Help|Call<br>your mum|The phone company with one idea.|Ring her|112
 skyline|desk_lamp_arm_01|20|l|fraunces|#ff9db0|#5a0c22|#1d1a44|#ffd3dc|#ffb06a|Nightowl|Lamps,Bulbs,Repairs|Up late<br>again|Lamps for one more chapter.|Switch on|112
@@ -90,4 +87,11 @@ export const pages = Object.fromEntries(
     return [id, { id, thing, turn: +turn, side, font, day, dayInk, night, nightInk, rim, name, links: links.split(","), head, line, go, size: +size }];
   }),
 );
+// painted pages: a world made by paint.py, and one word as big as the page will take standing in it
+const painted = {
+  'page-turner':{day:'#1e4a78',night:'#0b2350',name:'Orbital',font:'instrument',dayInk:'#fff4de',nightInk:'#ffc9a0',head:'<span style="left:16px;top:74px;font-size:364px;letter-spacing:-.035em">Lif</span><span style="right:34px;top:74px;font-size:364px;letter-spacing:-.035em">off</span>'},
+  'power-cycle':{day:'#3fa7a3',night:'#06323a',name:'Channel 9',font:'schibsted',dayInk:'#06323a',nightInk:'#9ff3e6',head:'<span style="left:12px;top:196px;font-size:350px;letter-spacing:-.065em">Down</span>'},
+  'nine-lives':{day:'#ff8a66',night:'#2a1266',thing:'ArmChair_01',turn:28,side:'t',rim:'#ffb066',name:'Mrs. Paws',font:'bagel',dayInk:'#fff1cf',nightInk:'#ffb3c7',head:'<span style="left:0;right:0;text-align:center;top:44px;font-size:372px;letter-spacing:-.02em">Mine</span>'},
+};
+for (const [id, p] of Object.entries(painted)) pages[id] = { id, poster: true, ...p };
 if (process.argv[1]?.endsWith("list.mjs")) console.log(JSON.stringify(pages));

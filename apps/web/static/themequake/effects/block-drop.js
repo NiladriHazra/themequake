@@ -1,17 +1,22 @@
 import { HEAD, hex, mix, program, quad, rng, sat } from "../core/gl.js";
 import { define } from "../core/show.js";
 
-// falling blocks. each piece carries its part of the other page down with it, and the stack is that page
-const V = `layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_cell; layout(location=2) in vec4 a_at; layout(location=3) in vec4 a_edge; layout(location=4) in vec4 a_look; uniform float u_cast,u_s; out vec2 v_l,v_p; flat out vec4 v_e,v_look; flat out float v_air;
-void main(){ vec2 c=a_cell.xy,l=a_c*.5; v_l=a_c; v_p=c+l*u_s; v_e=a_edge; v_look=a_look; v_air=a_at.w; vec2 q=rot(-a_at.z)*(v_p-a_cell.zw)+a_cell.zw+a_at.xy; if(u_cast>.5) q+=vec2(.10,.16)*u_s; gl_Position=vec4((q/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
-const F = `in vec2 v_l,v_p; flat in vec4 v_e,v_look; flat in float v_air; out vec4 o; uniform float u_cast,u_s,u_shine; uniform vec3 u_a,u_b,u_c,u_d;
-void main(){ if(u_cast>.5){ o=vec4(0.,0.,0.,.20*v_look.y); return; }
-  vec3 k=v_look.x<.5?u_a:v_look.x<1.5?u_b:v_look.x<2.5?u_c:u_d; vec3 pg=next(v_p); float candy=v_look.y; 
-  // a soft bevel on every cell and a light along the top
-  vec2 a=abs(v_l); float m=max(a.x,a.y),rim=ss(.70,.96,m); vec2 n=a.x>a.y?vec2(sign(v_l.x),0.):vec2(0.,sign(v_l.y)); float li=dot(n,vec2(-.45,-.9)); vec3 c=k*(1.+rim*li*.34*u_shine); c+=.16*u_shine*ss(.7,.2,length(v_l-vec2(-.25,-.35)))*(1.-rim); 
-  c=mix(pg,c,candy); float flash=v_look.z; c+=flash*mix(k,vec3(1.),.5)*.55; 
-  float e=max(max(v_e.x*v_l.x,-v_e.y*v_l.x),max(v_e.z*v_l.y,-v_e.w*v_l.y)); c*=1.-.35*ss(.93,1.,e)*candy; o=vec4(c,1.); }`;
-const BACK = `uniform float u_dim; void main(){ vec2 p=v_uv*u_size; o=vec4(was(p)*(1.-.0*u_dim),1.); }`;
+// falling blocks on one grid. a row that fills up flashes, splits from the middle and leaves the other page where it was
+const V = `layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_cell; layout(location=2) in vec4 a_at; layout(location=3) in vec4 a_edge; layout(location=4) in vec4 a_look; uniform float u_cast,u_s; out vec2 v_l,v_p; flat out vec4 v_e,v_look; flat out float v_turn;
+void main(){ vec2 c=a_cell.xy,l=a_c*.5; v_l=a_c; v_p=c+l*u_s; v_e=a_edge; v_look=a_look; v_turn=a_at.z; vec2 q=v_p; if(a_look.w>0.){ q.y-=l.y*0.+(.5-l.y)*a_look.w; v_l.y=l.y+.5; } q=rot(-a_at.z)*(q-a_cell.zw)+a_cell.zw+a_at.xy; if(u_cast>.5&&a_look.w<=0.) q+=vec2(.07,.15)*u_s; gl_Position=vec4((q/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
+const F = `in vec2 v_l,v_p; flat in vec4 v_e,v_look; flat in float v_turn; out vec4 o; uniform float u_cast,u_s,u_shine; uniform vec3 u_a,u_b,u_c,u_d;
+void main(){ vec3 k=v_look.x<.5?u_a:v_look.x<1.5?u_b:v_look.x<2.5?u_c:u_d; float go=v_look.y,lit=v_look.z;
+  if(u_cast>.5){ if(v_look.w>0.){ float a=v_l.y*v_l.y*.55*lit*ss(1.,.7,abs(v_l.x)); o=vec4(k*a,a*.7); return; } o=vec4(0.,0.,0.,go>0.?0.:.22); return; }
+  if(v_look.w>0.) discard;
+  // the sides of a piece are cut at an angle, and only where it ends. inside it is one solid shape
+  float w=.17,px=fwidth(v_l.x)+1e-4; vec4 d=mix(vec4(9.),vec4(1.-v_l.x,1.+v_l.x,1.-v_l.y,1.+v_l.y),v_e); float m=min(min(d.x,d.y),min(d.z,d.w)); vec2 n=m==d.x?vec2(1.,0.):m==d.y?vec2(-1.,0.):m==d.z?vec2(0.,1.):vec2(0.,-1.); n=rot(-v_turn)*n; float side=ss(w+px,w-px,m);
+  float li=dot(n,normalize(vec2(-.5,-.86))); vec3 top=k*(1.02+.07*v_l.x*-.5+.10*-v_l.y*.5)+(vn(v_p*.55)-.5)*.025; vec3 face=li>0.?mix(k,vec3(1.),.42*li*u_shine):k*mix(vec3(1.),vec3(.52,.48,.60),-li); vec3 c=mix(top,face,side);
+  c+=.16*u_shine*ss(px*2.5,0.,abs(m-w))*(.5+.5*li); 
+  vec4 q=mix(vec4(1.-v_l.x,1.+v_l.x,1.-v_l.y,1.+v_l.y),vec4(9.),v_e); float seam=min(min(q.x,q.y),min(q.z,q.w)); c*=1.-.16*ss(px*2.,0.,seam)*(1.-side); c*=1.-.45*ss(px*1.5,0.,m);
+  c=mix(c,mix(k,vec3(1.),.75),lit*.55);
+  if(go>0.){ float white=ss(0.,.22,go); c=mix(c,vec3(1.),white*.96); float half_=1.-ss(.25,1.,go); vec2 a=abs(v_l); float in_=step(max(a.x,a.y),half_); vec3 pg=next(v_p); pg+=(1.-go)*.5*ss(.3,.0,max(a.x,a.y)-half_); c=mix(pg,c,in_); } 
+  o=vec4(c,1.); }`;
+const BACK = `void main(){ o=vec4(was(v_uv*u_size),1.); }`;
 
 const SHAPES = [
   [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [1, 0], [0, 1], [1, 1]],
@@ -24,7 +29,7 @@ function strip(cols, rand) {
   const grid = new Int8Array(cols * 4).fill(-1);
   const out = [];
   let tries = 0;
-  const go = () => {
+  const fit = () => {
     if (++tries > 30000) return false;
     let at = -1;
     // column by column, so a gap that can't be filled is found early
@@ -38,20 +43,20 @@ function strip(cols, rand) {
         if (!cells.every(([x, y]) => x >= 0 && x < cols && y >= 0 && y < 4 && grid[y * cols + x] < 0)) continue;
         cells.forEach(([x, y]) => (grid[y * cols + x] = 1));
         out.push(cells);
-        if (go()) return true;
+        if (fit()) return true;
         out.pop();
         cells.forEach(([x, y]) => (grid[y * cols + x] = -1));
       }
     return false;
   };
-  return go() ? out : Array.from({ length: cols }, (_, x) => [0, 1, 2, 3].map((y) => [x, y]));
+  return fit() ? out : Array.from({ length: cols }, (_, x) => [0, 1, 2, 3].map((y) => [x, y]));
 }
 
 export default define({
   id: "block-drop",
   name: "Block Drop",
-  line: "Blocks fall, turn and lock together until the stack is the other page.",
-  seconds: 2.7,
+  line: "Blocks turn, drop and lock. Every row you fill flashes, clears and leaves the other page behind.",
+  seconds: 3,
   controls: {
     a: { label: "First colour", type: "color", value: "#ff5d73" },
     b: { label: "Second colour", type: "color", value: "#ffc43d" },
@@ -86,32 +91,52 @@ export default define({
       done.add(best);
       order.push(best);
     }
-    const FALL = 0.3;
-    order.forEach((i, n) => (pieces[i].land = mix(0.28, 0.9, Math.pow(n / Math.max(1, order.length - 1), 0.82))));
-    const buf = new Float32Array(pieces.length * 4 * 16);
+    // pieces over the same columns take turns, the rest come down side by side
+    const free = new Float32Array(cols);
+    for (const i of order) {
+      const p = pieces[i], xs = p.cells.map(([x]) => x), l = Math.max(0, Math.min(...xs) - 1), r = Math.min(cols - 1, Math.max(...xs) + 1);
+      p.land = 0;
+      for (let x = l; x <= r; x++) p.land = Math.max(p.land, free[x]);
+      p.land += rand() * 0.55;
+      for (let x = l; x <= r; x++) free[x] = p.land + 1;
+      // it is turned about the middle of one of its cells, so it is on the grid before and after
+      const mx = xs.reduce((a, b) => a + b) / 4, my = p.cells.reduce((a, [, y]) => a + y, 0) / 4;
+      p.pin = p.cells.reduce((a, c) => (Math.hypot(c[0] - mx, c[1] - my) < Math.hypot(a[0] - mx, a[1] - my) ? c : a));
+      p.step = (mx < cols / 2 ? 1 : -1) * (rand() < 0.65 ? 1 : 0);
+    }
+    const last = Math.max(...pieces.map((p) => p.land)) || 1, FALL = 0.2;
+    pieces.forEach((p) => (p.land = mix(0.2, 0.855, p.land / last)));
+    order.sort((a, b) => pieces[a].land - pieces[b].land);
+    // a row is full when the last of its cells is down
+    const full_ = new Float32Array(strips * 4);
+    pieces.forEach((p) => p.cells.forEach(([, y]) => (full_[y] = Math.max(full_[y], p.land + 0.012))));
+    const buf = new Float32Array(pieces.length * 8 * 16);
     const cells = mesh([4, 4, 4, 4], { each: true, usage: gl.DYNAMIC_DRAW });
+    const snap = (x) => ((x = sat(x)), 1 - (1 - x) ** 3);
     return (t, sec, base) => {
       let n = 0;
       for (const i of order) {
         const p = pieces[i];
         const k = (t - p.land + FALL) / FALL;
         if (k <= 0) continue;
-        const after = Math.max(0, t - p.land);
-        const q = sat(k);
-        const mid = p.cells.reduce(([a, b], [x, y]) => [a + (x + 0.5) / 4, b + (y + 0.5) / 4], [0, 0]);
-        const top = h - mid[1] * s;
-        // it comes in from just above the page, gathers speed, and sits down with a small give
-        const give = k > 1 ? Math.sin(Math.min(1, after / 0.05) * Math.PI) * s * 0.05 : 0;
-        const y = -(1 - q * q * (1.25 - 0.25 * q)) * (top + s * 2.5) + give;
-        const r = sat((q - 0.3) / 0.28);
-        const turn = p.turn * (1 - r * r * (3 - 2 * r)) * Math.PI * 0.5;
-        const f = sat((after - 0.005) / 0.085);
-        const candy = 1 - f * f * (3 - 2 * f);
-        const flash = k > 1 ? Math.exp(-after * 55) * 0.5 : 0;
+        const after = t - p.land, top = h - (p.pin[1] + 0.5) * s;
+        // down a little while it is turned and moved over, then dropped
+        const hang = Math.max(0, top - s * 1.6), a = sat(k / 0.72), b = sat((k - 0.72) / 0.28);
+        const y = k < 1 ? -mix(top + s * 3, hang, a * (1.6 - 0.6 * a)) + hang * b * b : Math.sin(sat(after / 0.035) * Math.PI) * s * 0.035;
+        const turn = p.turn * (1 - snap((k - 0.3) / 0.17)) * Math.PI * 0.5, x0 = -p.step * s * (1 - snap((k - 0.52) / 0.13));
+        const hit = after > 0 ? Math.exp(-after * 60) : 0;
         for (const [x, yy] of p.cells) {
           const open = (dx, dy) => (p.cells.some(([a, b]) => a === x + dx && b === yy + dy) ? 0 : 1);
-          buf.set([(x + 0.5) * s, h - (yy + 0.5) * s, mid[0] * s, top, 0, y, turn, k < 1 ? 1 : 0, open(1, 0), open(-1, 0), open(0, -1), open(0, 1), p.hue, candy, flash, 0], n);
+          const at = [(x + 0.5) * s, h - (yy + 0.5) * s, (p.pin[0] + 0.5) * s, top, x0, y, turn, 0, open(1, 0), open(-1, 0), open(0, -1), open(0, 1)];
+          const go = sat((t - full_[yy] - (Math.abs(x + 0.5 - cols / 2) / cols) * 0.05) / 0.07);
+          buf.set([...at, p.hue, go, hit, 0], n);
           n += 16;
+          // the streak it leaves when it drops
+          const long = Math.min(hang, s * 5) * b, fade = after > 0 ? 1 - sat(after / 0.05) : 1;
+          if (long > 1 && fade > 0 && open(0, 1)) {
+            buf.set([...at, p.hue, 0, fade * b, long], n);
+            n += 16;
+          }
         }
       }
       const u = { ...base, u_s: s + 0.6, u_a: hex(opts.a), u_b: hex(opts.b), u_c: hex(opts.c), u_d: hex(opts.d), u_shine: opts.shine };
@@ -126,7 +151,7 @@ export default define({
       gl.disable(gl.BLEND);
       tools.block({ ...u, u_cast: 0 });
       cells.draw();
-      return {};
+      return { bloom: 0.14 };
     };
   },
 });
