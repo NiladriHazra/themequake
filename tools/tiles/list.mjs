@@ -65,6 +65,14 @@ day-line|vintage_binocular|25|l|dm|#58b8a8|#04302b|#0c2c38|#c4fff0|#4affe0|Beari
 power-cycle|classic_laptop|25|l|syne|#f2a0c0|#4d0a2c|#35103a|#ffcbe6|#ff7ad0|Uptime|Help,Hours,Prices|Off and<br>on again|We fix computers. That is mostly how.|Get help|58
 combination|treasure_chest|20|l|rammetto|#8bc46a|#14330a|#142c22|#d6ffc0|#a8ff8a|Dibs|Lots,Dates,Sell|Finders<br>keepers|An auction house for things in lofts.|Place a bid|76
 ascii|korean_public_payphone_01|15|l|schibsted|#f4e3c0|#33270c|#2a2418|#ffecc0|#ffd27a|Dial Tone|Plans,Coverage,Help|Call<br>your mum|The phone company with one idea.|Ring her|112
+skyline|desk_lamp_arm_01|20|l|fraunces|#ff9db0|#5a0c22|#1d1a44|#ffd3dc|#ffb06a|Nightowl|Lamps,Bulbs,Repairs|Up late<br>again|Lamps for one more chapter.|Switch on|112
+foil|brass_goblets|0|l|gloock|#cdb0ff|#2b1259|#26124f|#eadcff|#c08aff|Podium|Cups,Medals,Engraving|Winner<br>stays on|Trophies for quite ordinary days.|Claim one|92
+pour|jug_01|20|l|dm|#48b4ea|#06304c|#0c2350|#cfeaff|#5ac8ff|Top Up|Jugs,Glasses,Seconds|Say<br>when|Jugs that have never once dripped.|Pour it|124
+nebula|vintage_spacecraft_instrument|20|l|familjen|#f0668c|#4a0420|#2a0f4a|#ffcbe0|#ff7ac0|Far Side|Signals,Crew,Log|Anybody<br>out there|We have been listening since 1974.|Tune in|88
+iron-filings|Drill_01|20|l|rammetto|#2f6df0|#ffffff|#0d1b4d|#d6e2ff|#6f9cff|Spare Bit|Tools,Hire,Advice|It's just<br>one shelf|Tools for a very short afternoon.|Hire it|76
+star-chart|dutch_ship_medium|60|l|instrument|#f0d6a0|#3b240a|#14213f|#ffe9bf|#8fb4ff|Long Way|Ships,Charts,Crew|Turn left<br>at Orion|Slow crossings, no signal, good soup.|Climb aboard|108
+glitch|security_camera_01|30|l|schibsted|#ff6f4a|#3d0b02|#3a0d1c|#ffd0c0|#ff7a5a|Blink|Cameras,Locks,Help|We saw<br>nothing|Security, with excellent manners.|Look away|96
+ticker|cardboard_box_01|30|l|bagel|#57c98a|#07321c|#0d2f2c|#c8ffdf|#6affb0|Doorstep|Send,Track,Prices|Left with<br>a neighbour|We did knock. Twice, in fact.|Track it|72
 tone|dining_chair_02|30|l|instrument|#cfc6ba|#2a231b|#29242a|#eae2d6|#d0a8ff|Four Legs|Chairs,Wood,Makers|It's just<br>a chair|But look at it.|See all four|108
 `;
 export const pages = Object.fromEntries(
