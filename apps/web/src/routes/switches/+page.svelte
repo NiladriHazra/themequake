@@ -15,8 +15,8 @@
   ];
   // the quiet ones: all a second or less
   const quiet = [
-    ["none", "None"], ["tone", "Tone"], ["hairline", "Hairline"], ["iris", "Iris"], ["sheet", "Sheet"], ["split", "Split"], ["read-through", "Read Through"],
-    ["dusk", "Dusk"], ["soft-focus", "Soft Focus"], ["pixel-settle", "Pixel Settle"], ["louvre", "Louvre"], ["flip-card", "Flip Card"],
+    ["none", "None"], ["hairline", "Hairline"], ["iris", "Iris"], ["split", "Split"], ["read-through", "Read Through"],
+    ["dusk", "Dusk"], ["soft-focus", "Soft Focus"], ["louvre", "Louvre"],
   ] as const;
   const files = import.meta.glob<{ default: unknown }>("$themequake/effects/*.js");
   let effect = $state("none");

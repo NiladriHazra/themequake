@@ -10,9 +10,9 @@ void main(){ vec2 p=start(); vec2 uv=clamp(v_uv,.002,.998); float r=length(p-O)/
   float off=ss(0.,.22,t-r*.10),back=ss(.64,.97,t-r*.03+.03*r); float dark=off*(1.-back); vec2 one=1./u_size;
   float core=sat(line(uv,one*1.1,0.,k)*1.9),near=line(uv,one*3.,2.2,k)*1.5,far=line(uv,one*10.,4.2,k)*1.25,room=line(uv,one*34.,6.,k);
   // the gas catches outwards from the button. it stutters once, all together
-  float lit=ss(0.,.10,t-.10-r*.26); float fl=1.-u_flick*(ss(.0,.012,t-.455)*ss(.492,.48,t)+.55*ss(0.,.01,t-.512)*ss(.54,.53,t)); float strike=exp(-abs(t-.10-r*.26-.03)*46.)*step(.02,t);
+  float lit=ss(0.,.10,t-.04-r*.20); float tw=t-.16*vn(p*1.7+4.)+.05; float fl=1.-u_flick*(ss(0.,.016,tw-.44)*ss(.50,.475,tw)+.5*ss(0.,.014,tw-.52)*ss(.56,.54,tw)); float strike=exp(-abs(t-.04-r*.20-.03)*46.)*step(.02,t);
   float pw=lit*fl*ss(.99,.72,t); float which=ss(-.35,.35,sin(p.x*1.1-p.y*1.5+.6)); vec3 g=mix(u_tube,u_two,which);
-  vec3 wall=mix(Was(p),Next(p),k); float w=lum(wall); wall=mix(vec3(w),wall,.4)*.055+.010; wall+=g*room*.16*pw*u_glow;
+  vec3 wall=mix(Was(p),Next(p),k); float w=lum(wall); wall=mix(vec3(w),wall,.4)*.085+.014; wall+=g*room*.16*pw*u_glow;
   vec3 sign=wall+g*(near*1.35+far*1.05)*pw*u_glow+(g*1.1+vec3(.95))*core*pw*1.5+g*core*strike*2.; sign+=vec3(.10)*core*(1.-pw);
   vec3 c=mix(Was(p),sign,off); c=mix(c,Next(p),back); c+=g*(near*.5+core*.5)*pw*back*(1.-back)*1.4; o=vec4(c,1.); }`;
 

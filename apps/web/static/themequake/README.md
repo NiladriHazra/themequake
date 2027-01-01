@@ -34,17 +34,14 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Kintsugi | `kintsugi.js` | Fine cracks run through the page, fill with gold, and heal into the other one. |
 | Ice Over | `ice-over.js` | Frost grows in from the edges, covers the page, then melts clear. |
 | Pin Screen | `pin-screen.js` | Thousands of metal pins push through the page, catch the light, and sink under the other one. |
-| Day Line | `day-line.js` | The page curves into a planet, and the line between day and night rolls across it. |
 | Pop Art | `pop-art.js` | Pow. A comic book burst, then printed dots that grow until they are the other page. |
 | Marbling | `marbling.js` | A comb pulls the page into marbled paper, then the pattern runs back into place. |
-| Ringfall | `ringfall.js` | The page breaks into the rings of a planet, goes round once and closes up again. |
 | Departures | `departures.js` | An old airport board clatters through every wrong page to find the right one. |
 | Pour | `pour.js` | The new theme fills the page from below, with a surface that sloshes and settles. |
 | Redaction | `redaction.js` | A bar strikes through line after line until the page is gone. Then the bars slide off the new one. |
 | Sundae | `sundae.js` | Strawberry sauce runs down the page, sprinkles and all. Night is the flavour underneath. |
 | Spectrum | `spectrum.js` | A laser meets a glass prism. The rainbow sweeps round once and repaints the page. |
 | Window Light | `window-light.js` | The light from a window crosses the page as if a whole day passed. |
-| Flip Card | `flip-card.js` | The page lifts off, turns over once and lands. |
 | Combination | `combination.js` | The page turns in rings like a safe dial until every ring lines up. |
 | Fly Down | `zip.js` | The page was only ever a jacket. Night is what it had on underneath. |
 | Swing Shift | `blind.js` | A chimp grabs the bar and rides the blind down. Three good yanks and it is night. |
@@ -54,35 +51,24 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Poster | `poster.js` | The letters swell, and inked bands of colour pour out of them until the page is a poster. |
 | Power Cycle | `power-cycle.js` | The screen shrinks to a line, then a dot, then switches back on. |
 | Sentinel | `sentinel.js` | A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way. |
-| Thunderhead | `thunderhead.js` | Clouds close over the page, and one flash of lightning shows the other theme. |
-| Aperture | `aperture.js` | Camera blades close over the page and open on the other one. |
 | Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
-| Corridor | `corridor.js` | A page hangs inside the page, and another inside that. You fly through to the last one. |
-| Glitch | `glitch.js` | The signal slips for a moment, and the right page locks back in. |
 | Split | `split.js` | The page parts down the middle, and the other one is already there. |
-| Cube Turn | `cube-turn.js` | The page is one face of a turning block, and the other theme is on the next. |
 | Event Horizon | `event-horizon.js` | A black hole swallows your page, shuts, and spits the other one back out. |
 | Louvre | `louvre.js` | Tall slats turn together in a quick wave, with the other theme on their backs. |
-| Radar | `radar.js` | One sweep of a radar beam, and everything it passes glows and turns. |
 | Iron Filings | `iron-filings.js` | The page turns to filings that swing along a magnet’s field and settle again. |
 | Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
 | Read Through | `read-through.js` | The theme changes line by line, in the order you would read it. |
-| ASCII | `ascii.js` | The page turns into typed characters that scramble and settle. |
-| Ticker | `ticker.js` | Every row runs off sideways like tape, with the new page printed behind it. |
-| Kaleidoscope | `kaleidoscope.js` | The page folds into mirrors, turns once and unfolds as the other theme. |
 | Bubblegum | `bubblegum.js` | A pink bubble swells out of the button, wobbles, and pops. Night was inside it. |
 | Soft Focus | `soft-focus.js` | The page drifts out of focus and comes back sharp in the other theme. |
 | Fireflies | `fireflies.js` | Dusk falls, fireflies come out, and each one lights up a little of the other theme. |
 | Mercury | `mercury.js` | Liquid metal runs over the page, opens up and drains away in beads. |
 | Hairline | `hairline.js` | One thin line of light crosses the page, and the theme has changed behind it. |
 | Liquid Glass | `liquid-glass.js` | A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. |
-| Sheet | `sheet.js` | The old page steps back and dims while the new one comes up over it. |
 | Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
 | Meteor | `meteor.js` | A rock comes in hot, lands where you clicked, and the page burns away from it. |
 | Paint Job | `paint-job.js` | A roller goes over the page in fresh strokes, and the paint is the other theme. |
 | Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
 | Neon | `neon.js` | The outlines of the page light up as neon tubes, flicker once and hold. |
-| Tone | `tone.js` | The page settles to one quiet tone and rises again in the other theme. |
 | Star Chart | `star-chart.js` | Points of the page light up, lines join them, and the sky fills in around them. |
 | Basalt | `basalt.js` | The page rises and falls as six-sided stone columns, in one long wave. |
 | First Snow | `first-snow.js` | Snow settles over the page until it is white, then one gust clears it. |
@@ -96,28 +82,21 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
 | Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
 | Thermal | `thermal.js` | The page through a heat camera: it warms up from the button and cools into the other theme. |
-| Nebula | `nebula.js` | The page loosens into glowing dust, drifts, and gathers into the other one. |
 | Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |
 | Letterpress | `letterpress.js` | The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up. |
 | First Bloom | `first-bloom.js` | Flowers open all over the page, one after another, and night is at the heart of each. |
 | Caustics | `caustics.js` | Clear water covers the page, light ripples across it, and it drains to the other theme. |
-| Darkroom | `darkroom.js` | The new page develops slowly out of blank paper under a red light. |
-| Carousel | `carousel.js` | A slide projector clicks, goes dark for a beat, and drops the next slide in. |
 | Page Turner | `page-turner.js` | The page curls over like the page of a book. Night is the next chapter. |
-| Diff | `diff.js` | Old lines go red and slide out, and new lines come in green. |
 | Webspinner | `webspinner.js` | A jumping spider webs your page, wraps it up like a fly, and leaves with it. |
 | Lava Lamp | `lava-lamp.js` | Warm blobs float up through the page, run together, and leave the other theme. |
 | Origami | `origami.js` | The page is a sheet of folded paper, and every fold turns over in one long wave. |
 | Downpour | `downpour.js` | The page fogs up behind wet glass. One pass of the wiper and it's night out. |
-| Pixel Settle | `pixel-settle.js` | The page drops to large soft squares and sharpens again. |
 | Skyline | `skyline.js` | The page becomes a city at dusk, and its windows light up one by one. |
 | Zoomies | `fetch.js` | A puppy you never see tears round your page. Every paw print is a hole into night. |
 | Paper Plane | `paper-plane.js` | The page folds itself into a paper plane, one crease at a time, and flies away. |
 | Stained Glass | `stained-glass.js` | Lead lines draw themselves over the page, and the panes light up one by one. |
 | Aurora | `aurora.js` | Curtains of green and violet light move down the page and leave the other theme behind them. |
 | Tectonic | `tectonic.js` | The page cracks into plates that drift apart over the light underneath. |
-| Clockwork | `clockwork.js` | Interlocking gears cut from the page turn until the other theme clicks into place. |
-| Foil | `foil.js` | The page tilts like holographic foil, and the sheen carries the change across. |
 | Block Drop | `block-drop.js` | Blocks fall, turn and lock together until the stack is the other page. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
 | Ink Drop | `ink-drop.js` | Ink falls into clear water and unfolds in slow clouds until it fills the page. |
