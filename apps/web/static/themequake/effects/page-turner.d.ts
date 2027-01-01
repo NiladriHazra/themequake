@@ -2,17 +2,17 @@ import type { Effect } from "../index.js";
 
 /** The page curls over like the page of a book. Night is the next chapter. */
 declare const effect: Effect<{
-  /** Coloured sheets. How many coloured sheets lie between your two pages. 0 to 2, 2 as made. */
+  /** Spare sheets. How many plain sheets lie between your two pages. 0 to 2, 1 as made. */
   sheets?: number;
-  /** First sheet. The colour of the sheet right behind your page. A hex colour, #ff6b4a as made. */
+  /** First sheet. The colour of the sheet right behind your page. A hex colour, #d9cfbd as made. */
   one?: string;
-  /** Second sheet. The colour of the sheet behind that one. A hex colour, #ffc14d as made. */
+  /** Second sheet. The colour of the sheet behind that one. A hex colour, #a89c88 as made. */
   two?: string;
-  /** Print. How strongly the coloured sheets are printed with dots and stripes. 0 to 1, 0.7 as made. */
+  /** Print. Prints dots and stripes on the spare sheets. 0 to 1, 0 as made. */
   pattern?: number;
-  /** Print size. How big the dots and stripes are. 0.4 to 2.5, 1 as made. */
+  /** Grain. How coarse the paper is, and how big any print on it is. 0.4 to 2.5, 1 as made. */
   grain?: number;
-  /** See-through. How much of your page shows through from the back of the paper. 0 to 0.6, 0.1 as made. */
+  /** See-through. How much of your page shows through from the back of the paper. 0 to 0.6, 0.16 as made. */
   through?: number;
   /** Turns from. The side the page is picked up from. right as made. */
   side?: "left" | "right";
