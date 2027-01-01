@@ -118,10 +118,6 @@ export const presets: Record<string, Preset[]> = {
     { name: "Handheld", set: { a: "#9bbc0f", b: "#6f9410", c: "#306230", d: "#1d4a1d", shine: 0.5 } },
     { name: "Big bricks", set: { size: 1.7, shine: 1.6 } },
   ],
-  chomp: [
-    { name: "Starving", set: { lanes: 5, bite: 1.4, speed: 1.3 } },
-    { name: "Alone", set: { face: "#ff7ab8", pal: 0, dots: 0 } },
-  ],
   "first-bloom": [
     { name: "Daisies", set: { a: "#ffffff", b: "#ffd23f", c: "#fff3c9", petals: 9, size: 0.8 } },
     { name: "Midnight", set: { a: "#3b2f8f", b: "#8f6bff", c: "#1f6f8b", size: 1.4, turn: 2 } },

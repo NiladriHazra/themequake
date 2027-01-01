@@ -2,7 +2,7 @@
 
 **Dark mode, but something happens to your page.**
 
-36 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+35 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
 
 ![A few of the effects playing](docs/themequake.webp)
 
@@ -78,15 +78,14 @@ People who ask for reduced motion, and browsers without WebGL2, get the theme ch
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/origami.js"><img src="apps/web/static/films/origami.webp" alt="Origami" /></a><br /><b>Origami</b><br />The page is a sheet of folded paper, and every fold turns over in one long wave.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/block-drop.js"><img src="apps/web/static/films/block-drop.webp" alt="Block Drop" /></a><br /><b>Block Drop</b><br />Blocks fall, turn and lock together until the stack is the other page.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/chomp.js"><img src="apps/web/static/films/chomp.webp" alt="Chomp" /></a><br /><b>Chomp</b><br />A hungry little circle eats the page lane by lane, with company close behind.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-bloom.js"><img src="apps/web/static/films/first-bloom.webp" alt="First Bloom" /></a><br /><b>First Bloom</b><br />Flowers open all over the page, one after another, and night is at the heart of each.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-bloom.js"><img src="apps/web/static/films/first-bloom.webp" alt="First Bloom" /></a><br /><b>First Bloom</b><br />Flowers open all over the page, one after another, and night is at the heart of each.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sundown.js"><img src="apps/web/static/films/sundown.webp" alt="Sundown" /></a><br /><b>Sundown</b><br />The sun sinks through the page in rings of colour and pulls the night down after it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sundae.js"><img src="apps/web/static/films/sundae.webp" alt="Sundae" /></a><br /><b>Sundae</b><br />Strawberry sauce runs down the page, sprinkles and all. Night is the flavour underneath.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/bubblegum.js"><img src="apps/web/static/films/bubblegum.webp" alt="Bubblegum" /></a><br /><b>Bubblegum</b><br />A pink bubble swells out of the button, wobbles, and pops. Night was inside it.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/bubblegum.js"><img src="apps/web/static/films/bubblegum.webp" alt="Bubblegum" /></a><br /><b>Bubblegum</b><br />A pink bubble swells out of the button, wobbles, and pops. Night was inside it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/paint-job.js"><img src="apps/web/static/films/paint-job.webp" alt="Paint Job" /></a><br /><b>Paint Job</b><br />A roller goes over the page in fresh strokes, and the paint is the other theme.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pop-art.js"><img src="apps/web/static/films/pop-art.webp" alt="Pop Art" /></a><br /><b>Pop Art</b><br />Pow. A comic book burst, then printed dots that grow until they are the other page.</td>
 </tr>

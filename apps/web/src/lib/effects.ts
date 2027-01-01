@@ -2,7 +2,6 @@ import type { Effect } from "$themequake/index.js";
 import blind from "$themequake/effects/blind.js";
 import blockDrop from "$themequake/effects/block-drop.js";
 import bubblegum from "$themequake/effects/bubblegum.js";
-import chomp from "$themequake/effects/chomp.js";
 import deadweight from "$themequake/effects/deadweight.js";
 import departures from "$themequake/effects/departures.js";
 import downpour from "$themequake/effects/downpour.js";
@@ -85,7 +84,6 @@ export const effects: Entry[] = [
   row(sentinel, "sentinel", "heroes", 0.3),
   row(joyride, "joyride", "things", 0.42),
   row(paintJob, "paintJob", "print", 0.5),
-  row(chomp, "chomp", "arcade", 0.17),
   row(meteor, "meteor", "space", 0.46),
   row(dusk, "dusk", "everyday", 0.45),
   row(sundae, "sundae", "sweets", 0.46),

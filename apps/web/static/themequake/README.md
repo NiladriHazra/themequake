@@ -45,7 +45,6 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
 | Bubblegum | `bubblegum.js` | A pink bubble swells out of the button, wobbles, and pops. Night was inside it. |
 | Soft Focus | `soft-focus.js` | The page drifts out of focus and comes back sharp in the other theme. |
-| Chomp | `chomp.js` | A hungry little circle eats the page lane by lane, with company close behind. |
 | Liquid Glass | `liquid-glass.js` | A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. |
 | Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
 | Meteor | `meteor.js` | A rock comes in hot, lands where you clicked, and the page burns away from it. |
