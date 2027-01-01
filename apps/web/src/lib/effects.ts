@@ -56,10 +56,12 @@ import nineLives from "$themequake/effects/nine-lives.js";
 import origami from "$themequake/effects/origami.js";
 import pageTurner from "$themequake/effects/page-turner.js";
 import paintJob from "$themequake/effects/paint-job.js";
+import paperPlane from "$themequake/effects/paper-plane.js";
 import pinScreen from "$themequake/effects/pin-screen.js";
 import pixelSettle from "$themequake/effects/pixel-settle.js";
 import popArt from "$themequake/effects/pop-art.js";
 import portal from "$themequake/effects/portal.js";
+import poster from "$themequake/effects/poster.js";
 import pour from "$themequake/effects/pour.js";
 import powerCycle from "$themequake/effects/power-cycle.js";
 import radar from "$themequake/effects/radar.js";
@@ -124,8 +126,10 @@ const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
 export const effects: Entry[] = [
   row(webspinner, "webspinner", "animals", 0.61),
   row(hairline, "hairline", "everyday", 0.5),
+  row(poster, "poster", "print", 0.3),
   row(zipper, "zipper", "things", 0.33),
   row(ringfall, "ringfall", "space", 0.5),
+  row(paperPlane, "paperPlane", "paper", 0.58),
   row(skyline, "skyline", "things", 0.5),
   row(tide, "tide", "light", 0.25),
   row(windowLight, "windowLight", "light", 0.42),

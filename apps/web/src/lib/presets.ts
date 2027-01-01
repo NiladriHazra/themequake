@@ -352,4 +352,12 @@ export const presets: Record<string, Preset[]> = {
     { name: "Straight", set: { twist: 0 } },
     { name: "Spiral", set: { twist: 1.5, frame: 0.4 } },
   ],
+  poster: [
+    { name: "Soaked", set: { flow: 1.7, band: 1.3 } },
+    { name: "Neat rings", set: { flow: 0.15, band: 0.7 } },
+  ],
+  "paper-plane": [
+    { name: "Pink paper", set: { paper: "#ff9db5" } },
+    { name: "Stiff card", set: { bend: 0.15, grain: 0.4 } },
+  ],
 };

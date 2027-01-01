@@ -51,6 +51,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Night Shift | `night-shift.js` | Something disturbs the roost. A thousand bats carry the daylight off. |
 | Sundown | `sundown.js` | The sun sinks through the page in rings of colour and pulls the night down after it. |
 | Contour | `contour.js` | Sheets of cut paper rise like a map, and the top one is the other theme. |
+| Poster | `poster.js` | The letters swell, and inked bands of colour pour out of them until the page is a poster. |
 | Power Cycle | `power-cycle.js` | The screen shrinks to a line, then a dot, then switches back on. |
 | Sentinel | `sentinel.js` | A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way. |
 | Thunderhead | `thunderhead.js` | Clouds close over the page, and one flash of lightning shows the other theme. |
@@ -110,6 +111,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Pixel Settle | `pixel-settle.js` | The page drops to large soft squares and sharpens again. |
 | Skyline | `skyline.js` | The page becomes a city at dusk, and its windows light up one by one. |
 | Zoomies | `fetch.js` | A puppy you never see tears round your page. Every paw print is a hole into night. |
+| Paper Plane | `paper-plane.js` | The page folds itself into a paper plane, one crease at a time, and flies away. |
 | Stained Glass | `stained-glass.js` | Lead lines draw themselves over the page, and the panes light up one by one. |
 | Aurora | `aurora.js` | Curtains of green and violet light move down the page and leave the other theme behind them. |
 | Tectonic | `tectonic.js` | The page cracks into plates that drift apart over the light underneath. |
