@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A comb pulls the page into marbled paper, then the pattern runs back into place. */
+/** A comb crosses the page, pulls it into marbled paper, and leaves the other theme behind it. */
 declare const effect: Effect<{
   /** First paint. A hex colour, #e4572e as made. */
   one?: string;
