@@ -22,8 +22,8 @@ void main(){ vec2 p=v_uv*u_size; if(u_R<.5){ o=vec4(fall(p),1.); return; }
   if(B<9.){ vec3 x=vec3(b,9.),v=vec3(0.,0.,-1.); mat3 M=spin2(u_tilt); vec3 N=M*vec3(0,1,0); float h2=dot(cross(x,v),cross(x,v)); float side=dot(x,N);
     for(int i=0;i<80;i++){ float r2=dot(x,x),r=sqrt(r2); if(r<1.02){ in_=true; break; } if(x.z<-9.) break; float dt=clamp(r*.16,.05,.9); v+=-1.5*h2*x/(r2*r2*r)*dt*u_lens; vec3 y=x+v*dt; float s=dot(y,N);
       if(s*side<0.){ float a=0.; vec3 c=disc(mix(x,y,side/(side-s)),normalize(v),M,a); glow+=T*c; T*=1.-a*.85; } side=s; x=y; }
-    vec2 far=(x.xy-b)*u_R*.55; q=p+far*(1.-ss(6.5,9.,B)); }
-  float ph=exp(-pow((B-2.62)*13.,2.)); vec3 c=in_?vec3(0.):fall(q); float dk=1.-.75*exp(-max(B-2.6,0.)*.55)*ss(0.,30.*u_unit,u_R); c*=dk; c=c*T+glow; c+=mix(u_tint,vec3(1.),.7)*ph*1.1*u_glow*T*(in_?.0:1.);
+    if(!in_&&v.z<0.) x-=v*((x.z+9.)/v.z); vec2 far=(x.xy-b)*u_R*.55; q=p+far*(1.-ss(6.5,9.,B)); }
+  float ph=exp(-pow((B-2.62)*13.,2.)); vec3 c=in_?vec3(0.):fall(q); float dk=1.-.75*exp(-max(B-2.6,0.)*.55)*ss(0.,30.*u_unit,u_R); c*=dk; c=c*T+glow; c+=mix(u_tint,vec3(1.),.7)*ph*1.1*u_glow*T;
   o=vec4(c,1.); }`;
 
 export default define({
