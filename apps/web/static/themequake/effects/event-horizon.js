@@ -11,12 +11,13 @@ vec3 disc(vec3 q,vec3 v,mat3 M,inout float a){ float r=length(q),in_=2.3,out_=in
 vec3 stars(vec2 p){ vec2 g=p/(17.*u_unit),i=floor(g),h=hash2(i); float d=length(fract(g)-.2-.6*h); return vec3(.8,.88,1.)*step(.9,hash(i+3.))*exp(-d*d*90.)*(.4+hash(i+9.)*1.4); }
 // the page as it falls in. what is at r now started further out, and turned on the way
 vec3 fall(vec2 p){ vec2 d=p-u_at; float r=length(d),H=u_size.y,K=u_eat*H,r0=sqrt(r*r+K*K),a=u_swirl*(K/H)*(.35*H/(r+.12*H)); vec2 s=u_at+rot(-a)*(d/max(r,.001)*r0);
-  vec2 e=min(s,u_size-s); float in_=ss(-1.,1.,min(e.x,e.y)); vec3 sky=vec3(.008,.009,.014)+stars(p)*u_stars,n=sky;
+  vec2 e=min(s,u_size-s); // the corners are drawn out first, and the rim thins into the stream
+  float soft=ss(.18,1.15,u_eat),rad=min(u_size.x,u_size.y)*.42*soft; vec2 w2=max(vec2(rad)-e,0.); float ed=min(min(e.x,e.y),rad-length(w2)+max(min(e.x,e.y)-rad,0.)); vec2 way=s-u_at; way/=max(length(way),1.); ed-=H*.05*soft*soft*vn(way*5.); float in_=ss(-1.,1.+H*.13*soft*soft,ed); vec3 sky=vec3(.008,.009,.014)+stars(p)*u_stars,n=sky;
   // and what comes back out: the whole other page, squeezed into a ball that unrolls until it is flat again
-  if(u_born>0.){ float Rf=u_born*u_far,left=1.-u_born,x=r/Rf; if(x<1.){ vec2 g=u_at+rot(left*left*3.4*u_unwind*(1.-x*.6))*(d/max(r,.001))*u_far*pow(max(x,1e-4),mix(2.1,1.,u_born)*1.); vec2 z=min(g,u_size-g); float there=ss(-2.,2.,min(z.x,z.y)),on=ss(1.,1.-.012*ss(0.,.1,left)-1e-4,x); float round_=sqrt(max(1.-x*x,0.)); vec3 b=mix(u_ground,next(g),there); b*=mix(1.,.35+.75*round_,min(left*2.2,1.)); b+=u_tint*pow(1.-round_,3.)*1.2*min(left*2.,1.); b*=u_wake; n=mix(sky,b,on); } float rim=(r-Rf)/H; n+=mix(u_tint,vec3(1.),.55)*exp(-abs(rim)*mix(90.,30.,u_born))*min(left*2.6,1.)*1.7*(1.-u_life); }
+  if(u_born>0.){ float Rf=u_born*u_far,left=1.-u_born,x=r/Rf; if(x<1.){ vec2 g=u_at+rot(left*left*left*3.2*u_unwind*(1.-x*.6))*(d/max(r,.001))*u_far*pow(max(x,1e-4),mix(2.1,1.,u_born)*1.); vec2 z=min(g,u_size-g); float there=ss(-2.,2.,min(z.x,z.y)),on=ss(1.,1.-.012*ss(0.,.1,left)-1e-4,x); float round_=sqrt(max(1.-x*x,0.)); vec3 b=mix(u_ground,next(g),there); b*=mix(1.,.35+.75*round_,min(left*2.2,1.)); b+=u_tint*pow(1.-round_,3.)*1.2*min(left*2.,1.); b*=u_wake*(1.-.30*step(.4,dot(u_ground,vec3(.33)))*ss(0.,.45,left)); n=mix(sky,b,on); } float rim=(r-Rf)/H; n+=mix(u_tint,vec3(1.),.55)*exp(-abs(rim)*mix(90.,30.,u_born))*min(left*2.6,1.)*1.7*(1.-u_life); }
   n+=mix(u_tint,vec3(1.),.6)*u_pin*(.00022/(r*r/(H*H)+.00006)+.012*exp(-abs(d.y)/H*260.)*exp(-abs(d.x)/H*3.2)*60.*.5);
   n=mix(next(p),n,max(u_star,step(1e-4,u_born)));
-  vec3 o=was(s); float st=(r0-r)/H; o*=1.-.55*sat(st*1.2); o+=u_tint*.35*sat(st*st*2.)*exp(-r/H*5.);
+  vec3 o=was(s); float st=(r0-r)/H; o*=1.-.55*sat(st*1.2); o+=u_tint*.35*sat(st*st*2.)*exp(-r/H*5.); float red=soft*ss(H*.34,0.,ed); o=mix(o,o*mix(vec3(1.),u_tint,.8)*.75+u_tint*.10,red);
   float sh=ss(-46.*u_unit,0.,min(e.x,e.y))*(1.-in_); n*=1.-.35*sh*step(.001,K)*step(u_born,0.); if(u_born>0.) return n; return mix(n,o,in_); }
 void main(){ vec2 p=v_uv*u_size; if(u_R<.5){ o=vec4(fall(p),1.); return; }
   vec2 b=(p-u_at)/u_R; float B=length(b); vec3 glow=vec3(0.); float T=1.; vec2 q=p; bool in_=false;
@@ -76,7 +77,7 @@ ${F}`),
       tools.hole({ ...base, u_tint: hex(opts.disc), u_at: at, u_R: R, u_eat: eat, u_swirl: opts.swirl * 1.6, u_tilt: (opts.tilt * Math.PI) / 180, u_roll: (opts.roll * Math.PI) / 180, u_glow: opts.glow, u_lens: opts.lens, u_wide: opts.wide, u_star: ss(0.08, 0.34, t), u_born: born, // past its own strength it bursts out over the page that is opening
         u_pin: pin * (opts.flash + Math.max(opts.flash - 1, 0) * 12), u_far: far, u_spin: opts.spin, u_ring: opts.ring, u_stars: opts.stars, u_unwind: opts.unwind, u_life: life, u_wake: ss(0, 0.07, curve) });
       full.draw();
-      return { bloom: 0.55 * opts.glow * (1 - born * born), split: 0.01 * grow * (1 - gone) + 0.012 * knock(b0, 45, 6), from: [at[0] / w, at[1] / h] };
+      return { bloom: 0.55 * opts.glow * (1 - born * born) * (base.u_dark ? 1 : 1 - 0.7 * ss(0, 0.12, curve)), split: 0.01 * grow * (1 - gone) + 0.012 * knock(b0, 45, 6), from: [at[0] / w, at[1] / h] };
     };
   },
 });
