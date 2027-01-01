@@ -70,6 +70,25 @@
   let whose: "" | "row" | "page" = "";
   let fresh = false; // a swipe of its own, and not the last one going on after a short pause
   let [sx, sy, began, pushed, done, quiet] = [0, 0, 0, 0, 0, 0];
+  // the end of a swipe only gets weaker. when it clearly grows again, that is the next one, running into it
+  let [peak, low, before] = [0, 0, 0];
+  function again(size: number, when: number) {
+    const gap = when - before;
+    before = when;
+    const yes = (low < peak * 0.5 && size > low * 1.8 + 8) || (gap > 50 && size > 12 && size > peak * 0.8);
+    if (yes) peak = low = size;
+    else if (size > peak) peak = low = size;
+    else low = Math.min(low, size);
+    return yes;
+  }
+  /** The card it goes to from here. */
+  function landing() {
+    const on = Math.sign(pushed);
+    if (Math.abs(pushed) < Math.min(70, step * 0.12)) return to;
+    // the same swipe going on helps the card there. a new one, or one from a card at rest, goes at least one further
+    const least = fresh || Math.abs(began - to) < 0.25 ? to + on : to;
+    return on > 0 ? Math.max(least, Math.ceil(at - 0.12)) : Math.min(least, Math.floor(at + 0.12));
+  }
   function wheel(ev: WheelEvent) {
     if (ev.ctrlKey) return;
     const turned = ev.shiftKey && !ev.deltaX;
@@ -84,7 +103,7 @@
     if (whose === "row" && sy > 12 && sy > sx * 2) whose = "page";
     if (!whose && Math.hypot(sx, sy) >= 3) {
       whose = Math.abs(sx) > Math.abs(sy) * 1.3 ? "row" : "page";
-      if (whose === "row") (fresh = true), (sx = Math.abs(sx)), (sy = Math.abs(sy));
+      if (whose === "row") (fresh = true), (sx = Math.abs(sx)), (sy = Math.abs(sy)), (peak = low = Math.abs(dx)), (before = ev.timeStamp);
     }
     if (whose === "page") return;
     ev.preventDefault();
@@ -97,19 +116,20 @@
       if (Math.abs(to - at) < 2) go(Math.round(to) + Math.sign(dx));
       return;
     }
+    const next = again(size, ev.timeStamp);
+    // the last one gets its card, and this one starts from there
+    if (next && quiet && landing() !== to) (to = landing()), (began = to), (pushed = 0);
     if (!quiet) (began = at), (pushed = 0), stop(), (speed = 0);
+    if (next) fresh = true;
     pushed += dx;
     at += dx / step;
     lay();
     clearTimeout(quiet);
     quiet = window.setTimeout(() => {
       quiet = 0;
-      const on = Math.sign(pushed);
-      if (Math.abs(pushed) < Math.min(70, step * 0.12)) return (fresh = false), go(to);
-      // the same swipe going on helps the card there. a new one, or one from a card at rest, goes at least one further
-      const least = fresh || Math.abs(began - to) < 0.25 ? to + on : to;
+      const card = landing();
       fresh = false;
-      go(on > 0 ? Math.max(least, Math.ceil(at - 0.12)) : Math.min(least, Math.floor(at + 0.12)));
+      go(card);
     }, 90);
   }
 

@@ -307,11 +307,12 @@ def power_cycle(dark):
     turned(1.05, .55, .165, .16, hot); turned(1.05, .12, .125, .13, steel); mark = part('mark', outline(.025, .10, .012), 1.16, 1.168, mat('w', '#fff6ea', .5), 0, (1.05, .63)); 
     for i in range(6): part('slot', outline(.32, .030, .0149), .992, 1.004, black, 0, (1.05, -.28 - i * .085))
     def put(t):
-        # off: height first, width just behind, and brighter as it gets smaller. on: the dark picture warms up again
+        # off: height first, width just behind, and brighter as it gets smaller. from the dark it is switched on: a spot, a line, the whole picture
+        if dark: t = float(np.interp(t, (0, .14, .80, 1), (1, .56, .10, 0)))
         hh = mix(1.0, .010, ss(.10, .30, t)); ww = mix(1.0, .0, ss(.30, .46, t) ** 1.5); on = 1 - ss(.44, .56, t); u, v = np.abs(X / w * 2), np.abs(Y / h * 2)
         core = ss(hh + .03, hh, v) * ss(ww + .02, ww - .02, u) if ww > 0 else 0 * X; lit = mix(.80, 1.5, ss(.1, .3, t)); flat = core * lit * (1 - .25 * (u ** 2 + v ** 2) * (hh > .5)); halo = np.exp(-np.maximum(v - hh, 0) / mix(.02, .13, ss(.1, .3, t))) * np.exp(-np.maximum(u - ww, 0) / .12) * .42 * ss(.02, .2, t)
-        show = (np.maximum(flat, halo)) * on; warm = ss(.60, .95, t) * .028; before = .028 * (1 - ss(0, .1, t))
-        reshape(glass, np.stack([X - .24, Y, bulge], -1), e=(np.maximum(show, warm) if not dark else np.maximum(np.maximum(halo * ss(.1, .2, t), ss(hh + .03, hh, v) * ss(ww + .02, ww - .02, u) * mix(.028, 1.5, ss(.06, .3, t))) * on, .8 * ss(.58, .92, t) * (1 - .25 * (u ** 2 + v ** 2)))))
+        show = (np.maximum(flat, halo)) * on; warm = ss(.60, .95, t) * .028
+        reshape(glass, np.stack([X - .24, Y, bulge], -1), e=np.maximum(show, warm))
     return put, ('#d3d8cd', '#161815')
 def aperture(dark):
     look(16, 12, 5.0, (0, 0, .25)); n = 9; alloy = mat('alloy', '#c4c7cc', .24, 1); black = mat('anodised', '#1b1c1f', .38, .6, coat=.25); blade = mat('blade', '#5d626b', .30, 1); bump(blade, noise(blade, 40, 2), .03); ink = mat('ink', '#f3ede0', .6); hot = mat('hot', '#e2622b', .5)
@@ -453,7 +454,7 @@ def event_horizon(dark):
     return put, (day, night)
 cards |= {'poster': poster, 'paper-plane': paper_plane, 'event-horizon': event_horizon}
 cards |= {'origami': origami, 'power-cycle': power_cycle, 'aperture': aperture, 'zip': zipper}
-DIM = {'poster': (.5, .95), 'paper-plane': (.62, .95), 'event-horizon': (.5, .95), 'origami': (.45, .9), 'power-cycle': (.3, .8), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
+DIM = {'poster': (.5, .95), 'paper-plane': (.62, .95), 'event-horizon': (.5, .95), 'origami': (.45, .9), 'power-cycle': ((.3, .8), (.52, .95)), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
 if __name__ == '__main__':
     made = None
     for shot in SHOTS:
@@ -465,4 +466,4 @@ if __name__ == '__main__':
             put, walls = cards[CARD](bool(half)); made = half
         S.render.filepath = f'{OUT}/{CARD}-{half}-{t:.4f}.png'
         if os.environ.get('KEEP') and os.path.exists(S.render.filepath): continue
-        put(t); k = ss(*DIM[CARD], t); light(float(1 - k if half else k), *walls); go = time.time(); bpy.ops.render.render(write_still=True); develop(S.render.filepath); print(CARD, shot, f'{time.time() - go:.1f}s', flush=True)
+        put(t); dim = DIM[CARD]; k = ss(*(dim[half] if isinstance(dim[0], tuple) else dim), t); light(float(1 - k if half else k), *walls); go = time.time(); bpy.ops.render.render(write_still=True); develop(S.render.filepath); print(CARD, shot, f'{time.time() - go:.1f}s', flush=True)

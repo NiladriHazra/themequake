@@ -10,7 +10,7 @@ export const cards: Record<string, { at: number | [number, number]; film: false 
   "page-turner": { at: 38 / 108, film: 1.8 },
   kintsugi: { at: 0.5, film: false },
   origami: { at: 0.36, film: false },
-  "power-cycle": { at: 0.3, film: false },
+  "power-cycle": { at: [0.3, 0.513], film: false },
   aperture: { at: [0.18, 0.82], film: false },
   zip: { at: 0.34, film: false },
 };
