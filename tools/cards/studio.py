@@ -1,0 +1,252 @@
+# the room the cards are photographed in: one made thing on a quiet wall, one big soft lamp from the upper left.
+# studio.py <hammer.npz> <out dir> <card> <w> <samples> <half:t> [<half:t> ...]
+#   half 0 goes from light to dark and half 1 goes back. t runs from 0 to 1
+import math, sys, time
+import bpy, bmesh
+import numpy as np
+from mathutils import Matrix, Vector
+from scipy.spatial import Voronoi
+
+HAMMER, OUT, CARD, W, SPP, *SHOTS = sys.argv[1:]
+W = int(W); H = W * 2 // 3
+def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+mix = lambda a, b, k: a + (b - a) * k
+def lin(h):
+    c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+rgba = lambda c: (*[float(v) for v in (lin(c) if isinstance(c, str) else c)], 1)
+
+# --- stuff
+def mat(name, color='#ffffff', rough=.5, metal=0., coat=0., coat_rough=.08, **more):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    for k, v in {'Base Color': rgba(color), 'Roughness': rough, 'Metallic': metal, 'Coat Weight': coat, 'Coat Roughness': coat_rough, **more}.items(): b.inputs[k].default_value = v
+    return m
+def node(m, kind, **put):
+    n = m.node_tree.nodes.new(kind)
+    for k, v in put.items():
+        if k in n.inputs: n.inputs[k].default_value = v
+        else: setattr(n, k, v)
+    return n
+def wire(m, a, b): m.node_tree.links.new(a, b)
+def body(m): return m.node_tree.nodes['Principled BSDF']
+def bump(m, height, strength, dist=.01):
+    n = node(m, 'ShaderNodeBump', Strength=strength, Distance=dist); wire(m, height, n.inputs['Height']); wire(m, n.outputs[0], body(m).inputs['Normal']); return n
+def noise(m, scale, detail=3., space='Object'):
+    c = node(m, 'ShaderNodeTexCoord'); n = node(m, 'ShaderNodeTexNoise', Scale=scale, Detail=detail); wire(m, c.outputs[space], n.inputs['Vector']); return n.outputs[0]
+def attr(m, name): return node(m, 'ShaderNodeAttribute', attribute_name=name)
+def ramp(m, fac, *stops):
+    n = node(m, 'ShaderNodeValToRGB'); e = n.color_ramp.elements
+    while len(e) < len(stops): e.new(.5)
+    for x, (at, c) in zip(e, stops): x.position = at; x.color = rgba(c)
+    wire(m, fac, n.inputs[0]); return n.outputs[0]
+def thing(name, verts, faces, m, smooth=True, **data):
+    me = bpy.data.meshes.new(name); me.from_pydata(np.asarray(verts).tolist(), [], np.asarray(faces).tolist() if not isinstance(faces, list) else faces); me.update()
+    for k, v in data.items(): me.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', np.asarray(v, np.float32).ravel())
+    me.shade_smooth() if smooth else None
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); me.materials.append(m); return o
+def reshape(o, verts, **data):
+    o.data.vertices.foreach_set('co', np.asarray(verts, np.float32).ravel())
+    for k, v in data.items(): o.data.attributes[k].data.foreach_set('value', np.asarray(v, np.float32).ravel())
+    o.data.update()
+def outline(w, h, r, n=14):
+    p = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        for i in range(n + 1): a = math.radians(a0 + 90 * i / n); p.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return np.array(p)
+def plate(name, poly, z0, z1, m, edge=.02, at=(0, 0), seg=4):
+    """A flat outline with a thickness and soft edges."""
+    b = bmesh.new(); f = b.faces.new([b.verts.new((x - at[0], y - at[1], z0)) for x, y in poly]); f.normal_update()
+    if f.normal.z > 0: f.normal_flip()
+    top = bmesh.ops.extrude_face_region(b, geom=[f]); bmesh.ops.translate(b, verts=[v for v in top['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, z1 - z0))
+    bmesh.ops.recalc_face_normals(b, faces=b.faces); me = bpy.data.meshes.new(name); b.to_mesh(me); b.free(); me.materials.append(m)
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); o.location = (*at, 0)
+    if edge: v = o.modifiers.new('b', 'BEVEL'); v.width = edge; v.segments = seg; v.limit_method = 'ANGLE'; v.angle_limit = math.radians(50); v.harden_normals = False
+    me.shade_smooth(); s = o.modifiers.new('n', 'WEIGHTED_NORMAL'); s.keep_sharp = True; return o
+def sheet(w, h, r, nx, ny):
+    """A rounded sheet as a grid, in flat places. gives the places and the faces"""
+    v = np.linspace(-1, 1, ny); y = v * h / 2; over = np.maximum(np.abs(y) - (h / 2 - r), 0); half = w / 2 - r + np.sqrt(np.maximum(r * r - over * over, 0))
+    u = np.linspace(-1, 1, nx); X = u[None] * half[:, None]; Y = np.repeat(y[:, None], nx, 1); i = np.arange(nx * ny).reshape(ny, nx)
+    return X.ravel(), Y.ravel(), np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+
+# --- the room
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S = bpy.context.scene; S.render.engine = 'CYCLES'; C = S.cycles; C.samples = int(SPP); C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.use_adaptive_sampling = True; C.adaptive_threshold = .02
+C.max_bounces = 10; C.transmission_bounces = 8; C.transparent_max_bounces = 16; C.caustics_reflective = C.caustics_refractive = False; C.sample_clamp_indirect = 4
+S.render.use_persistent_data = True; S.render.resolution_x, S.render.resolution_y = W, H; S.view_settings.view_transform = 'Raw'; S.view_settings.exposure = -2; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_depth = '16'
+S.world = bpy.data.worlds.new('w'); S.world.use_nodes = True; AIR = S.world.node_tree.nodes['Background']
+# polished things see a pale ceiling and a dark floor
+_c = S.world.node_tree; _t = _c.nodes.new('ShaderNodeTexCoord'); _s = _c.nodes.new('ShaderNodeSeparateXYZ'); _r = _c.nodes.new('ShaderNodeValToRGB'); _m = _c.nodes.new('ShaderNodeMapRange'); _m.inputs[1].default_value = -1
+_c.links.new(_t.outputs['Generated'], _s.inputs[0]); _c.links.new(_s.outputs['Y'], _m.inputs[0]); _c.links.new(_m.outputs[0], _r.inputs[0]); _c.links.new(_r.outputs[0], AIR.inputs[0])
+_r.color_ramp.elements[0].color = (.10, .10, .105, 1); _r.color_ramp.elements[0].position = .25; _r.color_ramp.elements[1].color = (1, 1, 1.02, 1); _r.color_ramp.elements[1].position = .8
+def lamp(at, size, color, spread=180):
+    d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = size; d.color = color; d.spread = math.radians(spread); o = bpy.data.objects.new('l', d); bpy.context.collection.objects.link(o)
+    o.location = at; o.rotation_euler = (-Vector(at)).to_track_quat('-Z', 'Y').to_euler(); return d
+KEY, STRIP, LOW = lamp((-5.6, 9.0, 11.8), (5.2, 4.0), (1, .98, .955)), lamp((8.5, 1.1, 3.6), (1, 6), (.86, .93, 1)), lamp((-1.4, -9, 3), (5.5, .9), (1, .9, .78))
+cam = bpy.data.cameras.new('c'); cam.lens = 100; cam.sensor_width = 36; EYE = bpy.data.objects.new('c', cam); bpy.context.collection.objects.link(EYE); S.camera = EYE
+def look(tilt=0., turn=0., wide=6.2, at=(0, 0, 0)):
+    d = wide * 100 / 36; a, b = math.radians(tilt), math.radians(turn); v = Vector((math.sin(b), -math.sin(a) * math.cos(b), math.cos(a) * math.cos(b))) * d
+    EYE.location = Vector(at) + v; z = v.normalized(); x = Vector((0, 1, 0)).cross(z).normalized(); EYE.rotation_euler = Matrix((x, z.cross(x), z)).transposed().to_euler()
+WALL = mat('wall', rough=.92); _w = bpy.data.meshes.new('wall'); _w.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)]); _w.materials.append(WALL); bpy.context.collection.objects.link(bpy.data.objects.new('wall', _w))
+def light(n, day, night):
+    """n: 0 is day, 1 is night. the lamp goes down and the wall is another wall by then"""
+    KEY.energy = mix(1750, 1150, n); STRIP.energy = mix(90, 190, n); LOW.energy = mix(36, 40, n); AIR.inputs[1].default_value = float(mix(.66, .17, n))
+    body(WALL).inputs['Base Color'].default_value = rgba(mix(lin(day), lin(night), n))
+
+CREAM, COAL = '#f4efe4', '#24262b'
+def clay(name, c): return mat(name, c, .34, coat=.55, coat_rough=.12)
+
+# --- the cards. each makes its things once and gives back what puts them where they are at t
+def hammer():
+    d = np.load(HAMMER); root = bpy.data.objects.new('hammer', None); bpy.context.collection.objects.link(root)
+    steel = mat('steel', '#a5aab2', .27, 1); k = attr(steel, 'k'); wire(steel, ramp(steel, k.outputs['Fac'], (.2, '#a8adb6'), (.9, '#15171c')), body(steel).inputs['Base Color'])
+    n = noise(steel, 7, 6); r = node(steel, 'ShaderNodeMapRange'); wire(steel, n, r.inputs[0]); r.inputs[3].default_value = .2; r.inputs[4].default_value = .36; wire(steel, r.outputs[0], body(steel).inputs['Roughness'])
+    brass = mat('brass', '#c79a55', .2, 1); hide = mat('hide', '#6b2f14', .5, coat=.25, coat_rough=.3); k = attr(hide, 'k'); wire(hide, ramp(hide, k.outputs['Fac'], (.0, '#1a0a05'), (.55, '#7a3718'), (1, '#98491f')), body(hide).inputs['Base Color']); bump(hide, noise(hide, 60), .25)
+    tie = mat('tie', '#5a2812', .55); bump(tie, noise(tie, 70), .3)
+    for n, m in (('steel', steel), ('band', brass), ('leather', hide), ('brass', brass), ('strap', tie)): o = thing(n, d[n + '_p'], d[n + '_t'], m, k=d[n + '_k']); o.parent = root
+    return root
+def cells(hit, poly, rng):
+    """A pane broken from one place, into long uneven splinters: cracks run out from the blow and bend, and each gap between two is snapped across where it likes"""
+    n = 21; knots = np.array([0, .16, .38, .7, 1.1, 1.6, 2.3, 4.5]); at = np.sort((np.arange(n) + rng.uniform(-.36, .36, n)) * math.tau / n); bend = np.cumsum(rng.normal(0, 1, (n, len(knots))) * [0, .0, .11, .09, .07, .05, .04, .0], 1)
+    ends = rng.choice([.38, .7, 9, 9, 9], n)                                  # some cracks only begin further out
+    def spot(i, r): i %= n; a = at[i] + np.interp(r, knots, bend[i]); return hit + r * np.array([math.cos(a), math.sin(a)])
+    def side(i, r0, r1): return [spot(i, r0)] + [spot(i, r) for r in knots if r0 + .02 < r < r1 - .02] + [spot(i, r1)]
+    out = []; starts = np.where(ends < 9, ends, 0.); starts[np.roll(starts, 1) > 0] = 0
+    def piece(i, j, a0, a1, b0, b1): q = side(i, a0, a1) + side(j, b0, b1)[::-1]; out.append(np.array([v for k, v in enumerate(q) if np.linalg.norm(v - q[k - 1]) > .004]))
+    for near in ([k for k in range(n) if starts[k] == 0],):
+        for a, j in enumerate(near):
+            k = near[(a + 1) % len(near)]; mid = [m for m in range(j + 1, j + 1 + (k - j) % n) if m % n != k]; split = starts[mid[0] % n] if mid else None
+            cuts = np.cumsum(rng.uniform(.26, .62, 3)) * rng.uniform(.8, 1.25); skew = rng.uniform(-.16, .16, 3)
+            if split is None:
+                p0 = p1 = 0.
+                for c, w in zip(list(cuts) + [4.4], list(skew) + [0]): u, v = max(c + w, p0 + .05), max(c - w, p1 + .05); piece(j, k, p0, u, p1, v); p0, p1 = u, v
+            else:
+                piece(j, k, 0., split, 0., split); m = mid[0]
+                for x, y in ((j, m), (m, k)):
+                    p0 = p1 = split
+                    for c, w in zip([split + rng.uniform(.3, .8), 4.4], [rng.uniform(-.15, .15), 0]): u, v = max(c + w, p0 + .05), max(c - w, p1 + .05); piece(x, y, p0, u, p1, v); p0, p1 = u, v
+    done = []
+    for q in out:
+        for a, b in zip(poly, np.roll(poly, -1, 0)):          # kept inside the outline
+            e = b - a; s = [e[0] * (p[1] - a[1]) - e[1] * (p[0] - a[0]) for p in q]; m = []
+            for k in range(len(q)):
+                p0, p1, s0, s1 = q[k - 1], q[k], s[k - 1], s[k]
+                if (s0 >= 0) != (s1 >= 0): m.append(p0 + (p1 - p0) * s0 / (s0 - s1))
+                if s1 >= 0: m.append(p1)
+            q = np.array(m)
+            if len(q) < 3: break
+        if len(q) < 3: continue
+        q = q[np.linalg.norm(q - np.roll(q, 1, 0), axis=1) > .006]
+        if len(q) > 2: done.append(q)
+    return done
+def hammerfall(dark):
+    S_ = .92; look(0, 0, 6.2, (.02, -.12, 0)); poly = outline(3.1, 2.1, .2); hit = np.array((-.42, .24)); rng = np.random.default_rng(11); top, under = (COAL, CREAM) if dark else (CREAM, COAL)
+    plate('under', poly * .985, .0, .10, clay('under', under), .025); skin = clay('top', top); parts = []
+    for q in cells(hit, poly, rng):
+        c = q.mean(0); o = plate('piece', c + (q - c) * .996, .115, .245, skin, .007, c, 2); d = c - hit; r = float(np.hypot(*d)); parts.append((o, c, d / max(r, .05), r, rng.normal(size=3), rng.random()))
+    whole = plate('whole', poly, .115, .245, skin, .025); h = hammer(); h.scale = (S_,) * 3
+    def put(t):
+        hitting = .30; u = t - hitting; whole.hide_render = u >= 0
+        for o, c, d, r, spin, luck in parts:
+            o.hide_render = u < 0
+            a = max(0., u - r * .035); near = math.exp(-(r / .62) ** 2); s = 1 - math.exp(-a * 26)
+            fall = max(0., a - .10 - r * .05 - luck * .05); out = s * (.045 + .34 * near); free = 1 - .8 * float(ss(-.1, .5, d[0] * .75 - d[1] * .66))   # none of it goes through the hammer + fall * .9
+            o.location = (c[0] + d[0] * out, c[1] + d[1] * out - 21 * fall * fall, s * near * (.16 + .34 * luck) * free + fall * 1.5)
+            k = s * near * .55 * free + s * .018 + fall * 3.2; o.rotation_euler = (d[1] * -k + spin[0] * fall * 1.5, d[0] * k + spin[1] * fall * 1.5, spin[2] * (s * near * .2 + fall))
+        # it comes from in front, over the right shoulder, and goes back the same way
+        back = ss(0, 1, (hitting - t) / .26) if t < hitting else ss(.16, .62, u); lift = back ** 1.25; kick = .05 * math.sin(min(u * 16, math.pi)) if u > 0 else 0
+        grip = Vector((.26, -.95, .16)).normalized(); down = Vector((-.60, .0, -.80)); down = (down - grip * down.dot(grip)).normalized(); side = grip.cross(down)
+        m = Matrix((-down, -grip, (-down).cross(-grip))).transposed().to_4x4(); turn = Matrix.Rotation(-lift * 1.5, 4, side)
+        seen = m.to_3x3().transposed() @ Vector((0, 0, 1)); tie = next(o for o in h.children if o.name.startswith('strap')); tie.matrix_local = Matrix.Rotation(math.atan2(seen.x, seen.z), 4, 'Y')   # the loop faces you
+        face = Vector((*hit, .245)) + Vector((0, 0, 1)) * kick; mid = face - down * .62 * S_; pivot = mid + grip * 1.7
+        h.matrix_world = Matrix.Translation(Vector((lift * 4.2, lift * 3.4, lift * 5.5))) @ Matrix.Translation(pivot) @ turn @ Matrix.Translation(mid - pivot) @ m @ Matrix.Scale(S_, 4)
+        h.scale = (S_,) * 3
+    return put, ('#d4d6d6', '#17191c')
+def curl(x, y, far, R, a, lift):
+    """Paper rolled up from its lower right corner. far: how far along the diagonal the roll has come"""
+    c, s = math.cos(a), math.sin(a); d = x * c + y * s - far; w = -x * s + y * c; k = np.clip(d / R, 0, None); pi = math.pi
+    on = np.where(k < pi, R * np.sin(k), -(d - pi * R)); up = np.where(k < pi, R * (1 - np.cos(k)), 2 * R); on, up = np.where(d > 0, on, d), np.where(d > 0, up, 0)
+    return np.stack([(far + on) * c - w * s, (far + on) * s + w * c, lift + up], -1)
+def page_turner(dark):
+    look(0, 0, 6.2); a, b = (COAL, CREAM) if dark else (CREAM, COAL); X, Y, F = sheet(2.9, 2.15, .09, 260, 200)
+    def paper(n, c, back):
+        m = mat(n, c, .62); g = node(m, 'ShaderNodeNewGeometry'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(c), rgba(back); wire(m, g.outputs['Backfacing'], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 130, 4), .10, .004); return m
+    def leaf(n, m, lift): return thing(n, np.stack([X, Y, 0 * X + lift], -1), F, m)
+    for i in range(3): leaf('pile', paper('p', b, b), .012 + i * .012)
+    warm = leaf('warm', paper('warm', '#e2622b', '#f2c4a2'), .055); top = leaf('top', paper('top', a, '#26272c' if dark else '#fffaf0'), .07); ang = math.radians(-38)
+    def put(t):
+        for o, late, R, z in ((top, 0, .30, .07), (warm, .13, .24, .055)):
+            k = ss(0, 1, (t - late) / (1 - .16)) ; far = mix(1.86, -3.6, k); reshape(o, curl(X, Y, far, R, ang, z) + (np.array([-1.2, .95, 1.2]) * ss(.62, 1, k) * 3.4)); o.hide_render = bool(k >= 1)
+    return put, ('#d8d2c6', '#1a1815')
+def kintsugi(dark):
+    look(38, 0, 5.2, (0, .0, .52)); rng = np.random.default_rng(5); n, m = 900, 420
+    # the line of half a bowl, outside up and inside down again
+    R = 1.30; th = np.linspace(.0, 1, 200); base = [(0, .10), (.40, .10), (.42, .0), (.50, .0), (.53, .09)]; side = [(.53 + (R - .53) * math.sin(k * math.pi / 2) ** .92, .09 + 1.02 * (1 - math.cos(k * math.pi / 2)) ** .86 + .02 * k) for k in np.linspace(.03, 1, 60)]
+    lip = [(R + .0, side[-1][1] + .03), (R - .035, side[-1][1] + .055), (R - .075, side[-1][1] + .03)]; inner = [(max(r - .085, 0), z + .05) for r, z in side[::-1]][1:]; L = np.array(base + side + lip + inner + [(.25, .145), (0, .14)])
+    q = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; s = np.linspace(0, q[-1], m); r, z = np.interp(s, q, L[:, 0]), np.interp(s, q, L[:, 1])
+    ker = np.ones(7) / 7; r[4:-4], z[4:-4] = np.convolve(r, ker, 'same')[4:-4], np.convolve(z, ker, 'same')[4:-4]
+    a = np.linspace(0, math.tau, n, endpoint=False); P = np.stack([np.outer(r, np.cos(a)), np.outer(r, np.sin(a)), np.repeat(z[:, None], n, 1)], -1).reshape(-1, 3)
+    i = np.arange(n * m).reshape(m, n); F = np.stack([i[:-1], np.roll(i[:-1], -1, 1), np.roll(i[1:], -1, 1), i[1:]], -1).reshape(-1, 4)
+    # pieces of it, by the nearest of a few places. the seams wander a little
+    from scipy.spatial import cKDTree
+    wob = np.stack([sum(.045 / k * np.sin(P @ v * k * 2.6 + o) for k, v, o in zip((1, 2, 3.7), rng.normal(size=(3, 3)), rng.random(3) * 7)) for _ in range(3)], -1); u = rng.normal(size=(40, 3)); u[:, 2] = -abs(u[:, 2]); u /= np.linalg.norm(u, axis=1)[:, None]
+    keep = [u[0]]
+    for v in u[1:]:
+        if min(np.linalg.norm(v - w) for w in keep) > .52: keep.append(v)
+    seeds = np.array(keep) * [1.25, 1.25, 1.1] + [0, 0, 1.15]; D, I = cKDTree(seeds).query(P + wob, k=2); gap = (D[:, 1] ** 2 - D[:, 0] ** 2) / (2 * np.linalg.norm(seeds[I[:, 0]] - seeds[I[:, 1]], axis=1))
+    way = (P @ np.array([-.55, .62, .25])); way = (way - way.min()) / (way.max() - way.min()); mine = np.array([way[I[:, 0] == k].mean() if (I[:, 0] == k).any() else 0 for k in range(len(seeds))])
+    N = None; m0 = mat('glaze', CREAM, .2, coat=.8, coat_rough=.05); gold = mat('gold', '#f0b24a', .16, 1); bump(gold, noise(gold, 28, 3), .25, .01)
+    c = attr(m0, 'night'); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba('#f0e9da'), rgba('#20242d'); wire(m0, c.outputs['Fac'], x.inputs[0]); sp = noise(m0, 55, 2); dots = ramp(m0, sp, (.68, '#ffffff'), (.72, '#b9ab94')); y = node(m0, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); y.inputs[0].default_value = .55; wire(m0, x.outputs[2], y.inputs[6]); wire(m0, dots, y.inputs[7]); wire(m0, y.outputs[2], body(m0).inputs['Base Color'])
+    g = attr(m0, 'gold'); out = m0.node_tree.nodes['Material Output']; both = node(m0, 'ShaderNodeMixShader'); shine = node(m0, 'ShaderNodeBsdfPrincipled'); shine.inputs['Base Color'].default_value = rgba('#f2b44c'); shine.inputs['Metallic'].default_value = 1; shine.inputs['Roughness'].default_value = .17
+    bm = node(m0, 'ShaderNodeBump', Strength=.3, Distance=.012); wire(m0, noise(m0, 24, 3), bm.inputs['Height']); wire(m0, bm.outputs[0], shine.inputs['Normal']); wire(m0, g.outputs['Fac'], both.inputs[0]); wire(m0, body(m0).outputs[0], both.inputs[1]); wire(m0, shine.outputs[0], both.inputs[2]); wire(m0, both.outputs[0], out.inputs['Surface'])
+    o = thing('bowl', P, F, m0, night=0 * gap, gold=0 * gap); o.data.calc_loop_triangles(); N = np.empty(len(P) * 3, np.float32); o.data.vertices.foreach_get('normal', N); N = N.reshape(-1, 3); o.rotation_euler = (0, 0, .5)
+    def put(t):
+        run = ss(0, .03, (ss(0, .62, t) * 1.15 - way)); gone = ss(.80, 1, t); w = .024 * run * (1 - gone); line = np.clip((w - gap) / .0045, 0, 1) * (w > .001); rise = np.sqrt(np.clip(1 - (gap / np.maximum(w, 1e-4)) ** 2, 0, 1)) * .017 * run * (1 - gone)
+        on = ss(0, .16, ss(.16, .86, t) * 1.2 - mine[I[:, 0]] - .02); reshape(o, P + N * rise[:, None], night=1 - on if dark else on, gold=line)
+    return put, ('#b9c4bd', '#151917')
+def tide(dark):
+    look(0, 0, 6.2); w, h, r = 3.1, 2.1, .26; X, Y, F = sheet(w, h, r, 600, 420); rng = np.random.default_rng(3); rim = lambda e: np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1))
+    qx, qy = np.abs(X) - w / 2 + r, np.abs(Y) - h / 2 + r; inside = -(np.minimum(np.maximum(qx, qy), 0) + np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - r)
+    lines = np.sin((Y * 1.0 + .10 * np.sin(X * 1.7 + .6) + .05 * np.sin(X * 3.9 + Y * 2)) * 46) * .5 + .5; ground = .13 * rim(inside / .07) + .012 * lines ** 1.6 * ss(.05, .16, inside)
+    m0 = mat('sand', CREAM, .95); c = attr(m0, 'night'); gr = noise(m0, 260, 2); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); day = ramp(m0, gr, (.3, '#cdb48c'), (.5, '#ecd9b6'), (.72, '#fff3da')); nig = ramp(m0, gr, (.3, '#1a2336'), (.55, '#2b374e'), (.75, '#62718c'))
+    wire(m0, c.outputs['Fac'], x.inputs[0]); wire(m0, day, x.inputs[6]); wire(m0, nig, x.inputs[7]); wire(m0, x.outputs[2], body(m0).inputs['Base Color']); bump(m0, gr, .55, .012); wet = attr(m0, 'wet'); rr = node(m0, 'ShaderNodeMapRange'); wire(m0, wet.outputs['Fac'], rr.inputs[0]); rr.inputs[3].default_value = .95; rr.inputs[4].default_value = .32; wire(m0, rr.outputs[0], body(m0).inputs['Roughness'])
+    sand = thing('sand', np.stack([X, Y, ground], -1), F, m0, night=0 * X, wet=0 * X)
+    # clear water. light goes through it, tinted, or it would stand in a black shadow
+    sea = mat('sea', '#ffffff', .03, **{'Transmission Weight': 1., 'IOR': 1.33}); out = sea.node_tree.nodes['Material Output']; path = node(sea, 'ShaderNodeLightPath'); clear = node(sea, 'ShaderNodeBsdfTransparent', Color=rgba('#b4e8ec')); both = node(sea, 'ShaderNodeMixShader'); wire(sea, path.outputs['Is Shadow Ray'], both.inputs[0]); wire(sea, body(sea).outputs[0], both.inputs[1]); wire(sea, clear.outputs[0], both.inputs[2])
+    fo = attr(sea, 'foam'); white = node(sea, 'ShaderNodeBsdfPrincipled'); white.inputs['Base Color'].default_value = rgba('#ffffff'); white.inputs['Roughness'].default_value = .7; white.inputs['Subsurface Weight'].default_value = .3; white.inputs['Subsurface Radius'].default_value = (.05, .06, .06); last = node(sea, 'ShaderNodeMixShader'); wire(sea, fo.outputs['Fac'], last.inputs[0]); wire(sea, both.outputs[0], last.inputs[1]); wire(sea, white.outputs[0], last.inputs[2]); wire(sea, last.outputs[0], out.inputs['Surface'])
+    soak = node(sea, 'ShaderNodeVolumeAbsorption', Color=rgba('#22b6d0'), Density=3.6); wire(sea, soak.outputs[0], out.inputs['Volume'])
+    k = len(X); flip = F[:, ::-1] + k; i = np.arange(k).reshape(420, 600); edge = np.r_[i[0], i[1:, -1], i[-1, -2::-1], i[-2:0, 0]]; nxt = np.roll(edge, -1); skirt = np.stack([edge + k, nxt + k, nxt, edge], -1)
+    water = thing('water', np.zeros((2 * k, 3)), np.vstack([F, flip, skirt]), sea, foam=np.zeros(2 * k))
+    wave = lambda x, s: .11 * np.sin(x * 1.9 + s) + .05 * np.sin(x * 4.3 - s * 1.7) + .022 * np.sin(x * 9.1 + s * 2.3)
+    from scipy.spatial import cKDTree
+    fx, fy = np.meshgrid(np.arange(-1.7, 1.7, .042), np.arange(-.05, .3, .036)); froth = cKDTree(np.stack([fx, fy], -1).reshape(-1, 2) + rng.uniform(-.018, .018, (fx.size, 2)))
+    gx, gy = np.meshgrid(np.arange(-2.2, 2.2, .118), np.arange(-.4, 2.2, .098)); nets = cKDTree(np.stack([gx, gy], -1).reshape(-1, 2) + rng.uniform(-.06, .06, (gx.size, 2)))
+    def put(t):
+        in_, back = ss(.0, .46, t), ss(.54, 1, t); reach = mix(1.55, -1.5, in_) if t < .5 else mix(-1.5, 1.55, back); s = t * 2.2; line = reach + wave(X, s); d = Y - line            # how far behind the front
+        body_ = rim(d / .16) * (.105 + .05 * np.exp(-((d - .16) / .14) ** 2)) + .010 * np.sin(d * 15 - s * 6 + 1.5 * np.sin(X * 2.3)) * ss(.1, .5, d) + .006 * np.sin(X * 11 + d * 7 + s * 5) * ss(.1, .5, d)
+        high = np.where(d > 0, body_, 0) * rim(inside / .09); top = ground + high
+        # foam is a net of thin walls that opens up further behind the front
+        q = np.stack([X * 1.0 + .05 * np.sin(Y * 9 + X * 5) + .02 * np.sin(Y * 23), d * (1.5 - .5 * ss(0, .7, d)) + .04 * np.sin(X * 11 + 1)], -1); near, _ = nets.query(q, k=4); wall = -np.log(np.exp(-near[:, 1:] / .022).sum(1)) * .022 - near[:, 0]
+        thin = (.046 * np.exp(-np.maximum(d, 0) / .26) + .002) * (1 + .5 * np.sin(X * 7.3 + 2) * np.sin(d * 11 + X * 3)); net = ss(thin, thin * .4, wall) * ss(.95, .30, d + .18 * np.sin(X * 4.1 + 1.3) + .1 * np.sin(X * 9.7)) * ss(.03, .10, d)
+        small, _ = froth.query(np.stack([X + .01 * np.sin(Y * 40), d], -1), k=3); pop = -np.log(np.exp(-small[:, 1:] / .008).sum(1)) * .008 - small[:, 0]
+        wide = .055 + .030 * np.sin(X * 3.1 + 1) + .018 * np.sin(X * 8.3); front = ss(wide + .03, wide, d + .012 * np.sin(X * 31 + np.sin(X * 13) * 2)) * np.maximum(ss(.016, .006, pop), ss(.045, .02, d))
+        foam = np.clip(net + front, 0, 1) * ss(0, .012, d) * ss(.0, .05, inside) * (1 - ss(.9, 1, abs(t * 2 - 1))); top = np.where(d > 0, top, ground - .03)
+        co = np.vstack([np.stack([X, Y, top + foam * .009], -1), np.stack([X, Y, ground - .05], -1)]); reshape(water, co, foam=np.r_[foam, foam]); water.hide_render = bool(high.max() < .004)
+        was = ss(.02, .95, Y - (mix(1.55, -1.5 - ss(.3, 1, in_) * 1.1, in_) + wave(X, min(s, 1.1)))) if t < .5 else np.ones_like(X); wet = was * (1 - ss(.9, 1, t)); reshape(sand, np.stack([X, Y, ground], -1), night=1 - was if dark else was, wet=wet)
+    return put, ('#c3d8d8', '#13181b')
+
+def develop(path):
+    """From what the lamp gave to what is seen: whites roll off softly, darks stay open, and a breath of grain keeps the wall from banding"""
+    im = bpy.data.images.load(path); im.colorspace_settings.name = 'Non-Color'; a = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im)
+    a = a.reshape(H, W, 4)[::-1, :, :3] * 4; top = a.max(-1, keepdims=True); knee = .74; soft = np.where(top > knee, knee + (1 - knee) * (1 - np.exp(-(top - knee) / (1 - knee))), top); a = a * soft / np.maximum(top, 1e-6); a = mix(a, soft, np.clip(1 - 1 / (.16 * np.maximum(top - knee, 0) + 1), 0, 1))
+    g = a.mean(-1, keepdims=True); a = np.maximum(g + (a - g) * 1.10, 0)
+    a = np.where(a < .0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - .055); a += np.random.default_rng(1).normal(0, .0035, (H, W, 1))
+    import PIL.Image; PIL.Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(path)
+cards = {'hammerfall': hammerfall, 'page-turner': page_turner, 'kintsugi': kintsugi, 'tide': tide}
+DIM = {'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
+if __name__ == '__main__':
+    made = None
+    for shot in SHOTS:
+        half, t = shot.split(':'); half, t = int(half), float(t)
+        if made != half:
+            for o in [o for o in bpy.data.objects if o.type in ('MESH', 'EMPTY') and o.name != 'wall']: bpy.data.objects.remove(o)
+            put, walls = cards[CARD](bool(half)); made = half
+        put(t); k = ss(*DIM[CARD], t); light(float(1 - k if half else k), *walls); go = time.time(); S.render.filepath = f'{OUT}/{CARD}-{half}-{t:.4f}.png'; bpy.ops.render.render(write_still=True); develop(S.render.filepath); print(CARD, shot, f'{time.time() - go:.1f}s', flush=True)
