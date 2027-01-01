@@ -35,8 +35,8 @@ export default define({
   line: "A black hole swallows your page, draws itself in, and opens again with the other one inside.",
   seconds: 3.8,
   // it never just hangs there, and the new page takes its time to unroll
-  beats: [[0, 0], [0.36, 0.44], [0.5, 0.645], [0.585, 0.735], [1, 0.985]],
-  moments: [[0, "Open"], [0.2, "Swallow"], [0.5, "Draws in"], [0.6, "Other side"]],
+  beats: [[0, 0], [0.33, 0.43], [0.49, 0.575], [0.565, 0.7], [1, 0.985]],
+  moments: [[0, "Open"], [0.2, "Swallow"], [0.5, "Draws in"], [0.57, "Other side"]],
   controls: {
     size: { group: "Black hole", label: "Size", hint: "How big the hole grows.", at: 0.36, ends: ["Pinhole", "Giant"], min: 0.4, max: 1.8, step: 0.05, value: 1 },
     lens: { group: "Black hole", label: "Bend light", hint: "How far light curves around the hole. Above 1 the ring folds over the top.", at: 0.36, near: 1.6, eye: [0.5, 0.48], ends: ["Almost straight", "Strongly bent"], min: 0.3, max: 1.4, step: 0.05, value: 1 },
@@ -49,7 +49,7 @@ export default define({
     ring: { group: "Ring", label: "Inner ring", hint: "The thin bright circle right at the edge of the black.", at: 0.36, near: 2.4, eye: [0.5, 0.48], ends: ["None", "Blazing"], min: 0, max: 3, step: 0.05, value: 1 },
     glow: { group: "Light", label: "Glow", hint: "How bright everything burns.", at: 0.36, ends: ["Dim embers", "Blinding"], min: 0.2, max: 2, step: 0.05, value: 1 },
     stars: { group: "Light", label: "Stars", hint: "The stars you see where your page used to be.", at: 0.42, near: 1.5, eye: [0.25, 0.3], ends: ["Empty space", "Full of stars"], min: 0, max: 4, step: 0.1, value: 1 },
-    flash: { group: "Light", label: "Flash", hint: "A burst of light as the other page breaks through.", at: 0.6, ends: ["None", "Huge"], min: 0, max: 3, step: 0.05, value: 1 },
+    flash: { group: "Light", label: "Flash", hint: "A burst of light as the other page breaks through.", at: 0.575, ends: ["None", "Huge"], min: 0, max: 3, step: 0.05, value: 1 },
     unwind: { group: "Other side", label: "Unwind", hint: "How much the new page turns as it opens up.", at: 0.68, ends: ["Opens straight", "Spins open"], min: 0, max: 2.5, step: 0.05, value: 1 },
   },
   make: (gl) => ({
@@ -63,13 +63,13 @@ ${F}`),
       const at = [ox + (c[0] - ox) * move, oy + (c[1] - oy) * move];
       const grow = ss(0, 0.4, t);
       // one last gulp, then it falls in on itself
-      const shut = sat((t - 0.63) / 0.11), gone = shut * shut * (3 - 2 * shut) * 0.66;
-      const hole = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) * (1 + 0.16 * Math.sin(sat((t - 0.57) / 0.1) * Math.PI) ** 2);
+      const shut = sat((t - 0.595) / 0.11), gone = shut * shut * (3 - 2 * shut) * 0.66;
+      const hole = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) * (1 + 0.16 * Math.sin(sat((t - 0.535) / 0.1) * Math.PI) ** 2);
       const e = sat((t - 0.04) / 0.6);
       // the last of the page is still going round when the hole shuts
       const eat = (e ** 2.5 * 1.03 * Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1]))) / h;
-      const b0 = sat((t - 0.725) / 0.25), b = (b0 * b0 * 1.16) / (b0 + 0.16), curve = mix(b * b * (3 - 2 * b), 1 - (1 - b) ** 3, 0.55);
-      const pin = 0.3 * Math.exp(-(((t - 0.745) / 0.03) ** 2));
+      const b0 = sat((t - 0.69) / 0.285), b = (b0 * b0 * 1.16) / (b0 + 0.16), curve = mix(b * b * (3 - 2 * b), 1 - (1 - b) ** 3, 0.55);
+      const pin = 0.3 * Math.exp(-(((t - 0.71) / 0.03) ** 2));
       const far = Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1])) * 1.01;
       // the page grows out of the hole itself: same place, same size, same ring
       const seed = (2.6 * hole) / far, born = b0 > 0 ? seed + (1 - seed) * curve : 0;
