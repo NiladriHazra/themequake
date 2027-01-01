@@ -71,6 +71,19 @@ export const solid = (gl, vs, fs) => program(gl, HEAD + PROJ + vs, HEAD + "out v
 const FS = (body) => `#version 300 es
 precision highp float; precision highp sampler2D; in vec2 v_uv; out vec4 o; ${body}`;
 
+// programs the browser is still compiling. it does that beside the page, as long as nobody asks for the result too early
+const making = new WeakMap();
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits until every shader asked for so far is compiled, without holding up the page. */
+export async function compiled(gl) {
+  const set = making.get(gl);
+  const ext = gl.getExtension("KHR_parallel_shader_compile");
+  for (const one of set || []) {
+    while (ext && !gl.isContextLost() && !gl.getProgramParameter(one.p, ext.COMPLETION_STATUS_KHR)) await rest(8);
+    if (set.has(one)) one.read(), await rest(0);
+  }
+}
+
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
   const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
@@ -83,6 +96,7 @@ export function program(gl, vs, fs) {
   gl.linkProgram(p);
   let info = null;
   const read = () => {
+    making.get(gl).delete(me);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p));
     info = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
@@ -91,6 +105,9 @@ export function program(gl, vs, fs) {
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
   };
+  const me = { p, read };
+  if (!making.has(gl)) making.set(gl, new Set());
+  making.get(gl).add(me);
   return (values) => {
     if (!info) read();
     gl.useProgram(p);
@@ -226,7 +243,7 @@ export function stage() {
   const last = finish(false);
   const moved = finish(true);
   const page = quad(gl, `uniform float u_which,u_rest; void main(){ vec2 p=v_uv*u_size; o=vec4((u_which>.5?next(p):was(p))*u_rest,u_rest); }`);
-  kit = { canvas, gl, full, down, up, last, moved, page, sets: new Map(), made: new Map() };
+  kit = { canvas, gl, full, down, up, last, moved, page, sets: new Map(), made: new Map(), hot: new Set() };
   return kit;
 }
 
@@ -260,7 +277,8 @@ export function fit(k, w, h, dpr, solid, loose, scale = 1) {
   } else k.sets.delete(key);
   k.sets.set(key, set);
   if (solid && !set.ms) {
-    const n = Math.min(W * H > 3.2e6 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES));
+    // the same for every size on this screen: another number would mean getting every shader ready again
+    const n = Math.min(innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2 > 3.2e6 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES));
     const fbo = gl.createFramebuffer();
     const rb = [gl.createRenderbuffer(), gl.createRenderbuffer()];
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);

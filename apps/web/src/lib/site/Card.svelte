@@ -16,7 +16,7 @@
   const how = $derived(flavours.find((f) => f.id === prefs.how)!.name);
   // getting an effect ready costs a moment, so only for a pointer that stays
   let wait = 0;
-  const near = () => (wait = window.setTimeout(() => stage.near(e), 160));
+  const near = () => (wait = window.setTimeout(() => stage.near(e), 80));
   const off = () => clearTimeout(wait);
 </script>
 

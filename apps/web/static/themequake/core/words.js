@@ -50,6 +50,18 @@ export function words(w, h, max = 420) {
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/** Small copies of the pictures, to look colours up in later. */
+export const small = (pics, w, h) => pics.map((pic) => {
+  const k = Math.min(1, 1100 / w);
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(pic, 0, 0, c.width, c.height);
+  return c;
+});
+
 /** Looks up the surface each piece of text lies on: the colour there is most of in its box. */
 export function surfaces(list, pics, w, h) {
   const k = Math.min(1, 1100 / w);

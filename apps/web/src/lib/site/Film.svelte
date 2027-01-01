@@ -50,7 +50,8 @@
 
   onMount(() => {
     if (calm()) return;
-    const eye = new IntersectionObserver(([x]) => seen(self, !gone && x!.intersectionRatio > 0.6), { threshold: [0, 0.6, 0.61] });
+    const e = find(id)!;
+    const eye = new IntersectionObserver(([x]) => (stage.sight(e, x!.intersectionRatio > 0.6), seen(self, !gone && x!.intersectionRatio > 0.6)), { threshold: [0, 0.6, 0.61] });
     eye.observe(film);
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
@@ -59,6 +60,7 @@
     if (mouse) for (const k of ["pointerenter", "pointerleave"]) host?.addEventListener(k, aim);
     return () => {
       eye.disconnect();
+      stage.sight(e, false);
       seen(self, false);
       if (over) point(self, false);
       for (const k of ["pointerenter", "pointerleave"]) host?.removeEventListener(k, aim);
@@ -69,7 +71,8 @@
 </script>
 
 <Cover {id} {soon} />
-<video bind:this={film} class:live onplaying={() => (live = true)} ontimeupdate={look} src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<!-- left out of the picture an effect starts from: what is under it is what the page comes back to -->
+<video data-themequake bind:this={film} class:live onplaying={() => (live = true)} ontimeupdate={look} src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
   video {

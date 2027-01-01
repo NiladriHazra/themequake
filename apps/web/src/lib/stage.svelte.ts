@@ -1,7 +1,7 @@
 // the one effect that has the page, and the hand on it. every tile, the switch and the panel talk to this
 import { replaceState } from "$app/navigation";
 import { tick } from "svelte";
-import { hand, isDark, type Hand, type Setting } from "$themequake/index.js";
+import { early, hand, isDark, type Hand, type Setting } from "$themequake/index.js";
 import { calm, paint, root, site } from "$themequake/core/page.js";
 import { effects, find, type Entry } from "./effects";
 
@@ -105,6 +105,15 @@ class Stage {
   /** The pointer is over it: get its shaders ready so a click starts at once. */
   near(e: Entry) {
     if (!this.running && !this.held && !this.panel && !calm()) e.fx().warm().catch(() => {});
+  }
+  /** It is on screen, or no longer: what can be seen is got ready in quiet moments. */
+  #sight = new Set<Entry>();
+  #look = 0;
+  sight(e: Entry, yes: boolean) {
+    if (yes === this.#sight.has(e)) return;
+    yes ? this.#sight.add(e) : this.#sight.delete(e);
+    clearTimeout(this.#look);
+    this.#look = window.setTimeout(() => calm() || early([...this.#sight].map((s) => s.fx())), 400);
   }
   /** Plays it on this page. With the panel open it is loaded into that instead. */
   async show(id: string, ev: MouseEvent) {
