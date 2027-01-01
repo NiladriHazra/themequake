@@ -26,7 +26,7 @@
   const home = () =>
     new Promise<unknown>((ok) => {
       const e = find(id)!;
-      const move = Math.round(e.fx.seconds * FPS);
+      const move = Math.round((cards[id]?.film || e.fx.seconds) * FPS);
       start = (Math.round(moment(id, e.best, stage.x > 0.5) * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
       film.addEventListener("seeked", ok, { once: true });
       film.currentTime = start;

@@ -63,23 +63,49 @@
   }
   const stop = () => (cancelAnimationFrame(frame), (frame = 0));
 
-  // wheel: every small push adds up, and once it is quiet the row goes on to the card it was pushed towards
-  let pushed = 0;
-  let quiet = 0;
-  let from = 0;
+  // wheel: a scroll is the row's or the page's, and that is settled once, at its start. in doubt it is the page's.
+  // every small push adds up, and once it is quiet the row goes on to the card it was pushed towards
+  let whose: "" | "row" | "page" = "";
+  let [sx, sy, began, pushed, done, quiet] = [0, 0, 0, 0, 0, 0];
   function wheel(ev: WheelEvent) {
-    const dx = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX;
-    if (ev.ctrlKey || Math.abs(dx) <= Math.abs(ev.shiftKey ? 0 : ev.deltaY)) return;
+    if (ev.ctrlKey) return;
+    const turned = ev.shiftKey && !ev.deltaX;
+    const unit = ev.deltaMode ? 16 : 1;
+    const dx = (turned ? ev.deltaY : ev.deltaX) * unit;
+    const dy = turned ? 0 : ev.deltaY * unit;
+    clearTimeout(done);
+    done = window.setTimeout(() => ((whose = ""), (sx = sy = 0)), 140);
+    // what is left of a swipe must not hold up someone who goes on down the page
+    if (whose === "row") (sx = sx * 0.8 + Math.abs(dx)), (sy = sy * 0.8 + Math.abs(dy));
+    else (sx += dx), (sy += dy);
+    if (whose === "row" && sy > 12 && sy > sx * 2) whose = "page";
+    if (!whose && Math.hypot(sx, sy) >= 3) {
+      whose = Math.abs(sx) > Math.abs(sy) * 1.3 ? "row" : "page";
+      if (whose === "row") (sx = Math.abs(sx)), (sy = Math.abs(sy));
+    }
+    if (whose === "page") return;
     ev.preventDefault();
-    if (!pushed) (from = Math.round(at)), stop(), (speed = 0);
+    if (!whose) return;
+    // one notch of a mouse wheel is one card. it counts as 120, for 100 pixels in most places and for 4 on a mac,
+    // where a trackpad counts three to a pixel
+    const notch = Math.abs((ev as WheelEvent & { wheelDeltaX: number; wheelDeltaY: number })[turned ? "wheelDeltaY" : "wheelDeltaX"] || 0);
+    const size = Math.abs(dx);
+    if (ev.deltaMode || (notch >= 120 && notch % 120 === 0 && (size > 90 ? notch < size * 2 : notch > size * 6))) {
+      if (Math.abs(to - at) < 2) go(Math.round(to) + Math.sign(dx));
+      return;
+    }
+    if (!quiet) (began = at), (pushed = 0), stop(), (speed = 0);
     pushed += dx;
-    at += (ev.deltaMode ? dx * 16 : dx) / step;
+    at += dx / step;
     lay();
     clearTimeout(quiet);
     quiet = window.setTimeout(() => {
-      const by = at - from;
-      pushed = 0;
-      go(Math.abs(by) > 0.12 ? (by > 0 ? Math.ceil(at - 0.12) : Math.floor(at + 0.12)) : from);
+      quiet = 0;
+      const on = Math.sign(pushed);
+      if (Math.abs(pushed) < Math.min(70, step * 0.12)) return go(to);
+      // a push on the way to a card helps it there. one from a card at rest goes at least one further
+      const least = Math.abs(began - to) < 0.25 ? to + on : to;
+      go(on > 0 ? Math.max(least, Math.ceil(at - 0.12)) : Math.min(least, Math.floor(at + 0.12)));
     }, 90);
   }
 
@@ -136,7 +162,7 @@
     });
     size.observe(view);
     view.addEventListener("wheel", wheel, { passive: false });
-    return () => (size.disconnect(), view.removeEventListener("wheel", wheel), stop(), clearTimeout(quiet));
+    return () => (size.disconnect(), view.removeEventListener("wheel", wheel), stop(), clearTimeout(quiet), clearTimeout(done));
   });
 </script>
 

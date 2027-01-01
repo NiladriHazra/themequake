@@ -6,4 +6,4 @@ Every page in the gallery is made up, and so is every name on it. The objects ar
 
 The painted pages are made by `paint.py` from four paintings of rocket launches by Niladri, who owns them. [ArmChair_01](https://polyhaven.com/a/ArmChair_01) is from Poly Haven too, CC0. The headline on the site is coloured from the same paintings.
 
-The typefaces are Instrument Serif, Gloock, Bagel Fat One, DM Serif Display, Rammetto One, Familjen Grotesk, Schibsted Grotesk, Syne and Fraunces, all under the SIL Open Font License.
+The typefaces are Instrument Serif, Gloock, Bagel Fat One, DM Serif Display, Rammetto One, Familjen Grotesk, Schibsted Grotesk, Syne and Fraunces, all under the SIL Open Font License. The letter on the Poster card (tools/cards) is Bagel Fat One too.

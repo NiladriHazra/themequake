@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A black hole swallows your page, shuts, and spits the other one back out. */
+/** A black hole swallows your page, draws itself in, and opens again with the other one inside. */
 declare const effect: Effect<{
   /** Size. How big the hole grows. 0.4 to 1.8, 1 as made. */
   size?: number;
@@ -24,7 +24,7 @@ declare const effect: Effect<{
   glow?: number;
   /** Stars. The stars you see where your page used to be. 0 to 4, 1 as made. */
   stars?: number;
-  /** Flash. The burst when the hole shuts. 0 to 3, 1 as made. */
+  /** Flash. A burst of light as the other page breaks through. 0 to 3, 1 as made. */
   flash?: number;
   /** Unwind. How much the new page turns as it opens up. 0 to 2.5, 1 as made. */
   unwind?: number;
