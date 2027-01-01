@@ -1,6 +1,6 @@
 import { aside, hex, mix, painted, sat, ss } from "../core/gl.js";
 import { define } from "../core/show.js";
-import { ease, inout } from "../core/trail.js";
+import { inout } from "../core/trail.js";
 
 // nothing of it is ever seen but the eyes. one big white shape each side, drawn with curves: a long tear down by the nose, a brow that sweeps up, and an outer edge torn into flames
 const CURVES = [
@@ -121,7 +121,7 @@ export default define({
   scene({ k, tools, full, w, h, opts }) {
     const size = Math.min(0.72, (w / h) * 0.68) * opts.size;
     return (t, sec, base) => {
-      const out = sat(t / 0.33), back = ease(sat((t - 0.66) / 0.2)) * sat((t - 0.655) * 400);
+      const out = sat(t / 0.33), back = inout(sat((t - 0.6) / 0.27)) * sat((t - 0.598) * 400);
       const [, open, mad, x, y] = act(t);
       const eye = [x * size, 0.02 + y * size, size * (1 + 0.012 * Math.sin(sec * 5)), Math.max(open, 0)];
       const u = { ...base, u_eye: eye, u_lid: lids(Math.max(open, 0), mad), u_string: 1 - ss(0.415, 0.5, t), u_out: out, u_back: back, u_shut: ss(0.93, 0.972, t), u_tendrils: opts.tendrils, u_goo: hex(opts.goo), u_sheen: hex(opts.sheen), u_white: hex(opts.eyes), u_gloss: opts.gloss };
