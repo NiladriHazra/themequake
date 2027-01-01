@@ -105,6 +105,30 @@
    }
   ]
  },
+ "rabbit": {
+  "file": "e72135.glb",
+  "by": "FourthGreen",
+  "url": "https://sketchfab.com/3d-models/e7213589744d436b9d96e2dbb31198a5",
+  "licence": "CC-BY-4.0",
+  "clips": {
+   "hop": [
+    "Take 001"
+   ]
+  },
+  "fur": {
+   "main": 1
+  }
+ },
+ "chimp": {
+  "file": "3ba199.glb",
+  "by": "pepetrincado",
+  "url": "https://sketchfab.com/3d-models/3ba199e0a78546598f868e86d78495a0",
+  "licence": "CC-BY-4.0",
+  "faces": 14000,
+  "fur": {
+   "main": 1
+  }
+ },
  "spider": {
   "file": "af8701.glb",
   "by": "Shadocks",

@@ -34,7 +34,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Departures | `departures.js` | An old airport board clatters through every wrong page to find the right one. |
 | Spectrum | `spectrum.js` | A laser meets a glass prism. The rainbow sweeps round once and repaints the page. |
 | Fly Down | `zip.js` | The page was only ever a jacket. Night is what it had on underneath. |
-| Swing Shift | `blind.js` | A monkey grabs the bar and rides the blind down. Three good yanks and it is night. |
+| Swing Shift | `blind.js` | A chimp grabs the bar and rides the blind down. Three good yanks and it is night. |
 | Night Shift | `night-shift.js` | Something disturbs the roost. A thousand bats carry the daylight off. |
 | Sentinel | `sentinel.js` | A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go. |
 | Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
@@ -46,7 +46,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
 | Joyride | `joyride.js` | A little yellow coupe drifts across the page, and night pours out of the tyre smoke. |
 | Deadweight | `deadweight.js` | Twenty kilos of iron lands on the page. Everything on it falls off. |
-| Moonhop | `moonhop.js` | A moon rabbit bounces across your words, curls up, and dives into the night. The splash takes the page. |
+| Moonhop | `moonhop.js` | A rabbit bounds across your words and dives nose first into the night. The splash takes the page. |
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
 | Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
 | Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |

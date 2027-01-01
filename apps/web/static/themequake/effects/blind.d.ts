@@ -1,8 +1,8 @@
 import type { Effect } from "../index.js";
 
-/** A monkey grabs the bar and rides the blind down. Three good yanks and it is night. */
+/** A chimp grabs the bar and rides the blind down. Three good yanks and it is night. */
 declare const effect: Effect<{
-  /** Monkey. 0.5 to 1.8, 1 as made. */
+  /** Chimp. 0.5 to 1.8, 1 as made. */
   size?: number;
   /** Bar. A hex colour, #d79a5b as made. */
   wood?: string;

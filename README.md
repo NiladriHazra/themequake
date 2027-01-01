@@ -38,7 +38,7 @@ People who ask for reduced motion, and browsers without WebGL2, get the theme ch
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/event-horizon.js"><img src="apps/web/static/films/event-horizon.webp" alt="Event Horizon" /></a><br /><b>Event Horizon</b><br />A black hole swallows your page, shuts, and spits the other one back out.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/symbiote.js"><img src="apps/web/static/films/symbiote.webp" alt="Symbiote" /></a><br /><b>Symbiote</b><br />Black goo swallows your page. Two eyes open in it, and look at you.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/blind.js"><img src="apps/web/static/films/blind.webp" alt="Swing Shift" /></a><br /><b>Swing Shift</b><br />A monkey grabs the bar and rides the blind down. Three good yanks and it is night.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/blind.js"><img src="apps/web/static/films/blind.webp" alt="Swing Shift" /></a><br /><b>Swing Shift</b><br />A chimp grabs the bar and rides the blind down. Three good yanks and it is night.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-glass.js"><img src="apps/web/static/films/liquid-glass.webp" alt="Liquid Glass" /></a><br /><b>Liquid Glass</b><br />A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.</td>
@@ -47,7 +47,7 @@ People who ask for reduced motion, and browsers without WebGL2, get the theme ch
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/meteor.js"><img src="apps/web/static/films/meteor.webp" alt="Meteor" /></a><br /><b>Meteor</b><br />A rock falls right across your page, lands by your switch, and the page burns away from it.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/moonhop.js"><img src="apps/web/static/films/moonhop.webp" alt="Moonhop" /></a><br /><b>Moonhop</b><br />A moon rabbit bounces across your words, curls up, and dives into the night. The splash takes the page.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/moonhop.js"><img src="apps/web/static/films/moonhop.webp" alt="Moonhop" /></a><br /><b>Moonhop</b><br />A rabbit bounds across your words and dives nose first into the night. The splash takes the page.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/portal.js"><img src="apps/web/static/films/portal.webp" alt="Portal" /></a><br /><b>Portal</b><br />Draw a circle in the air with sparks. Step through to the other side.</td>
 </tr>
 <tr>

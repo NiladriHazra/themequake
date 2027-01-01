@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A moon rabbit bounces across your words, curls up, and dives into the night. The splash takes the page. */
+/** A rabbit bounds across your words and dives nose first into the night. The splash takes the page. */
 declare const effect: Effect<{
   /** Moonlight. A hex colour, #ffe9a8 as made. */
   glow?: string;
