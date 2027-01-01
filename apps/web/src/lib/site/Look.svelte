@@ -30,6 +30,8 @@
     border-radius: 8px;
     overflow: hidden;
     color: #24231f;
+    /* the words on the switches are part of the object, not of the page */
+    font-family: ui-sans-serif, system-ui, sans-serif;
     background: radial-gradient(90% 90% at 24% 0%, #ffffff5c, #fff0) var(--day);
     transition: background-color 0.45s var(--ease), color 0.3s;
   }

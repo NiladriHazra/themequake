@@ -111,11 +111,10 @@ Mat mat(float id,vec3 p,vec3 n){
     glsl: `
 float ang(){return mix(.96,-.96,x);}
 vec2 map(vec3 p){
-  float r=length(p.xy);vec2 q=rot(ang())*p.xy;float a=atan(q.y,q.x);
+  float r=length(p.xy);vec2 q=rot(ang())*p.xy;
   float skirt=lift(r-.86,p.z-.03,.06,.03);
-  float teeth=.016*smoothstep(.42,.2,abs(fract(a*48./6.28318)-.5));
   float top=.5-press*.04;
-  float grip=lift(r-.71-teeth*step(p.z,top-.07),p.z-top*.5,top*.5,.045)*.85;
+  float grip=lift(r-.71,p.z-top*.5,top*.5,.045)*.85;
   // the face is dished a little
   grip=smax(grip,-(length(p-vec3(0,0,top+2.9))-2.935),.012);
   float line=max(box(q-vec2(0,.45),vec2(.022,.17),.022),abs(p.z-top)-.05);
@@ -278,7 +277,7 @@ vec2 map(vec3 p){
   float r=length(p.xy),a=atan(p.y,p.x)+x*1.1;
   float teeth=.02*smoothstep(.34,.16,abs(fract(a*40./6.28318)-.5));
   float ring=lift(abs(r-.86)-.125-teeth*step(.86,r),p.z-.16,.22,.05)*.9;
-  float lip=lift(abs(r-.7)-.045,p.z-.06,.17,.02);
+  float lip=lift(abs(r-.705)-.045-max(.23-p.z,0.)*.14,p.z-.06,.17,.03)*.95;
   vec2 d=near(vec2(ring,1.),vec2(lip,3.));
   d=near(d,vec2(max(r-.74,p.z-.035),2.));
   return near(d,vec2(p.z,0.));
@@ -320,7 +319,7 @@ vec2 map(vec3 p){
   body=smax(body,-max(cut,pill+.1),.03);
   float c=mix(-GO,GO,x),far=clamp(press,0.,1.)*.1;
   vec2 q=p.xy-vec2(c,0);
-  float knob=lift(box(q,vec2(.8+far,.8),.8),p.z-.16,.22,.1);
+  float knob=lift(box(q,vec2(.8+far,.8),.8)+max(.28-p.z,0.)*.14,p.z-.16,.22,.1);
   knob=smax(knob,-(length(vec3(q*vec2(.9,1.),p.z-3.05))-2.72),.06);
   return near(near(vec2(body,1.),vec2(knob,2.)),vec2(max(p.z,-pill-.05),0.));
 }
