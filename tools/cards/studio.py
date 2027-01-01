@@ -335,7 +335,7 @@ def aperture(dark):
     i = np.arange(K * M).reshape(M, K); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); leaves = []
     for j in range(n): o = thing('blade', np.zeros((K * M, 3)), q, blade); k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = .005; k.offset = 0; v = o.modifiers.new('e', 'EDGE_SPLIT'); v.split_angle = math.radians(40); leaves.append(o)
     def put(t):
-        shut = ss(0, .46, t) * (1 - ss(.54, 1, t)); ph = mix(.0, 1.0, shut ** .8); c, d = math.cos(ph), math.sin(ph); fx, fy = flat[:, 0] * c - flat[:, 1] * d + piv, flat[:, 0] * d + flat[:, 1] * c; way = np.mod(np.arctan2(fy, fx) + .7, math.tau); far = np.minimum(1, 1.03 / np.maximum(np.hypot(fx, fy), .01)); fx, fy = fx * far, fy * far
+        shut = ss(0, .46, t) * (1 - ss(.54, 1, t)); ph = shut ** .8; ph = ph if ph < .5 else .5 + .40 * math.tanh((ph - .5) / .40); c, d = math.cos(ph), math.sin(ph); fx, fy = flat[:, 0] * c - flat[:, 1] * d + piv, flat[:, 0] * d + flat[:, 1] * c; way = np.mod(np.arctan2(fy, fx) + .7, math.tau); far = np.minimum(1, 1.03 / np.maximum(np.hypot(fx, fy), .01)); fx, fy = fx * far, fy * far
         for j, o in enumerate(leaves):
             a = j / n * math.tau + shut * .5; ca, sa = math.cos(a), math.sin(a); reshape(o, np.stack([fx * ca - fy * sa, fx * sa + fy * ca, .235 - .040 * way], -1))
         night = float(t > .5); eyelight.default_value = np.float64(.30) * (night if dark else 1 - night); reshape(eyeball, np.stack([gx, gy, .02 + .09 * (1 - gx ** 2 - gy ** 2)], -1), night=0 * gx + (1 - night if dark else night))
