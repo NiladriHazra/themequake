@@ -150,7 +150,8 @@ const quiet = () => !now && !busy && !document.hidden && performance.now() - rol
 /** Gets these effects ready in quiet moments, first to last. A new list takes the place of the old one. */
 export function early(list) {
   listen();
-  line = list.filter((e) => !stage().hot.has(e.fx.id));
+  // the one on the button always comes first
+  line = [next, ...list].filter((e) => e && !stage().hot.has(e.fx.id));
   if (!walking) (walking = true), walk().finally(() => (walking = false));
 }
 async function walk() {
@@ -536,6 +537,7 @@ export function define(fx) {
         await Promise.all([fx.rust && loadCore(), warmCapture(), ...(fx.cast || []).map(fetchCast)]);
         program(stage(), fx);
         later(60);
+        early(line);
       },
       play: (click) => run(fx, opts, click),
       turn: () => !!now && ((now.dir *= -1), true),
