@@ -192,8 +192,10 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
       if (i >= 0) mine.ms = Math.min(mine.ms, performance.now() - from);
     }
-    // a card at rest looks slower than it is, so this never starts below three quarters. the run itself knows better
-    while (mine.step < 2 && mine.ms * STEPS[mine.step] ** 2 > 14) mine.step++;
+    // a smooth first play matters most, and a light effect grows back to full size within a few
+    const cost = () => mine.ms * STEPS[mine.step] ** 2;
+    while (cost() > (mine.step < 2 ? 9 : 11) && mine.step < 3) mine.step++;
+    mine.most = mine.step;
     mine.known = true;
     // the next size down is made ready as well: making it in the middle of a run would be the stutter it is there to prevent
     const step = mine.step;
