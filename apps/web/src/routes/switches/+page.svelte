@@ -11,7 +11,7 @@
   import { looks } from "$lib/switches";
 
   // the quiet ones: all a second or less
-  const quiet = ["hairline", "iris", "sheet", "louvre", "read-through", "dusk", "soft-focus", "flip-card"];
+  const quiet = ["hairline", "iris", "sheet", "louvre", "read-through", "dusk", "soft-focus"];
   let effect = $state("louvre");
   let ready = $state(false);
   onMount(() => {

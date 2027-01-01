@@ -163,7 +163,7 @@ theme.use(hairline);
 
 `theme` also has `mode`, `dark`, `set("light" | "dark" | "system")`, `toggle()` and `watch(callback)`. For `data-theme="dark"` set `theme.attribute = "data-theme"`. Don't point `themequake()` at a `<theme-switch>` as well: `theme.use()` takes its place.
 
-Quiet effects that suit a real product: `hairline`, `iris`, `sheet`, `louvre`, `read-through`, `dusk`, `soft-focus` and `flip-card`. They take a second or less.
+Quiet effects that suit a real product: `hairline`, `iris`, `sheet`, `louvre`, `read-through`, `dusk` and `soft-focus`. They take a second or less.
 
 ## Options
 
