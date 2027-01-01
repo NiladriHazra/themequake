@@ -25,7 +25,7 @@ vec3 lair(vec2 at, vec3 eye, vec2 cutAt) {
   vec2 toward = clamp(cutAt * .5, vec2(-.05), vec2(.05)) * (1. - ss(.40, .50, t));
   vec2 m = vec2(abs(p.x), p.y); float side = p.x < 0. ? -1. : 1.;
   // the head, and two ears that turn a little
-  float head = oval(p - vec2(0., -.03), vec2(.80, .66)); vec2 e = turn(-.30 + .05 * sin(T * 3. + side), m - vec2(.47, .50)); float ear = smin(9., -smin(-dot(vec2(abs(e.x), e.y), vec2(.90, .43)) + .205, e.y + .12, .10), .01);
+  float head = oval(p - vec2(0., -.03), vec2(.79 - .13 * ss(-.10, -.60, p.y), .66)); vec2 e = turn(-.30 + .05 * sin(T * 3. + side), m - vec2(.47, .50)); float ear = smin(9., -smin(-dot(vec2(abs(e.x), e.y), vec2(.90, .43)) + .205, e.y + .12, .10), .01);
   float face = smin(head, ear, .12);
   vec2 from = m - vec2(.06, -.16); float an = atan(from.y, from.x), far = length(from);
   float hair = vn(vec2(an * 46., far * 7.)) * .6 + vn(vec2(an * 110. + 9., far * 13.)) * .4;
@@ -36,13 +36,18 @@ vec3 lair(vec2 at, vec3 eye, vec2 cutAt) {
   coat += mix(vec3(.30, .34, .46), eye, .25) * exp(-abs(face + .03) * 20.) * hair * .55;
   // inside of the ear, the bridge of the nose, the muzzle
   coat = mix(coat, vec3(.20, .10, .12) * (.5 + .7 * hair), ss(.0, -.09, ear + .07) * ss(.52, .62, p.y) * .7);
-  float muzzle = oval(m - vec2(.115, -.345), vec2(.17, .13)); coat += (u_fur * 1.4 + .035) * ss(.06, -.10, muzzle) * (.5 + .8 * hair);
-  coat *= 1. - .65 * exp(-abs(m.x - .012) * 70.) * ss(-.25, -.29, p.y) * ss(-.42, -.38, p.y); coat *= 1. - .6 * exp(-abs(length(m - vec2(.10, -.36)) - .10) * 60.) * ss(-.37, -.41, p.y);
+  // two soft pads lit from above, rows of whisker roots, a chin, and the line of the mouth curling up between them
+  vec2 pad = (m - vec2(.112, -.350)) / vec2(.150, .112); float dome = sat(1. - dot(pad, pad)), bulge = sqrt(dome), chin = sat(1. - dot((p - vec2(0., -.490)) / vec2(.115, .065), (p - vec2(0., -.490)) / vec2(.115, .065)));
+  float nap = vn(vec2((m.x - .05) * 34. + (p.y + .25) * 12., p.y * 70. + m.x * 26.)) * .5 + .5 * hair;
+  coat += (u_fur * 1.1 + .022) * (ss(0., .8, dome) * (.35 + .75 * sat(.55 + pad.y * .6)) + ss(0., .7, chin) * .45) * (.35 + .85 * nap);
+  for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { vec2 dot_ = m - vec2(.115 + .034 * float(j) + .008 * float(i), -.318 - .026 * float(i) + .006 * float(j)); coat *= 1. - .55 * ss(.0055, .002, length(dot_)); }
+  float grin = abs(p.y + .418 - .030 * (1. - cos(m.x * 21.)) * .5 - m.x * .05) + 9. * max(m.x - .155, 0.);
+  coat *= 1. - .85 * ss(.0075, .0015, m.x) * ss(-.262, -.275, p.y) * ss(-.424, -.414, p.y); coat *= 1. - .85 * ss(.010, .002, grin) * ss(.165, .09, m.x);
   vec2 no = p - vec2(0., -.235); float nose = smin(oval(no - vec2(0., .008), vec2(.075, .034)), oval(no - vec2(0., -.022), vec2(.030, .034)), .03); vec3 pink = vec3(.34, .17, .18) * (.55 + 9. * max(no.y + .03, 0.)) + vec3(.5) * ss(.022, .0, length((no - vec2(-.022, .020)) * vec2(.7, 1.6)));
   pink *= 1. - .8 * ss(.016, .004, length((abs(no.x) - .034) * vec2(1.) + 0.) + abs(no.y + .004) * .6); coat = mix(coat, pink, ss(.004, -.006, nose));
   c = mix(c, coat, body);
   // whiskers, one side and the other, moving when it breathes
-  for (int i = 0; i < 4; i++) { float n = float(i), x = (m.x - .17) / .72; if (x < 0. || x > 1.) continue; float y = -.335 - n * .030 + x * (.20 - n * .105) - x * x * (.10 + .015 * n) + .010 * sin(T * 2.6 + n + side); c += mix(vec3(.55), eye, .3) * ss(.0045 * (1.1 - x), .0, abs(p.y - y) - .0012) * (1. - x * .6) * (.25 + .6 * ss(1.1, .2, x)); }
+  for (int i = 0; i < 4; i++) { float n = float(i), x = (m.x - .17) / .72; if (x < 0. || x > 1.) continue; float y = -.335 - n * .030 + x * (.20 - n * .105) - x * x * (.10 + .015 * n) + .010 * sin(T * 2.6 + n + side); c += mix(vec3(.55), eye, .3) * ss(.0045 * (1.1 - x), .0, abs(p.y - y) - .0012) * (1. - x * .6) * (.25 + .6 * ss(1.1, .2, x)) * ss(0., .10, x); }
   // the eyes. round, a dark rim, a corner that runs down to the nose
   vec2 r = turn(.26, eyeAt); float w = .245, x = r.x / w; float k = max(1. - x * x, 0.);
   float up = (.190 * pow(k, .62) + .018 * x) * mix(1., .0, shut) * (1. - sly) - .02 * shut * k, lo = -(.165 * pow(k, .72) + .03 * max(-x, 0.) * k) * mix(1., .0, shut) * (1. - .5 * sly) - .02 * shut * k - .002;
@@ -58,7 +63,7 @@ vec3 lair(vec2 at, vec3 eye, vec2 cutAt) {
     iris += mix(eye, vec3(1., .9, .5), .5) * exp(-max(slit, 0.) * 60.) * .25; iris *= ss(-.002, .008, slit);
     // the lid throws a shadow, the eye is wet
     iris *= .22 + .78 * ss(0., .085, up - r.y); iris *= .5 + .5 * ss(0., .03, -d);
-    vec2 win = turn(-.15, o - vec2(-.060 * side, .070)); iris += vec3(1., 1., .97) * ss(.008, -.004, max(abs(win.x) - .032, abs(win.y) - .024 - .1 * win.x * side)) * .95;
+    vec2 win = turn(-.15, o - vec2(-.060 * side, .070)); iris += vec3(.93, .97, 1.) * (ss(.036, .018, length(win * vec2(1., 1.25))) * .95 + ss(.016, .006, length(o - vec2(.062 * side, -.070))) * .4);
     iris += mix(vec3(.8), eye, .5) * ss(.030, .0, abs(length(o - vec2(0., .02)) - .15)) * ss(-.04, -.15, o.y) * .22;
     c = mix(c, iris, ss(0., .007, -d) * ss(0., .12, awake));
   }
@@ -74,11 +79,13 @@ float curl = u_curl; slope = u_slant * .42;
 float rip = sat((t - .17) / .13);
 float rush = rip * rip * (3. - 2. * rip);
 float cy = mix(1.75, .34, ease(t / .10)) + .06 * sin(sat((t - .10) / .07) * PI);
-cy = mix(cy, -4.6, rush);
+cy = mix(cy, -1.16, rush);
+// how deep it has cut stays, the paw does not: it draws back up and out, and the strips go with it
+float deep = cy, back = sat((t - .305) / .15); back = back * back * back * (back * (6. * back - 15.) + 10.); cy = mix(cy, 2.5, back);
 float jolt = exp(-pow((t - .235) / .045, 2.));
 vec2 p = p0 + vec2(sin(T * 71.), cos(T * 83.)) * .012 * jolt;
 float pressed = ss(.085, .10, t);
-float cutY = mix(3., cy + .08, pressed);
+float cutY = mix(3., deep + .08, pressed);
 // Which strip is this, and how far down has it rolled?
 float k = 0.;
 float near = 9.;
@@ -129,13 +136,13 @@ c = mix(c, b, paper * ss(1., 1. - .012 / roll, abs(y)));
 c *= 1. - .45 * exp(-(r - roll) / (roll * 1.1)) * paper * (1. - day);
 }
 // The paw.
-if (t < .32) {
+if (t < .455) {
 vec2 along = normalize(vec2(slope, 1.));
 vec2 home = vec2(lane(1.5, cy), cy);
 vec2 q = p - home; q = vec2(q.x * along.y - q.y * along.x, dot(q, along));
 float g = gap / .21;
 q /= g;
-float push = ss(.09, .13, t);
+float push = ss(.09, .13, t) * (1. - ss(.0, .25, back));
 q.y /= 1. + .16 * rush * (1. - rush) * 4.;
 float hair = (vn(vec2(q.x * 60., q.y * 20.)) - .5) * .013 + (vn(vec2(q.x * 130., q.y * 44.)) - .5) * .010;
 float body = smin(cap(q, vec2(0., .62), vec2(.22, 10.), .26, .50), length((q - vec2(0., .44)) * vec2(.84, 1.)) - .285, .16);

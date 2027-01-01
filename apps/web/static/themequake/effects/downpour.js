@@ -12,13 +12,13 @@ vec4 water(vec2 p,float k,float n){ vec3 a=beads(p,n,3.,k*.75),b=beads(p*1.0+4.,
 vec3 glass(vec3 q,vec2 p,bool now,float mist){ vec2 at=p-q.xy*.10*step(.001,q.z)*(.6+q.z); float lod=q.z>.07?0.:mist*5.6; vec2 uv=clamp(toP(at)/u_size,.001,.999); vec3 c; if(lod<.05) c=now?Next(at):Was(at); else { c=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*2.399,r=sqrt((float(i)+.5)/8.); vec2 u=uv+vec2(cos(a),sin(a))*r*.011*mist*vec2(1./asp,1.); c+=now?textureLod(u_new,u,lod*.72).rgb:textureLod(u_old,u,lod*.72).rgb; } c/=8.; }
   if(q.z>.07){ float up=dot(normalize(q.xy+1e-4),normalize(vec2(-.5,.8))); float l=length(q.xy); c*=1.-.55*ss(.55,1.,l)*(.6-.4*up); c+=pow(sat(up),3.)*ss(.45,.8,l)*ss(1.,.88,l)*.55; c+=ss(.2,.1,length(q.xy-vec2(-.3,.45)))*.8; } return c; }
 void main(){ vec2 p=start(); float n=6.2/u_size2;
-  float wet=ss(.0,.36,t)*u_rain; float k=sat((t-.40)/.34); k=k*k*(3.-2.*k); vec2 piv=vec2(asp*.10,-1.42); vec2 d=p-piv; float th=atan(d.x,d.y); float open=atan(asp+.6,.35)+.12; ang=mix(-open,open,k);
-  float bow=.018*sin(length(d)*3.)*sin(k*PI); front=(th-ang+bow)*length(d); // left of the blade is behind it
-  bool gone=front<0.; float bolt=pow(sat(1.-abs(t-.33)/.018),2.)+.7*pow(sat(1.-abs(t-.372)/.014),2.); bolt*=u_storm;
+  float wet=ss(.0,.36,t)*u_rain; float k=sat((t-.385)/.375); k=k<.28?k*k/.4032:k>.72?1.-(1.-k)*(1.-k)/.4032:(k-.14)/.72; vec2 piv=vec2(asp*.10,-1.42); vec2 d=p-piv; float th=atan(d.x,d.y); float open=atan(asp+.6,.35)+.12; ang=mix(-open,open,k);
+  float bow=.030*length(d)*length(d)*.5*sin(k*PI); front=(th-ang+bow)*length(d); // left of the blade is behind it
+  bool gone=front<0.; float b1=t-.300; float bolt=b1<0.?0.:ss(0.,.022,b1)*exp(-b1*30.)*1.15; bolt*=u_storm;
   float dim=wet*.34*(1.-k)+0.; vec3 c;
   if(!gone){ vec4 w=water(p,wet,n); float m=u_mist*ss(.02,.38,t); c=glass(w.xyz,p,false,m); float grey=dot(c,vec3(.3,.6,.1)); c=mix(c,vec3(grey)*vec3(.86,.94,1.02),.45*m*(1.-D*.0)); c=mix(c,c*.72+.02,ss(0.,.38,t)*D); c=mix(c,vec3(.74,.79,.84),.24*m*(w.z>.07?0.:1.)*(D>.5?.55:1.));
     // the blade shoves a ridge of water along in front of it
-    float rd=front-.012; float lump=.026+.022*vn(vec2(length(d)*16.,T*7.))+.02*vn(vec2(length(d)*41.,T*11.)); if(k>0.&&k<1.&&rd<lump){ float s=sat(rd/lump); float z=sqrt(max(1.-pow(s*2.-1.,2.),0.)); vec2 tn=vec2(cos(ang),-sin(ang)); vec3 rf=Was(p-tn*(s-.5)*.22); c=mix(c,rf*(.62+.5*z)+pow(z,14.)*.65*ss(.25,.6,s),.9); } }
+    float rd=front-.012; float lump=.026+.022*vn(vec2(length(d)*16.,T*3.))+.02*vn(vec2(length(d)*41.,T*4.5)); if(k>0.&&k<1.&&rd<lump){ float s=sat(rd/lump); float z=sqrt(max(1.-pow(s*2.-1.,2.),0.)); vec2 tn=vec2(cos(ang),-sin(ang)); vec3 rf=Was(p-tn*(s-.5)*.22); c=mix(c,rf*(.62+.5*z)+pow(z,14.)*.65*ss(.25,.6,s),.9); } }
   else { float since=sat((k-sat((th+open)/(2.*open)))*1.2+max(t-.74,0.)*1.5); float dry=1.-ss(.76,.95,t); float again=.34*ss(.12,.5,since)*dry*u_rain; vec4 w=water(p+7.,again,n); if(w.z<=.07) w=vec4(0.); c=glass(w.xyz,p,true,0.);
     float sm=vn(vec2(length(d)*150.,th*3.)); float film=exp(-since*9.)*(1.-since); c+=ss(.6,.95,sm)*film*.10*dry; c+=film*.05*vn(vec2(length(d)*44.,th*2.)); }
   // rubber and steel
