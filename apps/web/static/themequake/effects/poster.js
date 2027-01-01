@@ -15,10 +15,12 @@ const JUMP = `uniform sampler2D u_a; uniform float u_step; void main(){ ivec2 p=
 const FAR = `uniform sampler2D u_a; void main(){ vec4 v=texelFetch(u_a,ivec2(gl_FragCoord.xy),0); vec2 d=vec2(length(v.xy),length(v.zw))*u_cell; o=vec4(d,d); }`;
 const SOFT = `uniform sampler2D u_a; uniform vec2 u_dir; void main(){ vec2 s=vec2(textureSize(u_a,0)),u=gl_FragCoord.xy/s; vec4 c=texture(u_a,u); vec2 m=vec2(0.); float w=0.; for(int i=-8;i<=8;i++){ float g=exp(-float(i*i)/26.); m+=texture(u_a,u+u_dir*float(i)*1.5/s).zw*g; w+=g; } o=vec4(c.xy,m/w); }`;
 
-const BODY = `uniform sampler2D u_field,u_solids; uniform float u_core; uniform vec3 u_letter,u_line; uniform float u_band,u_flow;
+const BODY = `uniform sampler2D u_field,u_solids; uniform float u_core; uniform vec3 u_letter,u_line; uniform float u_band,u_flow,u_fat,u_jelly,u_run,u_hue,u_vivid,u_rim,u_pen,u_worn,u_duo;
 float io(float k){ k=sat(k); return k*k*k*(k*(k*6.-15.)+10.); }
 vec3 paint(float i){ i=mod(i,7.); return i<1.?vec3(.97,.71,.17):i<2.?vec3(.92,.33,.53):i<3.?vec3(.11,.59,.57):i<4.?vec3(.94,.42,.13):i<5.?vec3(.49,.22,.58):i<6.?vec3(.96,.88,.72):vec3(.86,.23,.13); }
 vec3 mate(float i){ i=mod(i,7.); return i<1.?vec3(.95,.53,.13):i<2.?vec3(.77,.20,.52):i<3.?vec3(.13,.38,.60):i<4.?vec3(.88,.24,.13):i<5.?vec3(.76,.22,.55):i<6.?vec3(.96,.76,.45):vec3(.80,.18,.42); }
+// the same paints, turned round the colour wheel and with more or less colour in them
+vec3 mixed(vec3 c){ if(u_hue!=0.){ float a=u_hue*TAU; vec3 k=vec3(.57735); c=c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)); } if(u_vivid!=1.) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,u_vivid); return clamp(c,0.,1.); }
 float ch; float sm(vec2 p){ return vn(p)*.72+vn(p*1.9+5.)*.28; }
 float far(vec2 q){ vec4 f=texture(u_field,vec2(q.x,u_size.y-q.y)/u_size); float a=mix(f.x,f.z,ss(3.,26.,f.x)*.9),b=mix(f.y,f.w,ss(3.,26.,f.y)*.9); return mix(a,b,ch); }
 float hard(vec2 q){ vec4 f=texture(u_field,vec2(q.x,u_size.y-q.y)/u_size); return mix(f.x,f.y,ch); }
@@ -29,17 +31,17 @@ void main(){ start(); vec2 P=v_uv*u_size; float U=u_unit; ch=ss(.40,.60,t);
   float K=.26*u_size.y; float g1=io((t-.03)/.47)*.985,g2=io((1.-t-.02)/.46)*.985; float R1=K*g1/(1.-g1),R2=K*g2/(1.-g2); float R=min(R1,R2)+ (t<=0.||t>=1.?-9.:0.); 
   vec3 page=t<.5?Was(toU(P)):Next(toU(P)); vec3 c=page; float px=1./u_px; 
   // rings
-  float bw=30.*U*u_band; float x=(d-T*104.*U)/bw; x+=.30*sin(x*1.9+w2.x*5.); vec2 gx=vec2(dFdx(x),dFdy(x)); float G=max(length(gx)*u_px,.35/bw); float i=floor(x),f=fract(x); vec3 a=paint(i*3.+700.),b=mate(i*3.+700.); float grain=vn(P*1.9)*.6+vn(P*.75)*.4; vec3 ring=mix(a,b,ss(.15,1.,f+.30*(grain-.5))); ring*=1.+.13*(ss(.0,.3,f)-1.)*1.; 
-  float pen=(1.25+.9*vn(P/(26.*U)))*U; float edge=min(f,1.-f)/G; ring=mix(u_line,ring,ss(pen-.6*px,pen+.6*px,edge)); 
+  float bw=30.*U*u_band; float x=(d-T*104.*u_run*U)/bw; x+=.30*sin(x*1.9+w2.x*5.); vec2 gx=vec2(dFdx(x),dFdy(x)); float G=max(length(gx)*u_px,.35/bw); float i=floor(x),f=fract(x); vec3 a=mixed(paint(i*3.+700.)),b=mixed(mate(i*3.+700.)); float grain=vn(P*1.9)*.6+vn(P*.75)*.4; vec3 ring=mix(a,b,ss(.15,1.,f+.30*(grain-.5))); ring*=1.+.13*(ss(.0,.3,f)-1.)*1.; 
+  float pen=(1.25+.9*vn(P/(26.*U)))*U*u_pen; float edge=min(f,1.-f)/G; ring=mix(u_line,ring,ss(pen-.6*px,pen+.6*px,edge)); 
   // old poster ink: thin in places, and never quite flat
-  ring*=1.-.10*(fbm(P/(7.*U))-.5)-.05*grain; ring=mix(ring,vec3(.96,.88,.72),.16*ss(.66,.80,fbm(P/(3.1*U)+9.))); 
+  ring*=1.-(.10*(fbm(P/(7.*U))-.5)+.05*grain)*u_worn; ring=mix(ring,vec3(.96,.88,.72),.16*u_worn*ss(.66,.80,fbm(P/(3.1*U)+9.))); 
   float on=ss(0.,.35,env); float in1=ss(-.7*px,.7*px,R-d)*on; c=mix(c,ring,in1); c=mix(c,u_line,ss(3.4*U+.7*px,3.4*U-.7*px,abs(R-d))*ss(0.,7.*U,R)*step(d,R+4.*U)*on); 
   // the letters: fat, dark-edged, and a little like jelly
-  float free=ss(u_core*1.2,u_core*1.2+46.*U,texture(u_solids,vec2(P.x,u_size.y-P.y)/u_size).x); vec2 j=vec2(sin(P.y/(38.*U)+T*4.),cos(P.x/(44.*U)+T*3.6))*2.*U*env+vec2(sin(P.y/(70.*U)+T*2.1)*5.,sin(P.x/(118.*U)-T*2.6)*8.)*U*env*free; float dl=far(P+j); float big=ss(27.*U,15.*U,texture(u_solids,vec2(P.x,u_size.y-P.y)/u_size).y)*free; float r=(mix(5.4,19.+5.*sin(P.x/(61.*U)+T*1.3),big)+.9*sin(T*5.+P.x/(90.*U)))*U*env; float rim=r+(3.6+1.4*sin(T*3.+P.x/(160.*U)))*U*env; 
+  float free=ss(u_core*1.2,u_core*1.2+46.*U,texture(u_solids,vec2(P.x,u_size.y-P.y)/u_size).x); vec2 j=vec2(sin(P.y/(38.*U)+T*4.),cos(P.x/(44.*U)+T*3.6))*2.*U*env+vec2(sin(P.y/(70.*U)+T*2.1)*5.,sin(P.x/(118.*U)-T*2.6)*8.)*U*env*free; j*=u_jelly; float dl=far(P+j); float big=ss(27.*U,15.*U,texture(u_solids,vec2(P.x,u_size.y-P.y)/u_size).y)*free; float r=(mix(5.4,19.+5.*sin(P.x/(61.*U)+T*1.3),big)+.9*sin(T*5.+P.x/(90.*U)))*U*env*u_fat; float rim=r+(3.6+1.4*sin(T*3.+P.x/(160.*U)))*U*env*u_rim; 
   float sd=texture(u_solids,vec2(P.x,u_size.y-P.y)/u_size).x-u_core; float blk=ss(.7*px,-.7*px,sd); 
   c=mix(c,u_line,ss(rim+.7*px,rim-.7*px,dl)*ss(.04,.30,env)); float e=3.*U; vec2 gr=vec2(far(P+j+vec2(e,0.))-far(P+j-vec2(e,0.)),far(P+j+vec2(0.,e))-far(P+j-vec2(0.,e)))/(2.*e); float hh=sat(dl/max(r,.01)); float gs=2.6*U; vec2 gw2=vec2(hard(P+j+vec2(gs,0.))-hard(P+j-vec2(gs,0.)),hard(P+j+vec2(0.,gs))-hard(P+j-vec2(0.,gs)))/(2.*gs); float seam=ss(.80,.50,length(gw2))*ss(1.2*U,2.4*U,hard(P+j))*big*ss(.10,.45,env); vec3 N=normalize(vec3(gr*hh*hh*1.5,1.)); float low=ss(.25,.95,fract(P.y/(128.*U)+.12)); float ln=.5+.5*sin(P.x/(150.*U)+P.y/(44.*U)-T*2.2); vec3 jel=mix(mix(u_letter,vec3(1.,.45,.16),.35),vec3(1.,.82,.27),ss(.2,.8,ln)); jel=mix(jel,vec3(1.,.93,.72),.35*ss(.55,.1,hh)); jel*=.90+.34*dot(N.xy,normalize(vec2(-.5,-.85)))*hh; jel+=pow(sat(dot(N,normalize(vec3(-.42,-.62,.66)))),26.)*.55*ss(.2,.8,hh); jel*=1.-.07*grain; 
   // a picture is not a letter. it keeps its shape and takes the poster's colours
-  float fr=(P.y/u_size.y*.55+P.x/u_size.x*.45); float wet=(t-.30)*2.5-fr+.30*w.x+.26*w2.y; float cp=ss(-.006,.006,wet); float lip=ss(-.004,.002,wet+.052)*ss(.004,-.002,wet)*ss(.24,.32,t)*ss(.84,.76,t); vec3 pic=mix(Was(toU(P)),Next(toU(P)),cp); float L=dot(pic,vec3(.3,.59,.11)); vec3 duo=L<.5?mix(mix(u_line,vec3(.49,.22,.58),ss(0.,.28,L)),vec3(.92,.33,.53),ss(.22,.5,L)):mix(vec3(.94,.42,.13),vec3(.97,.80,.35),ss(.5,.95,L)); float st=abs(fract(L*5.+.12*(grain-.5))-.5); duo*=1.-.25*ss(.47,.5,st); duo=mix(duo,mix(vec3(.11,.59,.57),vec3(.96,.88,.72),ss(-.045,-.008,wet+.02*(grain-.5))),lip); duo=mix(duo,u_line,(ss(.008,.004,abs(wet+.052))+ss(.007,.004,abs(wet)))*ss(.24,.32,t)*ss(.84,.76,t)); jel=mix(jel,mix(pic,duo,.90*ss(.02,.22,t)*ss(.98,.78,t)),blk); 
+  float fr=(P.y/u_size.y*.55+P.x/u_size.x*.45); float wet=(t-.30)*2.5-fr+.30*w.x+.26*w2.y; float cp=ss(-.006,.006,wet); float lip=ss(-.004,.002,wet+.052)*ss(.004,-.002,wet)*ss(.24,.32,t)*ss(.84,.76,t); vec3 pic=mix(Was(toU(P)),Next(toU(P)),cp); float L=dot(pic,vec3(.3,.59,.11)); vec3 duo=L<.5?mix(mix(u_line,vec3(.49,.22,.58),ss(0.,.28,L)),vec3(.92,.33,.53),ss(.22,.5,L)):mix(vec3(.94,.42,.13),vec3(.97,.80,.35),ss(.5,.95,L)); float st=abs(fract(L*5.+.12*(grain-.5))-.5); duo*=1.-.25*ss(.47,.5,st); duo=mix(duo,mix(vec3(.11,.59,.57),vec3(.96,.88,.72),ss(-.045,-.008,wet+.02*(grain-.5))),lip); duo=mix(duo,u_line,(ss(.008,.004,abs(wet+.052))+ss(.007,.004,abs(wet)))*ss(.24,.32,t)*ss(.84,.76,t)); jel=mix(jel,mix(pic,duo,.90*u_duo*ss(.02,.22,t)*ss(.98,.78,t)),blk); 
   // the letter as it was set stays printed inside the fat one, so small text can still be read
   vec2 q=toU(P+j); vec3 gw=textureLod(u_old,vec2(.004,.5),3.).rgb,gn=textureLod(u_new,vec2(.004,.5),3.).rgb; float core=mix(ss(.22,.75,distance(Was(q),gw)),ss(.22,.75,distance(Next(q),gn)),ch)*(1.-blk); jel=mix(jel,mix(page,u_line,ss(.05,.5,env)),core*mix(1.,mix(.80,.0,big),ss(0.,.8,env))); jel=mix(jel,u_line,seam*(1.-blk));
   c=mix(c,jel,ss(r+.7*px,r-.7*px,dl)*mix(on,ss(0.,.2,env),blk)*step(.0001,env)); o=vec4(c,1.); }`;
@@ -49,11 +51,21 @@ export default define({
   name: "Poster",
   line: "The letters swell, and inked bands of colour pour out of them until the page is a poster.",
   seconds: 3,
+  moments: [[0, "Swells"], [0.3, "Floods the page"], [0.64, "Settles"]],
   controls: {
-    letters: { label: "Letters", type: "color", value: "#f0441c" },
-    ink: { label: "Ink", type: "color", value: "#1e1412" },
-    band: { label: "Band width", min: 0.5, max: 2.2, step: 0.05, value: 1 },
-    flow: { label: "How wet", min: 0, max: 1.8, step: 0.05, value: 1 },
+    letters: { group: "Letters", label: "Colour", hint: "The colour the letters swell up in.", at: 0.5, near: 1.5, eye: [0.33, 0.55], type: "color", value: "#f0441c" },
+    fat: { group: "Letters", label: "Swelling", hint: "How fat the letters get.", at: 0.5, near: 1.5, eye: [0.33, 0.55], ends: ["Barely", "Bursting"], min: 0.2, max: 1.6, step: 0.05, value: 1 },
+    jelly: { group: "Letters", label: "Wobble", hint: "How much the letters shake like jelly.", at: 0.5, near: 1.5, eye: [0.33, 0.55], move: [0.35, 0.62], ends: ["Still", "Like jelly"], min: 0, max: 2.5, step: 0.05, value: 1 },
+    band: { group: "Bands", label: "Width", hint: "How wide each band of colour is.", at: 0.5, ends: ["Thin", "Broad"], min: 0.5, max: 2.2, step: 0.05, value: 1, unit: "×" },
+    run: { group: "Bands", label: "Running out", hint: "How fast the bands stream away from the letters.", at: 0.5, move: [0.35, 0.62], ends: ["They stand", "They stream"], min: 0, max: 2.5, step: 0.05, value: 1 },
+    flow: { group: "Bands", label: "How wet", hint: "How much the paint runs before it dries.", at: 0.5, ends: ["Neat rings", "Runny paint"], min: 0, max: 1.8, step: 0.05, value: 1 },
+    hue: { group: "Bands", label: "Colour shift", hint: "Turns all the band colours round the colour wheel together.", at: 0.5, ends: ["One way", "The other way"], unit: "°", min: -150, max: 150, step: 5, value: 0 },
+    vivid: { group: "Bands", label: "Colour strength", hint: "How strong the band colours are.", at: 0.5, ends: ["Grey", "Loud"], unit: "%", min: 0, max: 1.4, step: 0.05, value: 1 },
+    ink: { group: "Ink", label: "Ink", hint: "The dark colour of the lines and outlines.", at: 0.5, near: 1.5, type: "color", value: "#1e1412" },
+    rim: { group: "Ink", label: "Outline", hint: "How thick the dark edge round the letters is.", at: 0.5, near: 1.8, eye: [0.33, 0.55], ends: ["None", "Thick"], min: 0, max: 2.5, step: 0.05, value: 1 },
+    pen: { group: "Ink", label: "Lines", hint: "How thick the lines between the bands are.", at: 0.5, near: 1.8, eye: [0.33, 0.55], ends: ["None", "Thick"], min: 0, max: 3, step: 0.05, value: 1 },
+    worn: { group: "Ink", label: "Worn print", hint: "How patchy the ink is, like an old poster.", at: 0.5, near: 2.6, eye: [0.33, 0.25], ends: ["Fresh", "Old and patchy"], min: 0, max: 4, step: 0.1, value: 1 },
+    duo: { group: "Pictures", label: "Poster pictures", hint: "How far your pictures take on the poster's colours.", at: 0.45, ends: ["As they are", "Poster colours"], unit: "%", min: 0, max: 1, step: 0.05, value: 1 },
   },
   make: (gl) => ({ seed: quad(gl, `uniform float u_cell,u_solid,u_core,u_stem; uniform sampler2D u_solids; ${SEED}`), jump: quad(gl, JUMP), far: quad(gl, `uniform float u_cell; ${FAR}`), soft: quad(gl, SOFT), poster: painted(gl, BODY) }),
   scene({ gl, tools, full, mesh, w, h, opts }) {
@@ -93,7 +105,7 @@ export default define({
     };
     return (t, sec, base) => {
       if (!field) measure(base);
-      tools.poster({ ...base, u_field: field.tex, u_solids: solids.tex, u_core: core, u_letter: hex(opts.letters), u_line: hex(opts.ink), u_band: opts.band, u_flow: opts.flow });
+      tools.poster({ ...base, u_field: field.tex, u_solids: solids.tex, u_core: core, u_letter: hex(opts.letters), u_line: hex(opts.ink), u_band: opts.band, u_flow: opts.flow, u_fat: opts.fat, u_jelly: opts.jelly, u_run: opts.run, u_hue: opts.hue / 360, u_vivid: opts.vivid, u_rim: opts.rim, u_pen: opts.pen, u_worn: opts.worn, u_duo: opts.duo });
       full.draw();
     };
   },
