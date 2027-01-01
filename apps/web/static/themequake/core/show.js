@@ -1,7 +1,7 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
-import { away, begin, blend, compiled, end, fit, mesh, picture, sat, ss, stage } from "./gl.js";
+import { away, begin, blend, compiled, end, fit, mesh, picture, sat, ss, stage, through } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -206,24 +206,6 @@ const program = (k, fx) => {
   if (!k.made.has(fx.id)) k.made.set(fx.id, fx.make(k.gl, k));
   return k.made.get(fx.id);
 };
-
-// waits for the graphics card to finish without holding up the page, and says how long that took
-function through(gl, exact) {
-  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
-  gl.flush();
-  return new Promise((done) => {
-    const look = () => {
-      const ms = performance.now() - from;
-      if (ms < 400 && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
-      gl.deleteSync(sync);
-      pipe?.port1.close();
-      done(ms);
-    };
-    const again = () => (pipe ? pipe.port2.postMessage(0) : setTimeout(look, 4));
-    if (pipe) pipe.port1.onmessage = look;
-    again();
-  });
-}
 
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
 export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {

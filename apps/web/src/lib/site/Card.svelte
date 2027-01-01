@@ -21,7 +21,7 @@
 </script>
 
 <article>
-  <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onclick={(ev) => stage.show(e.id, ev)}>
+  <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onfocus={near} onblur={off} onclick={(ev) => stage.show(e.id, ev)}>
     <Film id={e.id} {soon} />
   </button>
   <h3 class="serif">{e.name}</h3>

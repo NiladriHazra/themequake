@@ -74,13 +74,33 @@ precision highp float; precision highp sampler2D; in vec2 v_uv; out vec4 o; ${bo
 // programs the browser is still compiling. it does that beside the page, as long as nobody asks for the result too early
 const making = new WeakMap();
 const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits for the graphics card to finish without holding up the page, and says how long that took. */
+export function through(gl, exact) {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
+  gl.flush();
+  return new Promise((done) => {
+    const look = () => {
+      const ms = performance.now() - from;
+      if (ms < 400 && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
+      gl.deleteSync(sync);
+      pipe?.port1.close();
+      done(ms);
+    };
+    const again = () => (pipe ? pipe.port2.postMessage(0) : setTimeout(look, 4));
+    if (pipe) pipe.port1.onmessage = look;
+    again();
+  });
+}
+
 /** Waits until every shader asked for so far is compiled, without holding up the page. */
 export async function compiled(gl) {
   const set = making.get(gl);
   const ext = gl.getExtension("KHR_parallel_shader_compile");
   for (const one of set || []) {
     while (ext && !gl.isContextLost() && !gl.getProgramParameter(one.p, ext.COMPLETION_STATUS_KHR)) await rest(8);
-    if (set.has(one)) one.read(), await rest(0);
+    // asked while the card is busy with something else, even a short answer is a long wait
+    await through(gl);
+    if (set.has(one)) one.read();
   }
 }
 
