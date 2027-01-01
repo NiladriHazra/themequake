@@ -9,7 +9,7 @@
   "block-drop": { "words": ["Block", "Drop"], "say": "Line by line.", "day": ["#5a12ff", "#07001a", "#a98bff", "#1c0650"], "night": ["#07001a", "#5a12ff", "#1c0650", "#a98bff"], "t": [0.47, 0.47], "opts": { "size": 1.3 } },
   "symbiote": { "words": ["Sym", "biote"], "say": "It looked back.", "day": ["#a3aec6", "#020306", "#f6f8ff", "#10141f"], "night": ["#020306", "#a3aec6", "#10141f", "#f6f8ff"], "t": [0.8, 0.8] },
   "iris": { "words": ["Iris"], "say": "Shut. Open.", "day": ["#008c9e", "#000f12", "#4ff2ec", "#03323a"], "night": ["#000f12", "#008c9e", "#03323a", "#4ff2ec"], "t": [0.42, 0.42] },
-  "blind": { "words": ["Swing", "Shift"], "say": "Three good yanks.", "day": ["#c26a12", "#0f0600", "#ffc766", "#331803"], "night": ["#0f0600", "#c26a12", "#331803", "#ffc766"], "t": [0.28, 0.28], "opts": { "size": 1.5 } },
+  "blind": { "words": ["Swing", "Shift"], "say": "Three good yanks.", "day": ["#c26a12", "#0f0600", "#ffc766", "#331803"], "night": ["#0f0600", "#c26a12", "#331803", "#ffc766"], "t": [0.3, 0.3], "opts": { "size": 1.5 } },
   "liquid-glass": { "words": ["Liquid", "Glass"], "say": "One drop.", "day": ["#009468", "#00130e", "#3dffc0", "#002a20"], "night": ["#000f0b", "#007a58", "#00382a", "#8affdc"], "t": [0.625, 0.625] },
   "first-bloom": { "words": ["First", "Bloom"], "say": "Overgrown by morning.", "day": ["#8a3cf5", "#0b0018", "#deb0ff", "#290a4a"], "night": ["#0b0018", "#8a3cf5", "#290a4a", "#deb0ff"], "t": [0.28, 0.28], "opts": { "size": 1.1 } },
   "sentinel": { "words": ["Senti", "nel"], "say": "Thrown once.", "day": ["#d08a00", "#0e0700", "#ffdf80", "#2f1a02"], "night": ["#0e0700", "#d08a00", "#2f1a02", "#ffdf80"], "t": [0.71, 0.71], "opts": { "size": 1.15 } },
@@ -19,7 +19,7 @@
   "meteor": { "words": ["Met", "eor"], "say": "Look up.", "day": ["#ff3c00", "#0c0200", "#ffc26a", "#2a0802"], "night": ["#0c0200", "#ff3c00", "#2a0802", "#ffc26a"], "t": [0.34, 0.34], "opts": { "size": 1.6 } },
   "dusk": { "words": ["Dusk"], "say": "Slowly, then all at once.", "day": ["#b83a7c", "#100310", "#ffa673", "#34102c"], "night": ["#100310", "#b83a7c", "#34102c", "#ffa673"], "t": [0.47, 0.47] },
   "sundae": { "words": ["Sun", "dae"], "say": "Extra sauce.", "day": ["#cc0e48", "#120006", "#ff8fa9", "#380416"], "night": ["#120006", "#cc0e48", "#380416", "#ff8fa9"], "t": [0.36, 0.36] },
-  "moonhop": { "words": ["Moon", "Hop"], "say": "Mind the gaps.", "day": ["#c9b264", "#03040f", "#fff4cc", "#141a44"], "night": ["#03040f", "#c9b264", "#141a44", "#fff4cc"], "t": [0.3, 0.3], "opts": { "size": 1.6 } },
+  "moonhop": { "words": ["Moon", "Hop"], "say": "Mind the gaps.", "day": ["#c9b264", "#03040f", "#fff4cc", "#141a44"], "night": ["#03040f", "#c9b264", "#141a44", "#fff4cc"], "t": [0.675, 0.675], "opts": { "size": 1.6 } },
   "portal": { "words": ["Por", "tal"], "say": "After you.", "day": ["#ff8200", "#0d0500", "#ffd07a", "#2a1002"], "night": ["#0d0500", "#ff8200", "#2a1002", "#ffd07a"], "t": [0.58, 0.58] },
   "pop-art": { "words": ["Pop", "Art"], "say": "Dot dot dot.", "day": ["#ffb800", "#120800", "#ffee55", "#3a1c00"], "night": ["#120800", "#ffb800", "#3a1c00", "#ffee55"], "t": [0.25, 0.25] },
   "origami": { "words": ["Ori", "gami"], "say": "Fold here.", "day": ["#ff5f45", "#140403", "#ffb59c", "#3c100a"], "night": ["#140403", "#ff5f45", "#3c100a", "#ffb59c"], "t": [0.36, 0.36], "opts": { "size": 1.6, "lift": 0.3, "tone": 0 } },
@@ -34,6 +34,5 @@
   "night-shift": { "words": ["Night", "Shift"], "say": "They clock on at six.", "day": ["#5a25b8", "#07000f", "#c596ff", "#1e0a3c"], "night": ["#07000f", "#5a25b8", "#1e0a3c", "#c596ff"], "t": [0.4, 0.4], "opts": { "size": 1.2, "count": 420, "near": 1.1 } },
   "liquid-eclipse": { "words": ["Liquid", "Eclipse"], "say": "Totality.", "day": ["#e07c00", "#0b0500", "#ffdc78", "#331803"], "night": ["#0b0500", "#e07c00", "#331803", "#ffdc78"], "t": [0.57, 0.45], "opts": { "big": 1.6, "corona": 1.6 } },
   "departures": { "words": ["Depart", "ures"], "say": "Now boarding: dark.", "day": ["#f0ac00", "#0a0800", "#ffe04a", "#241c04"], "night": ["#0a0800", "#f0ac00", "#241c04", "#ffe04a"], "t": [0.27, 0.27], "opts": { "rows": 10, "wrong": 0.3 } },
-  "deadweight": { "words": ["Dead", "Weight"], "say": "Twenty kilos.", "day": ["#858c94", "#050607", "#e6ebef", "#1b1f23"], "night": ["#050607", "#858c94", "#1b1f23", "#e6ebef"], "t": [0.28, 0.28] },
-  "any": { "words": ["Surprise", "Me"], "say": "Your guess is as good as ours.", "fx": "pop-art", "day": ["#f0128c", "#14000c", "#ff8fd0", "#3a0426"], "night": ["#14000c", "#f0128c", "#3a0426", "#ff8fd0"], "t": [0.27, 0.27] }
+  "deadweight": { "words": ["Dead", "Weight"], "say": "Twenty kilos.", "day": ["#858c94", "#050607", "#e6ebef", "#1b1f23"], "night": ["#050607", "#858c94", "#1b1f23", "#e6ebef"], "t": [0.28, 0.28] }
 }

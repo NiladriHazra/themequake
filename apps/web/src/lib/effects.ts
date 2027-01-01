@@ -75,5 +75,5 @@ export const effects: Entry[] = [
   row(deadweight, "deadweight", "things", 0.42),
 ];
 /** What the gallery opens with, ordered so that no two neighbours share a colour. */
-export const picks = ["hammerfall", "fetch", "portal", "meteor", "symbiote", "liquid-glass", "blind", "event-horizon"].map((id) => effects.find((e) => e.id === id)!);
+export const picks = ["hammerfall", "event-horizon", "symbiote", "liquid-glass", "joyride", "hyperjump", "liquid-eclipse", "nine-lives"].map((id) => effects.find((e) => e.id === id)!);
 export const find = (id: string) => effects.find((e) => e.id === id);

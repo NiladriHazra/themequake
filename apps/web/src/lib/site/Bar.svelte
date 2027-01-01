@@ -2,6 +2,7 @@
   // where to go and the theme switch, which stay with you, and the effect that switch is loaded with
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
+  import Cover from "$lib/site/Cover.svelte";
   import { stage } from "$lib/stage.svelte";
 </script>
 
@@ -17,8 +18,7 @@
     <button class="next" onclick={(ev) => stage.show(stage.id, ev)}>
       <span class="what"><span class="dot"></span>On the switch</span>
       <span class="name">{stage.e.name}</span>
-      <img class="day" src="/films/{stage.id}.webp" alt="" width="96" height="54" />
-      <img class="night" src="/films/{stage.id}-night.webp" alt="" width="96" height="54" />
+      <span class="pic"><Cover id={stage.id} soon /></span>
     </button>
   {/if}
 </header>
@@ -95,19 +95,12 @@
   .name {
     align-self: end;
   }
-  img {
+  .pic {
     grid-area: 1 / 2 / 3 / 3;
     width: 96px;
     height: 54px;
     border-radius: 4px;
-    object-fit: cover;
-  }
-  .night,
-  :global(.dark) .day {
-    display: none;
-  }
-  :global(.dark) .night {
-    display: block;
+    overflow: hidden;
   }
   @media (max-width: 980px) {
     .home {

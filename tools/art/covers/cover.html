@@ -11,6 +11,7 @@
       .light { position: absolute; inset: 0; background: radial-gradient(circle 1000px at 50% 50% in oklab, var(--ground-lit) 12%, var(--ground)); }
       .word { position: absolute; left: 0; top: 0; white-space: nowrap; font: 800 400px/400px Archivo; letter-spacing: -18px; transform-origin: 0 0; color: transparent; padding-right: 60px; background: radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy) in oklab, var(--ink-lit) 26%, var(--ink)); -webkit-background-clip: text; background-clip: text; }
       .note { position: absolute; color: var(--ink-lit); left: 57px; right: 57px; display: flex; justify-content: space-between; font: 650 27px/28px Inter; letter-spacing: -0.02em; }
+      .dark .off, :root:not(.dark) .on { display: none; }
       [data-switch] { position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; opacity: 0; }
     </style>
   </head>
@@ -81,7 +82,7 @@
         if (!up[1]) return;
         put(up[1], m[1], H - EDGE - tall[1] * k, tall[1] * k);
         const mid = EDGE + tall[0] * k + GAP / 2;
-        document.body.insertAdjacentHTML("beforeend", `<div class="note" style="top:${OUT + mid - 14}px"><svg viewBox="0 0 52 28" width="52" height="28"><path fill="currentColor" fill-rule="evenodd" d="M14 0h24a14 14 0 0 1 0 28h-24a14 14 0 0 1 0-28zM${dark ? 28.5 : 4.5} 14a9.5 9.5 0 0 0 19 0a9.5 9.5 0 0 0-19 0z"/></svg><span>${say}</span></div>`);
+        document.body.insertAdjacentHTML("beforeend", `<div class="note" style="top:${OUT + mid - 14}px"><svg viewBox="0 0 52 28" width="52" height="28">${[4.5, 28.5].map((x, i) => `<path class="${i ? "on" : "off"}" fill="currentColor" fill-rule="evenodd" d="M14 0h24a14 14 0 0 1 0 28h-24a14 14 0 0 1 0-28zM${x} 14a9.5 9.5 0 0 0 19 0a9.5 9.5 0 0 0-19 0z"/>`).join("")}</svg><span>${say}</span></div>`);
       };
       window.take = async (id, dark, { fx, opts = {}, from = "center", bloom = 1 }) => {
         const { default: effect } = await import(`/themequake/effects/${fx || id}.js`);
@@ -89,6 +90,33 @@
         // a still has no use for the jolt of a hit, which only smears it
         made.fx = { ...made.fx, scene: (c) => { const draw = play(c); return (...a) => { const o = draw(...a) || {}; return { ...o, bloom: (o.bloom || 0) * bloom, shake: undefined, split: undefined }; }; } };
         window.at = await hold(made, { toDark: !dark, from });
+      };
+      // the whole effect as it really plays, there and back, one frame at a time
+      window.film = async (id, { fx, opts = {}, from = "center" }, [w, h], fps) => {
+        const { default: effect } = await import(`/themequake/effects/${fx || id}.js`);
+        fine.now = fine.most = fine.least = 2;
+        const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), x = c.getContext("2d", { willReadFrequently: true });
+        x.imageSmoothingQuality = "high";
+        const made = effect(opts), n = Math.round(made.fx.seconds * fps), rest = Math.round(0.45 * fps);
+        let play, last, half = -1;
+        window.frame = async (i) => {
+          const part = Math.floor(i / (n + rest)), t = Math.min(1, (i % (n + rest)) / n);
+          if (part !== half) {
+            document.documentElement.classList.toggle("dark", !!part);
+            play = await hold(made, { toDark: !part, from });
+            half = part;
+          }
+          // once it has landed the picture stands still
+          if (t === 1 && last) return last;
+          last = null;
+          play(t);
+          const k = [...document.querySelectorAll("canvas")].at(-1), d = k.width / 1660;
+          x.drawImage(k, OUT * d, k.height - (960 - OUT) * d, W * d, H * d, 0, 0, w, h);
+          const jpg = c.toDataURL("image/jpeg", 0.96).split(",")[1];
+          if (t === 1) last = jpg;
+          return jpg;
+        };
+        return 2 * (n + rest);
       };
       window.ready = true;
     </script>

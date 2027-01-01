@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import type { Entry } from "$lib/effects";
+  import Cover from "$lib/site/Cover.svelte";
   import { stage } from "$lib/stage.svelte";
 
   let { list, any }: { list: Entry[]; any: (ev: MouseEvent) => void } = $props();
@@ -47,9 +48,7 @@
     <div class="stack">
       {#each list as e, i (e.id)}
         <button bind:this={cards[i]} style:z-index={list.length - i} onpointerenter={() => stage.near(e)} onclick={(ev) => stage.show(e.id, ev)} aria-label="Play {e.name} on this page">
-          <img class="day" src="/films/{e.id}.webp" alt="" width="960" height="540" loading="lazy" />
-          <img class="night" src="/films/{e.id}-night.webp" alt="" width="960" height="540" loading="lazy" />
-          <span class="serif">{e.name}</span>
+          <Cover id={e.id} />
         </button>
       {/each}
     </div>
@@ -94,29 +93,6 @@
     overflow: hidden;
     transform-origin: 50% 100%;
     box-shadow: 0 -10px 40px #0005;
-  }
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .stack span {
-    position: absolute;
-    left: 20px;
-    top: 14px;
-    padding: 0.06em 0.3em 0.14em;
-    border-radius: 6px;
-    background: var(--lamp);
-    color: var(--on);
-    font-size: clamp(20px, 2.4vw, 40px);
-    line-height: 1;
-  }
-  .night,
-  :global(.dark) .day {
-    display: none;
-  }
-  :global(.dark) .night {
-    display: block;
   }
   .any {
     position: absolute;
