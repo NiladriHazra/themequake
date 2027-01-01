@@ -223,8 +223,8 @@ const every: Entry[] = [
 const resting = new Set(["symbiote", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "contour", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
 // the ranking: one list, the strongest first. an effect that is not in it comes after all that are
 const rank = `
-hammerfall event-horizon tide origami mercury poster zip kintsugi power-cycle aperture page-turner paper-plane downpour
-stained-glass sundae window-light nebula liquid-glass pour liquid-eclipse portal block-drop
+hammerfall event-horizon tide zip mercury poster origami power-cycle paper-plane aperture page-turner kintsugi downpour
+stained-glass sundae portal window-light nebula liquid-glass pour liquid-eclipse block-drop
 hyperjump fluted-glass webspinner bubblegum marbling aurora iris pin-screen tablecloth meteor
 departures joyride deadweight heat-vision sentinel combination dusk hairline louvre fetch
 `.trim().split(/\s+/);
