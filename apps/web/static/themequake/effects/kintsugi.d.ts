@@ -1,8 +1,8 @@
 import type { Effect } from "../index.js";
 
-/** Cracks run through the page and fill with gold. Each piece turns over on it, and the seams heal. */
+/** Cracks run through the page and fill with gold. Each piece turns over, edged in it, and the seams heal. */
 declare const effect: Effect<{
-  /** Gold. The colour of the metal in the seams and under the pieces. A hex colour, #f2b23e as made. */
+  /** Gold. The colour of the metal in the seams and on the broken edges. A hex colour, #f2b23e as made. */
   gold?: string;
   /** Seam width. How wide the filled cracks are. 0.3 to 2.5, 1 as made. */
   wide?: number;
@@ -10,7 +10,7 @@ declare const effect: Effect<{
   shine?: number;
   /** Running light. The glow that runs through the seams as they fill. 0 to 5, 1 as made. */
   light?: number;
-  /** Liquid gold. How fast the gold under the pieces flows. 0 to 5, 1 as made. */
+  /** Liquid gold. How fast the light moves through the gold on the edges. 0 to 5, 1 as made. */
   flow?: number;
   /** Piece size. How big the pieces are. 0.5 to 2, 1 as made. */
   size?: number;

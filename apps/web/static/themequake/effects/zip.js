@@ -15,14 +15,16 @@ void main(){ vec2 p=start(); pitch=.052/u_teeth; X=clamp(O.x,-asp*.62,asp*.62);
   float g=gap(p.y),c=line(p.y),x=p.x-c,s=x<0.?-1.:1.,ax=abs(x),e=ax-g;
   
   // the teeth rise out of the cloth one by one, a little ahead of the slider
-  float lead=sy-.95*ss(.02,.22,t); float drawn=ss(lead,lead+.22,p.y); float fold=away*.9+g;
+  float lead=min(sy,mix(1.25,-1.45,sat((t-.005)/.2))); float drawn=ss(lead,lead+.22,p.y); float fold=away*.9+g;
   // the night underneath, with the shade of the page on it
   vec3 deep=Next(p); float sh=(exp(-max(-e,0.)*9.)*.55+exp(-g*7.)*.35)*u_shade; vec3 col=deep*(1.-sat(sh)*(1.-ss(.8,1.,t)));
   float tw=.034*u_band*drawn;
   if(e>0.){ // cloth, gathered where it is pulled hardest
-    float pull=g*exp(-max(e-.02,0.)*2.4*(1.-ss(.55,.9,t))); vec2 q=vec2(p.x-s*pull,p.y);
-    float rip=sin(e*30.-p.y*7.+sin(p.y*9.)*1.2)*exp(-e*4.5)*ss(.0,.12,g)*u_give; q+=vec2(rip*.004,rip*.003); vec3 a=Was(q);
-    a*=1.+rip*.13; a*=1.-.30*exp(-abs(e-tw)*34.)*drawn; a*=1.+.10*exp(-pow((e-.07)*22.,2.))*ss(0.,.1,g);
+    // it is laid in folds that run up from the slider. between two folds the print keeps its shape, and a fold swallows what is left over
+    float S=0.,lit=0.,deepf=0.,late=ss(.50,.92,t),zone=mix(.95,3.6,late)*mix(.22,1.,ss(0.,1.1,p.y-sy)); for(int i=0;i<4;i++){ float f=float(i); float at=zone*(.16+.25*f+.03*sin(f*5.+s))+.035*sin(p.y*(2.1+.5*f)+f*2.4+s+T*.8)*u_give*ss(0.,.2,g); float wd=.016+.010*f,z=(e-at)/wd; S+=.25*ss(-1.,1.,z); lit+=exp(-pow(z+2.1,2.)*.22); deepf+=exp(-pow(max(z-.2,-z*1.6),2.)*.30)*step(-9.,z); }
+    float held=ss(0.,.10,g)*(1.-.55*late); float pull=g*(1.-S); vec2 q=vec2(p.x-s*pull,p.y);
+    float rip=sin(e*9.-p.y*3.+sin(p.y*4.)*1.2)*ss(.0,.12,g)*u_give; vec3 a=Was(q);
+    a*=1.+rip*.035; a*=1.-.46*sat(deepf)*held*min(u_give,1.3); a+=(1.-a)*.5*sat(lit)*held*.22+sat(lit)*held*.035; a*=1.-.30*exp(-abs(e-tw)*34.)*drawn; a*=1.+.10*exp(-pow((e-.07)*22.,2.))*ss(0.,.1,g);
     // tape, woven, with a line of stitches
     if(e<tw){ float w=sin(p.x*900.+p.y*500.)*.5+sin(p.y*760.)*.5; vec3 tp=u_tape*(1.+.16*w)*(.72+.5*ss(tw,0.,e)); float st=bx(vec2(e-tw+.007,mod(p.y,.03)-.015),vec2(.0016,.009),.0016); tp=mix(tp,vec3(.78,.75,.7),ss(.0015,-.0008,st)); a=tp; }
     col=a; }
