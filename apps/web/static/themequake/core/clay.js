@@ -159,7 +159,7 @@ export function sculpt(gl, model) {
     joints.fill(0);
     joints.set(j);
     const page = gl.getParameter(gl.FRAMEBUFFER_BINDING);
-    const put = { ...base, u_at: at, u_k: k, u_m0: m[0], u_m1: m[1], u_m2: m[2], u_j: joints, u_rim: rim, u_bg: bg, u_R: R, u_floor: floor };
+    const put = { ...base, u_at: at, u_k: k, u_m0: m[0], u_m1: m[1], u_m2: m[2], u_j: joints, u_rim: rim, u_bg: bg, u_R: R, u_floor: floor, u_bones: model.bones?.(joints) };
     const cut = (q) => [Math.max(q[0], 0), Math.max(q[1], 0), Math.min(q[2], w), Math.min(q[3], h)];
     const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // somewhere smaller to work. the piece of page it is about fills the corner of it. dots: how many per page pixel
