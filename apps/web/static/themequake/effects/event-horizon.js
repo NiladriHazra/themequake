@@ -64,7 +64,8 @@ ${F}`),
       const shut = sat((t - 0.655) / 0.075), gone = shut * shut * shut;
       const R = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) * (1 + 0.16 * Math.sin(sat((t - 0.57) / 0.1) * Math.PI) ** 2);
       const e = sat((t - 0.04) / 0.6);
-      const eat = e * e * e * 1.75 * Math.max(1, w / h);
+      // the last of the page is still going round when the hole shuts
+      const eat = (e ** 2.5 * 1.03 * Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1]))) / h;
       const b0 = sat((t - 0.74) / 0.235), b = (b0 * b0 * 1.05) / (b0 + 0.05), born = mix(b * b * (3 - 2 * b), 1 - (1 - b) ** 3, 0.55);
       const pin = Math.exp(-(((t - 0.745) / (t < 0.745 ? 0.022 : 0.014)) ** 2));
       const far = Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1])) * 1.01;
