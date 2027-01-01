@@ -6,16 +6,21 @@ import basalt from "$themequake/effects/basalt.js";
 import blind from "$themequake/effects/blind.js";
 import blockDrop from "$themequake/effects/block-drop.js";
 import bubblegum from "$themequake/effects/bubblegum.js";
+import carousel from "$themequake/effects/carousel.js";
+import clockwork from "$themequake/effects/clockwork.js";
 import combination from "$themequake/effects/combination.js";
+import cubeTurn from "$themequake/effects/cube-turn.js";
 import darkroom from "$themequake/effects/darkroom.js";
 import dayLine from "$themequake/effects/day-line.js";
 import deadweight from "$themequake/effects/deadweight.js";
 import departures from "$themequake/effects/departures.js";
+import diff from "$themequake/effects/diff.js";
 import downpour from "$themequake/effects/downpour.js";
 import dusk from "$themequake/effects/dusk.js";
 import eventHorizon from "$themequake/effects/event-horizon.js";
 import fetchIt from "$themequake/effects/fetch.js";
 import firstBloom from "$themequake/effects/first-bloom.js";
+import firstSnow from "$themequake/effects/first-snow.js";
 import flipCard from "$themequake/effects/flip-card.js";
 import flutedGlass from "$themequake/effects/fluted-glass.js";
 import foil from "$themequake/effects/foil.js";
@@ -53,6 +58,7 @@ import pour from "$themequake/effects/pour.js";
 import powerCycle from "$themequake/effects/power-cycle.js";
 import readThrough from "$themequake/effects/read-through.js";
 import redaction from "$themequake/effects/redaction.js";
+import ringfall from "$themequake/effects/ringfall.js";
 import sentinel from "$themequake/effects/sentinel.js";
 import sheet from "$themequake/effects/sheet.js";
 import skyline from "$themequake/effects/skyline.js";
@@ -66,6 +72,7 @@ import sundown from "$themequake/effects/sundown.js";
 import symbiote from "$themequake/effects/symbiote.js";
 import tablecloth from "$themequake/effects/tablecloth.js";
 import tectonic from "$themequake/effects/tectonic.js";
+import thunderhead from "$themequake/effects/thunderhead.js";
 import ticker from "$themequake/effects/ticker.js";
 import tide from "$themequake/effects/tide.js";
 import tone from "$themequake/effects/tone.js";
@@ -129,6 +136,7 @@ export const effects: Entry[] = [
   row(heatVision, "heatVision", "heroes", 0.45),
   row(glitch, "glitch", "everyday", 0.42),
   row(liquidEclipse, "liquidEclipse", "space", 0.45),
+  row(ringfall, "ringfall", "space", 0.5),
   row(pinScreen, "pinScreen", "things", 0.42),
   row(moonhop, "moonhop", "animals", 0.45),
   row(basalt, "basalt", "nature", 0.45),
@@ -141,6 +149,7 @@ export const effects: Entry[] = [
   row(kaleidoscope, "kaleidoscope", "light", 0.4),
   row(nebula, "nebula", "space", 0.27),
   row(iris, "iris", "everyday", 0.5),
+  row(clockwork, "clockwork", "things", 0.4),
   row(origami, "origami", "paper", 0.42),
   row(neon, "neon", "light", 0.4),
   row(blockDrop, "blockDrop", "arcade", 0.5),
@@ -154,10 +163,12 @@ export const effects: Entry[] = [
   row(sundown, "sundown", "nature", 0.47),
   row(dayLine, "dayLine", "space", 0.45),
   row(spectrum, "spectrum", "light", 0.6),
+  row(firstSnow, "firstSnow", "nature", 0.38),
   row(departures, "departures", "things", 0.3),
   row(marbling, "marbling", "paper", 0.5),
   row(ticker, "ticker", "everyday", 0.26),
   row(pageTurner, "pageTurner", "paper", 0.42),
+  row(cubeTurn, "cubeTurn", "everyday", 0.52),
   row(nightShift, "nightShift", "animals", 0.42),
   row(darkroom, "darkroom", "light", 0.55),
   row(blind, "blind", "animals", 0.42),
@@ -165,14 +176,17 @@ export const effects: Entry[] = [
   row(iceOver, "iceOver", "nature", 0.3),
   row(sentinel, "sentinel", "heroes", 0.58),
   row(combination, "combination", "things", 0.34),
+  row(carousel, "carousel", "light", 0.2),
   row(aperture, "aperture", "things", 0.17),
   row(windowLight, "windowLight", "light", 0.42),
   row(aurora, "aurora", "space", 0.45),
+  row(diff, "diff", "everyday", 0.4),
   row(redaction, "redaction", "paper", 0.36),
   row(mercury, "mercury", "light", 0.46),
   row(pixelSettle, "pixelSettle", "everyday", 0.3),
   row(split, "split", "everyday", 0.5),
   row(dusk, "dusk", "everyday", 0.45),
+  row(thunderhead, "thunderhead", "nature", 0.49),
   row(softFocus, "softFocus", "everyday", 0.3),
   row(sheet, "sheet", "everyday", 0.3),
   row(flipCard, "flipCard", "everyday", 0.35),
