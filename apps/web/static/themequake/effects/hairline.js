@@ -23,7 +23,7 @@ export default define({
     thick: { group: "Line", label: "Thickness", hint: "How thick the line is.", at: 0.68, near: 2, eye: [0.25, 0.4], ends: ["A hair", "A cord"], min: 0.5, max: 6, step: 0.1, value: 1 },
     lean: { group: "Line", label: "Lean", hint: "Tilts the line as it crosses.", at: 0.5, ends: ["One way", "The other way"], min: -0.6, max: 0.6, step: 0.02, value: 0.12 },
     wave: { group: "Line", label: "Wave", hint: "Lets the line ripple like a string.", at: 0.5, ends: ["Straight", "Rippling"], min: 0, max: 3, step: 0.1, value: 0 },
-    fade: { group: "Line", label: "Fades with distance", hint: "How much the line dims away from your button.", at: 0.68, near: 1.6, eye: [0.25, 0.8], ends: ["Even", "Fades out"], unit: "%", min: 0, max: 2.2, step: 0.05, value: 1 },
+    fade: { group: "Line", label: "Fades with distance", hint: "How much the line dims away from your button.", at: 0.68, near: 3, eye: [0.3, 0.95], ends: ["Even", "Fades out"], unit: "%", min: 0, max: 2.2, step: 0.05, value: 1 },
     glow: { group: "Glow", label: "Brightness", hint: "How much light spills onto your page.", at: 0.68, near: 1.6, eye: [0.3, 0.35], ends: ["Only the line", "Bright"], min: 0, max: 2.5, step: 0.05, value: 1 },
     trail: { group: "Glow", label: "Trail", hint: "How far the light lingers behind the line.", at: 0.68, near: 1.3, eye: [0.35, 0.3], ends: ["Short", "Long"], min: 0, max: 5, step: 0.1, value: 1 },
     warp: { group: "Glow", label: "Heat", hint: "How much your page bends next to the line, like air over a hot wire.", at: 0.68, near: 3, eye: [0.27, 0.5], ends: ["Still", "Melting"], min: 0, max: 5, step: 0.1, value: 1 },

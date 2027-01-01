@@ -10,13 +10,13 @@ declare const effect: Effect<{
   shine?: number;
   /** Running light. The glow that runs through the seams as they fill. 0 to 5, 1 as made. */
   light?: number;
-  /** Liquid gold. How fast the light moves through the gold on the edges. 0 to 5, 1 as made. */
+  /** Shimmer. How fast the light dances on the gold. 0 to 5, 1 as made. */
   flow?: number;
   /** Piece size. How big the pieces are. 0.5 to 2, 1 as made. */
   size?: number;
   /** Crooked cracks. How much the cracks wander. 0 to 2, 1 as made. */
   crook?: number;
-  /** Depth. How far the pieces come towards you as they turn. 0 to 4, 1 as made. */
+  /** Depth. How thick the pieces are, and how far they tip towards you as they turn. 0 to 4, 1 as made. */
   lift?: number;
   /** Light and shade. How much a piece darkens and brightens as it turns. 0 to 2.2, 1 as made. */
   relief?: number;
