@@ -45,7 +45,7 @@ export default define({
   seconds: 2.55,
   // the last thing to move is gone by here
   ends: 0.71,
-  moments: [[0, "Rain"], [0.2, "Lightning"], [0.3, "Wipe"], [0.88, "Clear"]],
+  moments: [[0, "Rain"], [0.2, "Lightning"], [0.36, "Wipe"], [0.88, "Clear"]],
   controls: {
     rain: { group: "Rain", label: "Rain", hint: "How many drops land on the glass.", at: 0.3, ends: ["A drizzle", "A downpour"], unit: "%", min: 0.2, max: 1, step: 0.02, value: 0.86 },
     drops: { group: "Rain", label: "Drop size", hint: "How big the drops are.", at: 0.3, ends: ["Tiny", "Fat"], min: 0.5, max: 2, step: 0.05, value: 1 },
