@@ -5,21 +5,21 @@ import { define } from "../core/show.js";
 const body = `uniform vec3 u_sauce; uniform float u_thick,u_wide,u_gloss,u_clear,u_many,u_odd,u_cling,u_rim,u_bend,u_shade;
 // one row of runs. no two have the same weight: some race, some hang, some thin out until the drop lets go
 float lanes(vec2 p,float w,float seed,float fat,float some){ float g=p.x/w,i0=floor(g),s=1e3;
-  for(int j=-1;j<=1;j++){ float i=i0+float(j); vec3 h=hash3(i*7.3+seed),v=hash3(i*3.1+seed*1.7+5.); if(h.z>some*u_many) continue; float k=max(t-v.x*.16,0.); float far=k*(.62+.95*u_odd*v.y*v.y)+k*k*(2.1+3.6*u_odd*v.z*v.z); float y=1.20-far,r=w*fat*(.42+.75*h.y*h.y);
-    float cx=(i+.5+(h.x-.5)*.55)*w+.016*sin(p.y*3.3+h.y*9.); float yy=p.y-y,len=max(far-(t*.36+t*t*2.35),0.); float slim=ss(.15,.75,len); float neck=mix(1.,mix(.72,.20+.12*h.x,slim),ss(0.,.17,yy)); 
+  for(int j=-1;j<=1;j++){ float i=i0+float(j); vec3 h=hash3(i*7.3+seed),v=hash3(i*3.1+seed*1.7+5.); if(h.z>some*u_many) continue; float k=max(t-v.x*.10,0.); float far=k*(.62+.95*u_odd*v.y*v.y)+k*k*(2.1+3.6*u_odd*v.z*v.z); float y=1.15-far,r=w*fat*(.52+.65*h.y*h.y);
+    float cx=(i+.5+(h.x-.5)*.55)*w+.016*sin(p.y*3.3+h.y*9.); float yy=p.y-y,len=max(far-(t*.36+t*t*2.35),0.); float slim=ss(.15,.75,len); float neck=mix(1.,mix(.82,.44+.18*h.x,slim),ss(0.,.17,yy)); 
     // the heaviest let go of a drop
     if(v.z>.70&&len>.30){ float cut=ss(.30,.52,len); neck=mix(neck,neck*ss(.0,.20,abs(yy-.26))-.55*ss(.09,.0,abs(yy-.26)),cut); }
     float d=yy>0.?abs(p.x-cx)-r*neck:length(vec2(p.x-cx,yy*.84))-r; s=smin(s,d,w*.16); } return s; }
 // under 0 is inside the honey that has come this far
-float pour(vec2 p){ float s=lanes(p,.34*u_wide,1.,.29,.86); s=smin(s,lanes(p+vec2(.11,0.),.155*u_wide,23.,.25,.60),.035); float edge=1.20-t*.36-t*t*2.35+.05*sin(p.x*2.3/u_wide+2.)+.035*sin(p.x*5.1/u_wide); return smin(s,edge-p.y,.20*u_wide); }
+float pour(vec2 p){ float s=lanes(p,.34*u_wide,1.,.29,.86); s=smin(s,lanes(p+vec2(.11,0.),.155*u_wide,23.,.25,.60),.035); float edge=1.15-t*.36-t*t*2.35+.05*sin(p.x*2.3/u_wide+2.)+.035*sin(p.x*5.1/u_wide); return smin(s,edge-p.y,.20*u_wide); }
 // the end of it. it thins out and clings before it lets go
-float tail(vec2 p){ float k=max(t-.20*u_thick,0.)*.8/(1.-.20*u_thick); float x=p.x/u_wide; float th=vn(vec2(x*2.6,2.))*.75+vn(vec2(x*6.1,8.))*.25; float y=1.44-k*.98-k*k*2.98+.07*sin(x*2.7+1.)-.22*u_cling*th*ss(0.,.3,k); return (y-p.y)*.7; }
-float high(vec2 p){ float a=-pour(p),b=tail(p); float in1=min(a,b); float R=.072; float k=sat(a/R),q=ss(-.01,.19,b); float h=R*sqrt(max(1.-(1.-k)*(1.-k),0.))*q; 
+float tail(vec2 p){ float k=max(t-.20*u_thick,0.)*.8/(1.-.20*u_thick); float x=p.x/u_wide; float th=vn(vec2(x*2.6,2.))*.75+vn(vec2(x*6.1,8.))*.25; float y=1.44-k*.98-k*k*2.98+.07*sin(x*2.7+1.)-.22*u_cling*th*ss(0.,.3,k); float run=vn(vec2(x*8.5+.5*vn(vec2(x*2.,p.y*2.)),3.)); y+=(.20*pow(run,2.)-.05+.035*(vn(vec2(x*19.,p.y*3.))-.5))*u_cling*ss(0.,.25,k); return (y-p.y)*.7; }
+float high(vec2 p){ float a=-pour(p),b=tail(p); float in1=min(a,b); float R=.072; float k=sat(a/R),q=mix(.16*ss(-.012,.004,b),1.,ss(-.005,.20,b)); float h=R*sqrt(max(1.-(1.-k)*(1.-k),0.))*q; 
   // the body of it runs in slow folds
   float f=p.y+1.1*t+1.7*t*t; vec2 m=vec2(p.x*2.6/u_wide+.35*vn(vec2(p.x*3.,f*1.1)),f*.95); float fold=sin(f*15.+2.6*vn(vec2(p.x*2.4,f*.9))+sin(p.x*3.1)*1.3)*.5+.5; fold=fold*.20+vn(m*1.3)*.7+.08; return h*(1.+.55*(fold-.5)*ss(.25,1.,k)); }
 vec3 room(vec3 r){ float y=r.y; vec3 c=mix(vec3(.03),vec3(.20,.19,.20),ss(-.6,.3,y)); c+=vec3(1.5,1.42,1.3)*ss(.26,.04,abs(r.x+.36+.10*y))*ss(.05,.42,y)*ss(.98,.62,y); c+=vec3(.6,.62,.66)*ss(.12,.0,abs(r.x-.56))*ss(-.2,.2,y); return c; }
 void main(){ vec2 p=start(); float px=1.5/u_size.y,a=pour(p),b=tail(p); vec2 sh=p+vec2(-.014,.034);
-  vec3 old=Was(p),nw=Next(p); float gone=ss(.02,-.09,b); float cov=ss(px,-px,a)*ss(-.09,.04,b); vec3 c=mix(old,nw,step(b,.05));
+  vec3 old=Was(p),nw=Next(p); float gone=ss(.02,-.09,b); float cov=ss(px,-px,a)*ss(-.014,-.004,b); vec3 c=mix(old,nw,step(b,.02));
   // its shade falls on both pages
   float drop=ss(.030,-.012,pour(sh))*ss(-.02,.02,tail(sh)); c*=1.-.34*u_shade*drop*(1.-cov);
   if(cov>0.){ float e=.004,h0=high(p); vec2 g=vec2(high(p+vec2(e,0.))-high(p-vec2(e,0.)),high(p+vec2(0.,e))-high(p-vec2(0.,e)))/(2.*e); vec3 n=normalize(vec3(-g*1.15,1.));
