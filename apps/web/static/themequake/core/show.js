@@ -37,7 +37,7 @@ const sizes = new Map();
 export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0, calm: 0, wait: 3, trouble: 0, late: [], cut: false }), sizes.get(id));
 function smaller(me) {
   // light enough at this size, so the computer is busy with something else and a smaller picture would not help
-  if (me.ms * STEPS[me.step] ** 2 < 5) return;
+  if (me.ms * STEPS[me.step] ** 2 < 4) return;
   me.step = Math.min(STEPS.length - 1, me.step + 1);
   if (me.step > me.most) me.most = me.step;
   else me.wait = Math.min(48, me.wait * 2);
