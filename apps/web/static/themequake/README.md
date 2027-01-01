@@ -31,7 +31,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 
 | Name | File | What happens |
 | --- | --- | --- |
-| Kintsugi | `kintsugi.js` | Fine cracks run through the page, fill with gold, and heal into the other one. |
+| Kintsugi | `kintsugi.js` | Cracks run through the page and fill with gold. Each piece turns over on it, and the seams heal. |
 | Ice Over | `ice-over.js` | Frost grows in from the edges, covers the page, then melts clear. |
 | Pin Screen | `pin-screen.js` | Thousands of metal pins push through the page, catch the light, and sink under the other one. |
 | Day Line | `day-line.js` | The page curves into a planet, and the line between day and night rolls across it. |

@@ -1,11 +1,11 @@
-# painted worlds for the pages: python paint.py <paintings> <cutouts> <out>     needs numpy, scipy and pillow
+# painted worlds for the pages: python paint.py <paintings> <cutouts> <out> <pages.json> [ids]     needs numpy, scipy and pillow
 # the paintings are Niladri's own four (a launch, b tower, c landing, d engines) and are not in this repository. cutouts come from set.py --cut 1
 # every page gets two pictures: all of it, and only what stands in front of the word
-import sys
+import json, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import uniform_filter as box, gaussian_filter as G
-SRC,CUT,OUT=sys.argv[1:4]
+SRC,CUT,OUT,LIST,*IDS=sys.argv[1:]
 W,H=1920,1080
 def load(k,x=0,y=0,w=3456):
     return np.asarray(Image.open(f'{SRC}/{k}.png').convert('RGB').crop((x,y,x+w,y+w*9//16)).resize((W,H),Image.LANCZOS),np.float32)/255
@@ -22,28 +22,29 @@ def poly(pts,r=2):
     i=Image.new('L',(W,H));ImageDraw.Draw(i).polygon([(x*W,y*H) for x,y in pts],fill=255);return soft(np.asarray(i,np.float32)/255,r)
 L=np.array([.3,.55,.15],np.float32)
 
-# the launch by day
-p=load('a',0,60); save('page-turner-day.png',p)
-d=(230-60)/1944
-cool=p[...,2]-p[...,0]
-m=soft(1-ss(.02,.13,cool),1)
-col=np.maximum(np.maximum(ss(.465,.475,xx)*(1-ss(.56,.60,xx)),np.maximum(ss(.268,.274,xx)*(1-ss(.303,.308,xx))*ss(.46,.475,yy),ss(.288,.290,xx)*(1-ss(.302,.304,xx))*ss(.32,.33,yy))),ss(.622,.628,xx)*(1-ss(.702,.708,xx)))
-col=np.maximum(col,poly([(.69,.28+d),(.78,.285+d),(.78,.33+d),(.69,.33+d)]))
-m*=np.maximum(col,ss(.58+d,.68+d,yy)); save('page-turner-day-front.png',p,m)
-p=load('b',0,120); save('page-turner-night.png',p)
-lum=p@L; warm=p[...,0]-p[...,2]
-iron=(1-ss(.10,.19,-warm))*ss(.31,.33,xx)*(1-ss(.735,.745,xx))*(1-ss(.9,1,yy))
-m=soft(np.maximum(np.maximum(ss(.24,.42,lum),ss(-.10,.02,warm)*ss(.02,.06,lum)),iron),1)
-save('page-turner-night-front.png',p,m)
-# the landing burn. by day the same sky is lit
-p=load('c',0,120); lum=p@L; warm=p[...,0]-p[...,1]
-m=np.maximum(ss(-.06,.03,warm),poly([(.25,0),(.41,0),(.50,.29),(.35,.44)])); m=soft(m,1)
-save('power-cycle-night.png',p); save('power-cycle-night-front.png',p,m)
-sky=np.clip(lum/.28,0,1.6)[...,None]; top=np.array([.10,.62,.66]);low=np.array([.55,.90,.80])
-g=(1-yy)[...,None]; tint=top*g+low*(1-g); day=tint*(.62+.42*sky)
-halo=soft(m,60)[...,None]; day=day+(np.array([1,.86,.62])-day)*halo*.55
-q=day*(1-m[...,None])+np.clip(p*1.12+.02,0,1)*m[...,None]
-save('power-cycle-day.png',q); save('power-cycle-day-front.png',q,m)
+def rockets():
+    # the launch by day
+    p=load('a',0,60); save('page-turner-day.png',p)
+    d=(230-60)/1944
+    cool=p[...,2]-p[...,0]
+    m=soft(1-ss(.02,.13,cool),1)
+    col=np.maximum(np.maximum(ss(.465,.475,xx)*(1-ss(.56,.60,xx)),np.maximum(ss(.268,.274,xx)*(1-ss(.303,.308,xx))*ss(.46,.475,yy),ss(.288,.290,xx)*(1-ss(.302,.304,xx))*ss(.32,.33,yy))),ss(.622,.628,xx)*(1-ss(.702,.708,xx)))
+    col=np.maximum(col,poly([(.69,.28+d),(.78,.285+d),(.78,.33+d),(.69,.33+d)]))
+    m*=np.maximum(col,ss(.58+d,.68+d,yy)); save('page-turner-day-front.png',p,m)
+    p=load('b',0,120); save('page-turner-night.png',p)
+    lum=p@L; warm=p[...,0]-p[...,2]
+    iron=(1-ss(.10,.19,-warm))*ss(.31,.33,xx)*(1-ss(.735,.745,xx))*(1-ss(.9,1,yy))
+    m=soft(np.maximum(np.maximum(ss(.24,.42,lum),ss(-.10,.02,warm)*ss(.02,.06,lum)),iron),1)
+    save('page-turner-night-front.png',p,m)
+    # the landing burn. by day the same sky is lit
+    p=load('c',0,120); lum=p@L; warm=p[...,0]-p[...,1]
+    m=np.maximum(ss(-.06,.03,warm),poly([(.25,0),(.41,0),(.50,.29),(.35,.44)])); m=soft(m,1)
+    save('power-cycle-night.png',p); save('power-cycle-night-front.png',p,m)
+    sky=np.clip(lum/.28,0,1.6)[...,None]; top=np.array([.10,.62,.66]);low=np.array([.55,.90,.80])
+    g=(1-yy)[...,None]; tint=top*g+low*(1-g); day=tint*(.62+.42*sky)
+    halo=soft(m,60)[...,None]; day=day+(np.array([1,.86,.62])-day)*halo*.55
+    q=day*(1-m[...,None])+np.clip(p*1.12+.02,0,1)*m[...,None]
+    save('power-cycle-day.png',q); save('power-cycle-day-front.png',q,m)
 
 # a world for any object: a sky, clouds behind it, the object in paint, clouds in front
 hx=lambda h:np.array([int(h[i:i+2],16)/255 for i in (1,3,5)],np.float32)
@@ -72,27 +73,79 @@ def put(base,mask,c,at,stops,gain=(.2,.75)):
     s=(slice(y0,y1),slice(x0,x1)); q=(slice(y0-Y,y1-Y),slice(x0-X,x1-X))
     col=ramp(np.clip((l[q]-gain[0])/(gain[1]-gain[0]),0,1),stops); k=a[q][...,None]
     base[s]=base[s]*(1-k)+col*k; mask[s]=1-(1-mask[s])*(1-a[q])
-def thing(f,h,cx,bottom,fabric,lift):
-    i=Image.open(f).convert('RGBA'); i=i.crop(i.getbbox()); k=h*H/i.height; i=i.resize((int(i.width*k),int(h*H)),Image.LANCZOS)
+def thing(f,h,cx,bottom,fabric=None,lift=1,wide=.9):
+    i=Image.open(f).convert('RGBA'); i=i.crop(i.getbbox()); k=min(h*H/i.height,wide*W/i.width); i=i.resize((int(i.width*k),int(i.height*k)),Image.LANCZOS)
     a=np.zeros((H,W,4),np.float32); o=Image.new('RGBA',(W,H)); o.paste(i,(int(cx*W-i.width/2),int(bottom*H-i.height))); a=np.asarray(o,np.float32)/255
     p,m=a[...,:3],a[...,3]; l=p@L; sat=p.max(2)-p.min(2)
-    cloth=soft(ss(.30,.50,l)*(1-ss(.30,.48,sat)),3)[...,None]
-    p=p*(1-cloth)+ramp(np.clip(l*lift,0,1),fabric)*cloth
+    if fabric: cloth=soft(ss(.30,.50,l)*(1-ss(.30,.48,sat)),3)[...,None]
+    p=p*(1-cloth)+ramp(np.clip(l*lift,0,1),fabric)*cloth if fabric else p*lift
     fill=p.copy(); k=G(m,8)[...,None]; fill=np.where(m[...,None]>.5,p,np.dstack([G(p[...,i]*m,8) for i in range(3)])/np.maximum(k,1e-3))
-    p=kuwahara(fill,4); p=p*(1+strokes[...,None]*.45)
+    p=kuwahara(fill,3); p=p*(1+strokes[...,None]*.45)
     return p,m
-for when,sky,cl,cl2,fab,lift in [
-  ('day',['#ff4f57','#ff7a55','#ffb766'],['#d9434f','#ff9a70','#ffe3b8','#fff6e2'],['#f0605a','#ffae7c','#ffe9c6'],['#02231f','#0a6b56','#26b98c','#c6ffe0'],.95),
-  ('night',['#150b3d','#2a1266','#6b1f7a'],['#1d0c48','#6a2385','#ff6f6a','#ffd0a0'],['#1a0d48','#4a1c80','#c94a8c'],['#01100f','#04443f','#1a9a82','#8affda'],1.25)]:
-    g=yy; p=ramp(np.clip(g*1.15+strokes*.5,0,1),sky); p*=(1+strokes*.9)[...,None]
-    dump=np.zeros((H,W),np.float32)
-    put(p,dump,cloud(0,880,1500,1360,False,(.62,.62)),(-.06,.22),cl2)
-    put(p,dump,cloud(0,880,1500,1360,True,(.66,.66)),(.46,.16),cl2)
-    front=p.copy(); m=np.zeros((H,W),np.float32)
-    t,a=thing(f'{CUT}/nine-lives-{when}.png',.80,.50,1.04,fab,lift)
-    sh=G(np.roll(a,(30,-24),(0,1)),26)[...,None]*.35; 
-    front=front*(1-a[...,None])+t*a[...,None]; m=np.maximum(m,a)
-    put(front,m,cloud(0,880,1500,1360,False,(.60,.52)),(-.05,.62),cl); put(front,m,cloud(0,880,1500,1360,True,(.62,.56)),(.47,.60),cl)
-    put(front,m,cloud(200,1100,1500,1140,False,(.66,.52),mid=True),(.17,.66),cl)
-    glow=np.exp(-(((xx-.5)*1.78)**2+(yy-.55)**2)/.10)[...,None]; p=p+(hx('#ffe9b0' if when=='day' else '#ff5f8a')-p)*glow*(.45 if when=='day' else .28)
-    save(f'nine-lives-{when}.png',p); save(f'nine-lives-{when}-front.png',front,m)
+mix=lambda a,b,k:a+(b-a)*k
+hexed=lambda c:'#'+''.join(f'{int(round(float(v)*255)):02x}' for v in np.clip(c,0,1))
+def grey(k,x,y,w,h,size):
+    return np.asarray(Image.open(f'{SRC}/{k}.png').convert('RGB').crop((x,y,x+w,y+h)).resize(size,Image.LANCZOS),np.float32)/255@L
+# every colour of a world comes from its two: the sky, and the light in it
+def palette(p,day):
+    c,r=hx(p['day' if day else 'night']),hx(p.get('sun','#ffdca8') if day else p['rim']); w=hx('#fffaf0')
+    if day:
+        deep=c*hx('#d8ccd8')
+        return dict(sky=[deep,c,mix(c,r,.62)],far=[mix(c,deep,.3),mix(c,r,.62),mix(r,w,.45)],near=[c*hx('#c4b0c4'),mix(c,r,.58),mix(r,w,.5),w],light=mix(r,w,.35),glow=.5)
+    return dict(sky=[c*.62,c,mix(c,r,.34)],far=[c*.9,mix(c,r,.34),mix(c,r,.72)],near=[c*.7,mix(c,r,.42),r,mix(r,hx('#ffe9c8'),.6)],light=r,glow=.38)
+def lay(base,m,col,a):
+    k=a[...,None]; base[:]=base*(1-k)+col*k; m[:]=1-(1-m)*(1-a)
+def waves(seed,y0,C,sun):
+    """water seen from just above it. the strokes are clouds pressed flat, and the light lies on it in a path"""
+    g=grey('b',0,880,1900,1300,(W*2,H)); r=np.random.default_rng(seed); dy=np.clip((yy-y0)/(1-y0),0,1)
+    near=1/(.06+dy); u=((xx-.5)*near*.55*W+W*(.9+r.random()*.3)).astype(int)%(W*2-2); v=(np.log(near)*.33*H+r.random()*300).astype(int)%(H-2)
+    l=g[v,u]; l=(l-l.mean())/l.std()*.17+.42
+    path=np.exp(-((xx-sun)/(.05+.20*dy))**2); l=l+path*(.34+.5*np.maximum(l-.42,0)*2.4)-.10*(1-path)
+    return ramp(np.clip(l,0,1),C['near']),ss(0,.004,yy-y0)
+def hills(seed,C,n=4,low=.52):
+    r=np.random.default_rng(seed); out=[]
+    for i in range(n):
+        f=i/(n-1); x=xx[0]*1.78; y=low+.36*f+sum(a*np.sin(x*q+r.random()*9) for a,q in((.05,1.7+f),(.024,4.3),(.010,9.1+f*4)))
+        d=yy-y[None]; lit=np.exp(-np.maximum(d,0)/.045)*.55+.30*(1-f)+.10; col=ramp(np.clip(lit+strokes*.8,0,1),C['near']); out.append((col,ss(0,.003,d)))
+    return out
+def world(p,day):
+    C={k:[hexed(c) for c in v] if isinstance(v,list) else v for k,v in palette(p,day).items()}; seed=sum(map(ord,p['id'])); r=np.random.default_rng(seed); kind=p.get('world','clouds'); sun=p.get('sunAt',[.5,.5])
+    base=ramp(np.clip(yy*1.1+strokes*.5,0,1),C['sky'])*(1+strokes*.8)[...,None]; dump=np.zeros((H,W),np.float32); d=np.hypot((xx-sun[0])*1.78,yy-sun[1])
+    flip=bool(seed%2); big=(0,880,1500,1360)
+    if kind in('sun','sea','hills'):
+        a=np.arctan2(yy-sun[1],(xx-sun[0])*1.78); ray=.5+.5*np.sin(a*18+.25*np.sin(a*5)); base=mix(base,hx(C['far'][1]),(ss(.35,.65,ray+strokes)*.30*np.exp(-d*1.2))[...,None])
+    base=mix(base,C['light'],(np.exp(-d*d/.13)*C['glow'])[...,None])
+    if kind!='clouds':
+        disc=ss(.004,0,d-p.get('disc',.27)+strokes*.012); base=mix(base,np.clip(np.asarray(C['light'])*(1.04+strokes[...,None]*.5),0,1),disc[...,None]*.92)
+    front=base.copy(); m=np.zeros((H,W),np.float32)
+    def both(c,at,st):
+        put(base,dump,c,at,C[st])
+    if kind=='clouds':
+        both(cloud(*big,flip,(.62,.62)),(.44 if flip else -.06,.20),'far'); both(cloud(*big,not flip,(.66,.66)),(-.08 if flip else .46,.15),'far')
+    elif kind=='plume': both(cloud(*big,flip,(.5,.4)),(.55 if flip else -.05,.44),'far'); both(cloud(*big,not flip,(.5,.44)),(-.05 if flip else .55,.40),'far')
+    elif kind=='sea':
+        both(cloud(*big,flip,(.5,.30)),(.55 if flip else -.05,.36),'far'); both(cloud(*big,not flip,(.44,.24)),(-.04 if flip else .60,.40),'far')
+        col,a=waves(seed,.60,C,sun[0]); lay(base,dump,col,a)
+    hs=hills(seed,C) if kind=='hills' else []
+    for col,a in hs[:2]: lay(base,dump,col,a)
+    front[:]=base
+    h,cx,bottom=p.get('at',[.8,.5,1.02]); t,a=thing(f"{CUT}/{p['id']}-{'day' if day else 'night'}.png",h,cx,bottom,None,p.get('lift',1.0),p.get('wide',.62))
+    if kind=='plume':
+        g=grey('d',820,1290,1760,950,(int(W*p.get('jet',.34)),int(H*.62))); gh,gw=g.shape; ex=np.linspace(-1,1,gw)[None]; ey=np.linspace(0,1,gh)[:,None]
+        al=ss(1,.55,np.abs(ex)/(.62+.38*ey))*ss(0,.10,ey)*ss(.12,.42,g); put(front,m,(np.clip(g*1.05+np.exp(-(ex/.35)**2)*(1-ey)*.5,0,1),al),(cx-gw/W/2,bottom-.06),[C['near'][1],hexed(mix(hx(C['near'][2]),hx('#ff9a4a'),.35)),'#ffd58a','#fffdf2'],(.2,.85))
+    lay(front,m,t,a)
+    for col,b in hs[2:3]: lay(front,m,col,b) if p.get('sunk') else None
+    if kind in('clouds','plume'):
+        put(front,m,cloud(*big,flip,(.60,.52)),(.47 if flip else -.05,.62),C['near']); put(front,m,cloud(*big,not flip,(.62,.56)),(-.05 if flip else .47,.60),C['near'])
+        put(front,m,cloud(200,1100,1500,1140,flip,(.66,.52),mid=True),(.17,.66 if kind=='clouds' else .74),C['near'])
+    elif kind=='sea':
+        col,_=waves(seed+5,.60,C,sun[0]); y=p.get('water',.84); lay(front,m,col,ss(-.012,.018,yy-y-.012*np.sin(xx*38+seed)-.008*np.sin(xx*91)+strokes*.02))
+    elif kind=='hills':
+        for col,b in hs[3:]: lay(front,m,col,b)
+    elif kind=='sun': put(front,m,cloud(*big,flip,(.60,.40)),(.47 if flip else -.05,.74),C['near']); put(front,m,cloud(*big,not flip,(.62,.42)),(-.05 if flip else .47,.73),C['near'])
+    w='day' if day else 'night'; save(f"{p['id']}-{w}.png",base); save(f"{p['id']}-{w}-front.png",front,m)
+if __name__=='__main__':
+    pages=json.load(open(LIST))
+    if 'rockets' in IDS or not IDS: rockets()
+    for id in IDS or pages:
+        if id in pages and 'word' in pages[id]: [world(pages[id],d) for d in (True,False)]

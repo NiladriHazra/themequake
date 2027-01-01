@@ -89,9 +89,57 @@ export const pages = Object.fromEntries(
 );
 // painted pages: a world made by paint.py, and one word as big as the page will take standing in it
 const painted = {
-  'page-turner':{day:'#1e4a78',night:'#0b2350',name:'Orbital',font:'instrument',dayInk:'#fff4de',nightInk:'#ffc9a0',head:'<span style="left:16px;top:74px;font-size:364px;letter-spacing:-.035em">Lif</span><span style="right:34px;top:74px;font-size:364px;letter-spacing:-.035em">off</span>'},
+  'page-turner':{day:'#1e4a78',night:'#0b2350',name:'Orbital',opts:{pattern:0,one:'#f0a878',two:'#24407c'},font:'instrument',dayInk:'#fff4de',nightInk:'#ffc9a0',head:'<span style="left:16px;top:74px;font-size:364px;letter-spacing:-.035em">Lif</span><span style="right:34px;top:74px;font-size:364px;letter-spacing:-.035em">off</span>'},
   'power-cycle':{day:'#3fa7a3',night:'#06323a',name:'Channel 9',font:'schibsted',dayInk:'#06323a',nightInk:'#9ff3e6',head:'<span style="left:12px;top:196px;font-size:350px;letter-spacing:-.065em">Down</span>'},
   'nine-lives':{day:'#ff8a66',night:'#2a1266',thing:'ArmChair_01',turn:28,side:'t',rim:'#ffb066',name:'Mrs. Paws',font:'bagel',dayInk:'#fff1cf',nightInk:'#ffb3c7',head:'<span style="left:0;right:0;text-align:center;top:44px;font-size:372px;letter-spacing:-.02em">Mine</span>'},
 };
+// effect: word, world, [height, across, foot] of the object, and anything else. the colours stay the ones of the list above
+const worlds = {
+  hammerfall: ["Forever", "clouds", [0.9, 0.5, 1.06]],
+  sundae: ["Eat", "sun", [0.66, 0.5, 0.97]],
+  zip: ["Sit", "clouds", [0.8, 0.5, 1.02]],
+  symbiote: ["Whoa", "hills", [0.94, 0.5, 1.02]],
+  "liquid-glass": ["Listen", "sea", [0.6, 0.5, 0.94], { water: 0.86 }],
+  meteor: ["Uh oh", "hills", [0.78, 0.5, 1.0]],
+  tide: ["Splash", "sea", [0.72, 0.5, 0.97], { water: 0.84 }],
+  fetch: ["Goal", "plume", [0.44, 0.5, 0.68]],
+  "event-horizon": ["Later", "plume", [0.5, 0.5, 0.7]],
+  bubblegum: ["Plonk", "sea", [0.66, 0.5, 0.95], { water: 0.82 }],
+  joyride: ["Loud", "sun", [0.6, 0.5, 0.97]],
+  kintsugi: ["Oops", "clouds", [0.84, 0.5, 1.02]],
+  "stained-glass": ["Glow", "sun", [0.9, 0.5, 1.02]],
+  portal: ["Knock", "clouds", [0.9, 0.5, 1.02]],
+  webspinner: ["Hush", "hills", [0.98, 0.5, 1.04]],
+  "heat-vision": ["Hot", "plume", [0.56, 0.5, 0.72]],
+  "liquid-eclipse": ["Sour", "sun", [0.6, 0.5, 0.96]],
+  "pin-screen": ["Roar", "sun", [0.86, 0.5, 1.02]],
+  downpour: ["Swim", "sea", [0.62, 0.5, 0.95], { water: 0.8 }],
+  pour: ["When", "sea", [0.84, 0.5, 1.02], { water: 0.9 }],
+  "fluted-glass": ["Juicy", "sun", [0.62, 0.5, 0.97]],
+  hyperjump: ["Static", "plume", [0.5, 0.5, 0.7]],
+  deadweight: ["Flaky", "clouds", [0.5, 0.5, 0.88], { wide: 0.56 }],
+  foil: ["Winner", "sun", [0.84, 0.5, 1.02]],
+  nebula: ["Hello", "plume", [0.5, 0.5, 0.7]],
+  iris: ["Action", "sun", [0.7, 0.5, 0.98]],
+  origami: ["Trunk", "hills", [0.72, 0.5, 0.97]],
+  neon: ["Kaching", "sun", [0.72, 0.5, 0.99]],
+  "block-drop": ["Play", "clouds", [0.74, 0.5, 0.98]],
+  tablecloth: ["Steady", "clouds", [0.56, 0.5, 0.94]],
+  "ink-drop": ["Lunch", "sea", [0.66, 0.5, 0.94], { water: 0.82 }],
+  "day-line": ["Look", "hills", [0.62, 0.5, 0.97]],
+  departures: ["Gone", "clouds", [0.68, 0.5, 0.97]],
+  marbling: ["Spun", "clouds", [0.88, 0.5, 1.02]],
+  louvre: ["Siesta", "hills", [0.84, 0.5, 1.0]],
+  sentinel: ["Bull", "sun", [0.84, 0.5, 1.0]],
+  combination: ["Dibs", "sea", [0.58, 0.5, 0.95], { water: 0.84 }],
+  aperture: ["Cheese", "sun", [0.6, 0.5, 0.96]],
+  "window-light": ["Grow", "sun", [0.94, 0.5, 1.02]],
+  aurora: ["North", "hills", [0.84, 0.5, 1.0]],
+  mercury: ["Wish", "clouds", [0.84, 0.5, 1.0]],
+  dusk: ["Evening", "hills", [0.84, 0.5, 1.0]],
+  "soft-focus": ["Nap", "clouds", [0.5, 0.5, 0.92]],
+  hairline: ["Late", "sun", [0.8, 0.5, 0.98]],
+};
+for (const [id, [word, world, at, more]] of Object.entries(worlds)) painted[id] = { ...pages[id], word, world, at, ...more };
 for (const [id, p] of Object.entries(painted)) pages[id] = { id, poster: true, ...p };
 if (process.argv[1]?.endsWith("list.mjs")) console.log(JSON.stringify(pages));

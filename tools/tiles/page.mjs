@@ -18,6 +18,10 @@ const fonts = {
   syne: [all("syne"), 800, "-.05em", 0.95],
   fraunces: [all("fraunces"), 600, "-.045em", 0.94],
 };
+// the word is as wide as the page, or as high as it may be
+const fit = (p) => `<script>document.fonts.ready.then(() => { const w = document.getElementById("w"), c = document.createElement("canvas").getContext("2d"), s = getComputedStyle(w); c.font = "400 200px H"; c.font = s.fontWeight + " 200px H"; c.letterSpacing = parseFloat(s.letterSpacing) / 300 * 200 + "px";
+const m = c.measureText(w.textContent), wide = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, high = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, k = Math.min(${p.room?.[0] ?? 904} / wide, ${p.room?.[1] ?? 300} / high), z = 200 * k;
+w.style.cssText = "font-size:" + z + "px;line-height:0;letter-spacing:" + parseFloat(s.letterSpacing) / 300 * z + "px;left:" + (480 - wide * k / 2 + m.actualBoundingBoxLeft * k) + "px;top:0"; const r = document.createRange(); const b = document.createElement("b"); b.style.cssText = "display:inline-block;width:0;height:0"; w.append(b); w.style.top = ${p.room?.[2] ?? 74} + m.actualBoundingBoxAscent * k - b.getBoundingClientRect().bottom + "px"; b.remove(); })</script>`;
 /** A painted page: one word as big as the page will take, behind what the painting is about. */
 function poster(p, photos, dark) {
   const [file, weight, space] = fonts[p.font];
@@ -31,7 +35,7 @@ h1 span{position:absolute}
 header{position:absolute;z-index:2;inset:24px 28px auto;display:flex;justify-content:space-between;align-items:center;font:600 21px/1 U;letter-spacing:-.03em}
 i{width:56px;height:30px;border-radius:99px;border:2.5px solid;position:relative}
 i::after{content:"";position:absolute;top:3.5px;${dark ? "right" : "left"}:3.5px;width:18px;height:18px;border-radius:50%;background:currentColor}
-</style><header><b>${p.name}</b><i></i></header><h1>${p.head}</h1>`;
+</style><header><b>${p.name}</b><i></i></header><h1>${p.word ? `<span id="w">${p.word}</span>` : p.head}</h1>${p.word ? fit(p) : ""}`;
 }
 export function page(p, photos, dark) {
   if (p.poster) return poster(p, photos, dark);
