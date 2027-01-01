@@ -2,7 +2,7 @@
   // the best ones in one flat row: the one in the middle is open, with a clean slice of its neighbours on either side.
   // it follows a finger, a trackpad or a mouse that takes hold of it, and settles on a card. anything that goes more down than
   // sideways belongs to the page
-  import { onMount, untrack } from "svelte";
+  import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import { code } from "$lib/code";
   import type { Entry } from "$lib/effects";
@@ -12,29 +12,33 @@
   import Film from "$lib/site/Film.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  // the strongest lies open, the next ones follow to its right, and the last few wait on its left
-  let { best }: { best: Entry[] } = $props();
-  const before = $derived(Math.floor((best.length - 1) / 3));
-  const list = $derived(before ? [...best.slice(-before), ...best.slice(0, -before)] : best);
-  let now = $state(untrack(() => before));
+  // the strongest lies open. it goes round: after the last one comes the first again, so there is always a neighbour
+  let { best: list }: { best: Entry[] } = $props();
+  let now = $state(0);
   const e = $derived(list[now]!);
-  const end = $derived(list.length - 1);
 
   let track: HTMLElement;
   let view: HTMLElement;
   // in cards, not in pixels, so that a new size changes nothing about where it is
-  let at = untrack(() => before);
+  let at = 0;
   let to = at;
   let speed = 0;
   let step = 1;
   let frame = 0;
   let last = 0;
-  const inside = (i: number) => Math.max(0, Math.min(end, i));
-  // past the last one it gives, but less and less
-  const soft = (x: number) => (x < 0 ? -0.25 * (1 - Math.exp(x * 2)) : x > end ? end + 0.25 * (1 - Math.exp((end - x) * 2)) : x);
+  const nth = (i: number) => ((i % list.length) + list.length) % list.length;
+  // how many of these steps it is from where it is going to the i-th card, the short way round
+  const way = (i: number) => nth(i - Math.round(to) + Math.floor(list.length / 2)) - Math.floor(list.length / 2);
+  const turns: number[] = [];
   const lay = () => {
-    track.style.transform = `translate3d(${(-soft(at) * step).toFixed(2)}px,0,0)`;
-    const i = inside(Math.round(at));
+    track.style.transform = `translate3d(${(-at * step).toFixed(2)}px,0,0)`;
+    // each card lies on the turn that is nearest to what is in view
+    for (let i = 0; i < list.length; i++) {
+      const turn = Math.round((at - i) / list.length);
+      if (turns[i] !== turn) (track.children[i] as HTMLElement).style.transform = turn ? `translateX(${turn * list.length * step}px)` : "";
+      turns[i] = turn;
+    }
+    const i = nth(Math.round(at));
     if (i !== now) now = i;
   };
   // a spring without a bounce. it keeps the speed of the hand that let go
@@ -53,7 +57,7 @@
     lay();
   }
   function go(i: number) {
-    to = inside(i);
+    to = i;
     if (calm()) return (at = to), (speed = 0), lay();
     if (!frame) (last = performance.now()), (frame = requestAnimationFrame(tick));
   }
@@ -69,7 +73,7 @@
     ev.preventDefault();
     if (!pushed) (from = Math.round(at)), stop(), (speed = 0);
     pushed += dx;
-    at = Math.max(-0.6, Math.min(end + 0.6, at + (ev.deltaMode ? dx * 16 : dx) / step));
+    at += (ev.deltaMode ? dx * 16 : dx) / step;
     lay();
     clearTimeout(quiet);
     quiet = window.setTimeout(() => {
@@ -114,20 +118,20 @@
   function press(i: number, ev: MouseEvent) {
     if (dragged && ev.detail) return void (dragged = false);
     if (i === now) stage.show(list[i]!.id, ev);
-    else go(i);
+    else go(Math.round(to) + way(i));
   }
   function keys(ev: KeyboardEvent) {
     const by = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
     if (!by) return;
     ev.preventDefault();
-    const i = inside(Math.round(to) + by);
-    go(i);
-    track.children[i]?.querySelector("button")?.focus({ preventScroll: true });
+    go(Math.round(to) + by);
+    track.children[nth(to)]?.querySelector("button")?.focus({ preventScroll: true });
   }
   onMount(() => {
     const size = new ResizeObserver(() => {
       const [a, b] = track.children as unknown as HTMLElement[];
       step = a && b ? b.offsetLeft - a.offsetLeft : 1;
+      turns.length = 0;
       lay();
     });
     size.observe(view);
@@ -143,7 +147,7 @@
       {#each list as x, i (x.id)}
         <li>
           <button tabindex={i === now ? 0 : -1} aria-label={i === now ? `Play ${x.name} on this page` : `Go to ${x.name}`} onclick={(ev) => press(i, ev)} onkeydown={keys} onpointerenter={() => i === now && stage.near(x)}>
-            <Film id={x.id} soon={Math.abs(i - before) < 2} turn={i === now} ahead={Math.abs(i - now) < 2} />
+            <Film id={x.id} soon={i < 2 || i === list.length - 1} turn={i === now} ahead={[0, 1, list.length - 1].includes(nth(i - now))} />
           </button>
         </li>
       {/each}
@@ -160,8 +164,8 @@
       <Button kind="bare" icon="tune" onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>
       <Copy text={code(e, e.fx.defaults, null, prefs.how)} label="Copy code" size="m" name="Copy the code for {e.name}" />
       <span class="turn">
-        <Button icon="left" aria-label="The one before" disabled={now === 0} onclick={() => go(now - 1)} />
-        <Button icon="right" aria-label="The next one" disabled={now === end} onclick={() => go(now + 1)} />
+        <Button icon="left" aria-label="The one before" onclick={() => go(Math.round(to) - 1)} />
+        <Button icon="right" aria-label="The next one" onclick={() => go(Math.round(to) + 1)} />
       </span>
     </div>
   </div>
@@ -173,7 +177,7 @@
     --w: min(100vw - 2 * var(--edge) - 200px, (100svh - 290px) * 1.5);
     --gap: 16px;
     margin: 0 calc(var(--edge) * -1);
-    padding-bottom: 72px;
+    padding-bottom: 40px;
   }
   .view {
     overflow-x: clip;
@@ -212,6 +216,8 @@
     margin: 16px auto 0;
   }
   .text {
+    /* the longest line and the shortest one take the same room, so nothing below moves */
+    min-height: 112px;
     animation: in 0.35s var(--ease);
   }
   @keyframes in {
@@ -238,6 +244,11 @@
     display: flex;
     gap: 4px;
     margin-left: 12px;
+  }
+  @media (max-width: 1200px) {
+    .text {
+      min-height: 132px;
+    }
   }
   @media (max-width: 760px) {
     .row {

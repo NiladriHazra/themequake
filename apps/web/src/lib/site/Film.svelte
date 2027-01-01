@@ -86,6 +86,7 @@
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
     const aim = (ev: Event) => {
+      if (gone) return;
       if (ev.type === "pointerenter" ? !turn : !over) return;
       over = ev.type === "pointerenter";
       point(self, over);
