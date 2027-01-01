@@ -2,7 +2,7 @@
 
 **Dark mode, but something happens to your page.**
 
-23 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+35 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
 
 ![A few of the effects playing](docs/themequake.webp)
 
@@ -68,6 +68,26 @@ People who ask for reduced motion, and browsers without WebGL2, get the theme ch
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/departures.js"><img src="apps/web/static/films/departures.webp" alt="Departures" /></a><br /><b>Departures</b><br />An old airport board clatters through every wrong page to find the right one.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/deadweight.js"><img src="apps/web/static/films/deadweight.webp" alt="Deadweight" /></a><br /><b>Deadweight</b><br />Twenty kilos of iron lands on the page. Everything on it falls off.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/iris.js"><img src="apps/web/static/films/iris.webp" alt="Iris" /></a><br /><b>Iris</b><br />A clean circle opens from the button. Quick enough to use every day.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/dusk.js"><img src="apps/web/static/films/dusk.webp" alt="Dusk" /></a><br /><b>Dusk</b><br />Warm light passes down the page once and leaves the night behind it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/soft-focus.js"><img src="apps/web/static/films/soft-focus.webp" alt="Soft Focus" /></a><br /><b>Soft Focus</b><br />The page drifts out of focus and comes back sharp in the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/page-turner.js"><img src="apps/web/static/films/page-turner.webp" alt="Page Turner" /></a><br /><b>Page Turner</b><br />The page curls over like the page of a book. Night is the next chapter.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/origami.js"><img src="apps/web/static/films/origami.webp" alt="Origami" /></a><br /><b>Origami</b><br />The page is a sheet of folded paper, and every fold turns over in one long wave.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/block-drop.js"><img src="apps/web/static/films/block-drop.webp" alt="Block Drop" /></a><br /><b>Block Drop</b><br />Blocks fall, turn and lock together until the stack is the other page.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-bloom.js"><img src="apps/web/static/films/first-bloom.webp" alt="First Bloom" /></a><br /><b>First Bloom</b><br />Flowers open all over the page, one after another, and night is at the heart of each.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sundown.js"><img src="apps/web/static/films/sundown.webp" alt="Sundown" /></a><br /><b>Sundown</b><br />The sun sinks through the page in rings of colour and pulls the night down after it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sundae.js"><img src="apps/web/static/films/sundae.webp" alt="Sundae" /></a><br /><b>Sundae</b><br />Strawberry sauce runs down the page, sprinkles and all. Night is the flavour underneath.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/bubblegum.js"><img src="apps/web/static/films/bubblegum.webp" alt="Bubblegum" /></a><br /><b>Bubblegum</b><br />A pink bubble swells out of the button, wobbles, and pops. Night was inside it.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/paint-job.js"><img src="apps/web/static/films/paint-job.webp" alt="Paint Job" /></a><br /><b>Paint Job</b><br />A roller goes over the page in fresh strokes, and the paint is the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pop-art.js"><img src="apps/web/static/films/pop-art.webp" alt="Pop Art" /></a><br /><b>Pop Art</b><br />Pow. A comic book burst, then printed dots that grow until they are the other page.</td>
 </tr>
 </table>
 
@@ -88,7 +108,7 @@ sh engine/build.sh    # after changing Rust: needs the wasm32-unknown-unknown ta
 | `apps/web/static/themequake` | the library, the same files people download |
 | `apps/web` | the site, in SvelteKit: play an effect on the page, customize it, copy the code |
 | `engine` | the physics for breaking glass, falling letters and cloth: Rust, one 70 KB Wasm file that loads only when an effect needs it |
-| `tools` | makes the tile pictures and packs the 3D models |
+| `tools` | makes the tile pictures (`tools/art/film.mjs` films an effect) and packs the 3D models |
 
 Every effect is a pure picture of one moment, `t` from 0 to 1. That is why it can play, stop, turn round or be scrubbed on a timeline.
 
