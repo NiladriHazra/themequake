@@ -13,6 +13,8 @@
   const set = (v: Setting) => ed.set(name, v);
   const hold = (held: boolean) => (held ? (onhint(null), ed.hold(c)) : ed.letGo());
   const touch = (v: Setting) => (ed.hold(c), set(v), ed.letGo());
+  // most settings are a multiple of how it was made, and those that are not say what they count
+  const unit = $derived(c.unit ?? (c.value === 1 && (c.step ?? 0.01) < 1 && (c.max ?? 1) > 1 ? "×" : ""));
   let spins = $state(0);
   // a finger cannot point without touching, so there the name opens the explanation
   let told = $state(false);
@@ -26,11 +28,11 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-<div class="row" bind:this={row} onpointerenter={(ev) => ev.pointerType === "mouse" && !ev.buttons && onhint({ name, c, el: row })} onpointerleave={() => onhint(null)}
+<div class="row" class:tells={c.hint} bind:this={row} onpointerenter={(ev) => ev.pointerType === "mouse" && !ev.buttons && onhint({ name, c, el: row })} onpointerleave={() => onhint(null)}
   onfocusin={(ev) => (ev.target as Element).matches(":focus-visible") && !(ev.target as Element).matches("input") && onhint({ name, c, el: row })}
   onfocusout={() => onhint(null)}
   onkeydown={(ev) => ev.key.startsWith("Arrow") && onhint(null)}
-  onclick={(ev) => c.hint && matchMedia("(pointer: coarse)").matches && (ev.target as Element).closest("[data-word]") && (told = !told)}
+  onclick={(ev) => c.hint && c.type !== "color" && matchMedia("(pointer: coarse)").matches && (ev.target as Element).closest("[data-word]") && (told = !told)}
 >
   {#if c.type === "color"}
     <Tint label={c.label} value={String(value)} made={String(c.value)} hint={c.hint} onset={set} onhold={hold} />
@@ -42,12 +44,42 @@
   {:else if c.type === "seed"}
     <div class="seed"><span data-word>{c.label}</span><em class:mine={value !== c.value}>No. {value}</em><button onclick={shuffle} aria-label="{c.label}, number {value}. Shuffle"><i style:rotate="{spins * 180}deg"><Icon name="loop" size={16} /></i>Shuffle</button></div>
   {:else}
-    <Slider label={c.label} value={Number(value)} min={c.min ?? 0} max={c.max ?? 1} step={c.step ?? 0.01} made={Number(c.value)} onset={set} onhold={hold} />
+    <Slider label={c.label} value={Number(value)} min={c.min ?? 0} max={c.max ?? 1} step={c.step ?? 0.01} made={Number(c.value)} {unit} onset={set} onhold={hold} />
   {/if}
   {#if told}<p>{c.hint}</p>{/if}
 </div>
 
 <style>
+  .row {
+    position: relative;
+  }
+  /* the one that is being explained */
+  .row::before {
+    content: "";
+    position: absolute;
+    inset: 0 -8px;
+    border-radius: 9px;
+    background: var(--soft);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .row > :global(*) {
+    position: relative;
+  }
+  @media (hover: hover) {
+    .row:hover::before {
+      opacity: 0.55;
+    }
+  }
+  .tells :global([data-word]) {
+    text-decoration: underline dotted color-mix(in oklab, var(--muted) 70%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+  }
+  .tells:hover :global([data-word]) {
+    text-decoration-color: var(--ink);
+  }
   p {
     padding: 0 0 10px;
     color: var(--muted);
@@ -65,7 +97,7 @@
   }
   .seed em {
     margin-right: 12px;
-    font-style: normal;
+    font: 400 12px var(--mono);
     font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
@@ -99,10 +131,6 @@
     }
     .row:has(> p) :global([data-word]) {
       text-decoration-color: var(--ink);
-    }
-    .row :global([data-word]) {
-      text-decoration: underline dotted var(--muted);
-      text-underline-offset: 4px;
     }
   }
 </style>

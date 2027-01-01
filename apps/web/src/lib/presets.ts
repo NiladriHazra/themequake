@@ -148,7 +148,7 @@ export const presets: Record<string, Preset[]> = {
   ],
   mercury: [
     { name: "Rose gold", set: { metal: "#ffc9b0", ripple: 0.6 } },
-    { name: "Thin film", set: { thick: 0.5, beads: 0.3, ripple: 1.6 } },
+    { name: "Thin film", set: { thick: 0.5, ripple: 1.6 } },
   ],
   "pin-screen": [
     { name: "Brass", set: { metal: "#ffd58a", size: 1.4, tone: 0.5 } },

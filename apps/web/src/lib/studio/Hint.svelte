@@ -5,8 +5,9 @@
   import type { Editor } from "./editor.svelte";
 
   let { ed, name, c, el }: { ed: Editor; name: string; c: Control; el: HTMLElement } = $props();
-  const OTHER = "#ff6a2b";
-  const pair = $derived<Setting[]>(name === "speed" ? [] : c.type === "color" ? [c.value, OTHER] : c.type === "choice" ? c.choices!.slice(0, 2) : c.type === "seed" ? [((Number(ed.opts[name]) + 11) % 99) + 1, ((Number(ed.opts[name]) + 42) % 99) + 1] : [c.min ?? 0, c.max ?? 1]);
+  // something clearly different from how it was made
+  const other = $derived(parseInt(String(c.value).slice(1, 3), 16) > parseInt(String(c.value).slice(5, 7), 16) ? "#3d7bff" : "#ff6a2b");
+  const pair = $derived<Setting[]>(name === "speed" ? [0.5, 2] : c.near === 0 ? [] : c.type === "color" ? [c.value, other] : c.type === "choice" ? c.choices!.slice(0, 2) : c.type === "seed" ? [((Number(ed.opts[name]) + 11) % 99) + 1, ((Number(ed.opts[name]) + 42) % 99) + 1] : [c.min ?? 0, c.max ?? 1]);
   const [w, h] = $derived(sizes[ed.device]);
   let card: HTMLDivElement;
   let y = $state(0);
@@ -15,13 +16,15 @@
   $effect(() => {
     const b = el.getBoundingClientRect();
     x = innerWidth - b.x + 22;
-    y = Math.min(innerHeight - card.offsetHeight - 12, Math.max(64, b.y + b.height / 2 - 34));
+    // beside its row, and never over the clock
+    const low = document.querySelector(".dock")?.getBoundingClientRect().y ?? innerHeight;
+    y = Math.max(60, Math.min(low - card.offsetHeight - 10, b.y + b.height / 2 - 34));
   });
   // the middle of what happens, not too close to an edge
   const eye = $derived<[number, number]>(c.eye ?? [Math.min(0.72, Math.max(0.28, ed.spot[0])), Math.min(0.64, Math.max(0.36, ed.spot[1]))]);
   const picture = (v: Setting, i: number) => (to: HTMLCanvasElement) => {
     there[i] = false;
-    return ed.glance(`hint ${i}`, to, { [name]: v }, c.at ?? ed.e.best, () => (there[i] = true), c.near, eye);
+    return ed.glance(`hint ${i}`, to, { [name]: v }, c.at ?? ed.e.best, () => (there[i] = true), c.near || 1, eye, c.move);
   };
 </script>
 
@@ -64,11 +67,11 @@
   }
   h4 {
     margin: 0;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
   }
   code {
-    font: inherit;
+    font: 400 12px var(--mono);
     color: var(--ink);
   }
   .code {

@@ -8,10 +8,14 @@ export interface Control {
   group?: string;
   hint?: string;
   at?: number;
-  /** For its two example pictures: how close to look, where (0 to 1 across the page), and words for the least and the most. */
+  /** For its two example pictures: how close to look (0 for no pictures), where (0 to 1 across the page), and words for the least and the most. */
   near?: number;
   eye?: [number, number];
   ends?: [string, string];
+  /** When a still says too little: the two pictures play from this moment to that one. */
+  move?: [number, number];
+  /** What the number counts, said after it. "%" shows 0.35 as 35. Left out, a value of 1 is a multiple. */
+  unit?: string;
   min?: number;
   max?: number;
   step?: number;

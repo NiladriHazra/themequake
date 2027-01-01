@@ -11,7 +11,6 @@
   import Icon from "$lib/kit/Icon.svelte";
   import Seg from "$lib/kit/Seg.svelte";
   import Tools from "$lib/kit/Tools.svelte";
-  import { iconOf } from "$lib/kinds";
   import { prefs } from "$lib/prefs.svelte";
   import { Editor, SPEED } from "./editor.svelte";
   import Hint from "./Hint.svelte";
@@ -108,7 +107,7 @@
 
   // the name in the bar opens and closes the list: beside the page where there is room, over it where there is not
   function turn() {
-    if (matchMedia("(max-width: 1180px)").matches) return void (list = !list);
+    if (matchMedia("(max-width: 1280px)").matches) return void (list = !list);
     fold = !fold;
     try {
       localStorage.setItem("studio-list", fold ? "away" : "");
@@ -173,14 +172,15 @@
 <div class="studio" class:bare class:fold class:sheet>
   <header>
     <div class="left">
-      <a class="back" href="/#components" aria-label="Back to all effects" title="Back to all effects" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={18} /></a>
-      <button class="pick" onclick={turn} aria-expanded={list || !fold} title="Show or hide the list of effects"><h1>{ed.e.name}</h1><Icon name="down" size={16} /></button>
+      <a class="back" href="/#components" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={17} />All effects</a>
+      <i class="bit"></i>
+      <button class="pick" onclick={turn} aria-expanded={list || !fold} title="Show or hide the list of effects"><Icon name="side" size={17} /><h1>{ed.e.name}</h1></button>
     </div>
     <div class="view">{@render tries()}</div>
     <div class="right">
       <Button kind="bare" size="s" icon="undo" aria-label="Undo" title="Undo" disabled={!ed.past.length} onclick={() => ed.back(-1)} />
       <Button kind="bare" size="s" icon="redo" aria-label="Redo" title="Redo" disabled={!ed.ahead.length} onclick={() => ed.back(1)} />
-      <Button kind="bare" size="s" icon={dark ? "sun" : "moon"} aria-label={dark ? "Light editor" : "Dark editor"} title={dark ? "Light editor" : "Dark editor"} onclick={swap} />
+      <Button kind="bare" size="s" icon="half" aria-label="Editor colours: {dark ? 'dark' : 'light'}. Change them" title="Editor colours: {dark ? 'dark' : 'light'}" onclick={swap} />
       <span class="copy"><Copy {text} label="Copy {how} code" kind="main" size="s" after={() => (tab = "code")} /></span>
     </div>
   </header>
@@ -192,7 +192,7 @@
     <div class="room" bind:this={box}>
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div class="frame" class:ready={ed.ready || ed.broken} class:moving style:width="{wide}px" style:height="{tall}px" onclick={(ev) => !(ev.target as Element).closest(".spot") && ed.toggle()}>
-        <canvas bind:this={canvas}></canvas>
+        <canvas class:shown={ed.shown} bind:this={canvas}></canvas>
         {#if ed.ready}
           <button class="spot" class:calm={ed.playing} style:left="{ed.spot[0] * 100}%" style:top="{ed.spot[1] * 100}%" class:low={ed.spot[1] < 0.2} class:end={ed.spot[0] > 0.8} class:start={ed.spot[0] < 0.2} aria-label="Where it starts. Drag it, or use the arrows" onpointerdown={grab} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onkeydown={step}><i></i><span>{moving ? `${Math.round(ed.spot[0] * 100)}, ${Math.round(ed.spot[1] * 100)}` : "Starts here. Drag it"}</span></button>
         {/if}
@@ -237,8 +237,9 @@
     {:else}
       <div class="body code">
         <div class="tools"><Tools wide calm /></div>
-        <p class="file"><Icon name="file" size={16} />{files[prefs.how]}<span>{ed.changed ? `${ed.changed} changed` : "As it was made"}</span></p>
-        <Code {text} word={ed.e.code} icon={iconOf(ed.e.set)} />
+        <p class="first">First put the <b>themequake</b> folder in your project. <a href="/themequake.zip" download>Get the folder</a></p>
+        <p class="file"><Icon name="file" size={16} /><code>{files[prefs.how]}</code><span>{ed.changed ? `${ed.changed} changed` : "Default settings"}</span></p>
+        <Code plain {text} word={ed.e.code} />
       </div>
       <footer><Copy {text} label="Copy {how} code" kind="main" size="m" /></footer>
     {/if}
@@ -255,12 +256,14 @@
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: 52px minmax(0, 1fr) / 232px minmax(0, 1fr) 336px;
+    grid-template: 52px minmax(0, 1fr) / 232px minmax(0, 1fr) 356px;
     grid-template-areas: "top top top" "rail main side";
     gap: 0 var(--gap);
     padding: 0 var(--gap) var(--gap);
     background: var(--table);
     overflow: hidden;
+    font: 400 13px/1.5 var(--sans);
+    letter-spacing: 0;
     transition: grid-template-columns 0.45s var(--ease), grid-template-rows 0.45s var(--ease);
   }
   :global(.dark) .studio {
@@ -325,13 +328,25 @@
     transition: background-color 0.15s;
   }
   .back {
-    width: 34px;
-    justify-content: center;
+    flex: none;
+    gap: 6px;
+    padding: 0 10px 0 8px;
+    color: var(--muted);
+  }
+  .back:hover {
+    color: var(--ink);
+  }
+  .bit {
+    flex: none;
+    width: 1px;
+    height: 16px;
+    margin: 0 4px;
+    background: color-mix(in oklab, var(--ink) 16%, transparent);
   }
   .pick {
-    gap: 5px;
+    gap: 8px;
     min-width: 0;
-    padding: 0 8px 0 10px;
+    padding: 0 10px 0 8px;
   }
   .back:hover,
   .pick:hover {
@@ -340,16 +355,12 @@
   .pick :global(svg) {
     flex: none;
     color: var(--muted);
-    transition: rotate 0.35s var(--ease);
-  }
-  .pick[aria-expanded="true"] :global(svg) {
-    rotate: 180deg;
   }
   h1 {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
   }
   .icon b {
@@ -387,22 +398,22 @@
     position: absolute;
     border-radius: 12px;
     cursor: pointer;
-    background: var(--press);
+    background: var(--soft);
     box-shadow: 0 0 0 1px #0000000f, 0 2px 4px #33333010, 0 30px 60px -24px #33333055;
-    opacity: 0.6;
-    transition: opacity 0.4s;
   }
   :global(.dark) .frame {
     box-shadow: 0 0 0 1px #ffffff14, 0 30px 70px -20px #000;
-  }
-  .frame.ready {
-    opacity: 1;
   }
   .frame canvas {
     display: block;
     width: 100%;
     height: 100%;
     border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .shown {
+    opacity: 1 !important;
   }
   .spot {
     position: absolute;
@@ -505,17 +516,17 @@
     text-wrap: pretty;
   }
   section + section {
-    margin-top: 26px;
+    margin-top: 20px;
   }
   .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     height: 26px;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
   h2 {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
   }
   .small {
@@ -544,7 +555,7 @@
   }
   .tools :global(label) {
     padding: 0 5px;
-    font-size: 11.5px;
+    font-size: 12.5px;
   }
   .tools :global(.tool) {
     gap: 5px;
@@ -557,18 +568,36 @@
   .code :global(.line::before) {
     display: none;
   }
+  .first {
+    margin-top: 16px;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .first b {
+    font: 500 12px var(--mono);
+    color: var(--ink);
+  }
+  .first a {
+    white-space: nowrap;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .file {
     display: flex;
     align-items: center;
     gap: 8px;
     margin: 18px 0 12px;
   }
+  .file code {
+    font: 500 12px var(--mono);
+  }
   .file span {
     margin-left: auto;
     color: var(--muted);
   }
   .fold:not(.bare) {
-    grid-template-columns: 0 minmax(0, 1fr) 336px;
+    grid-template-columns: 0 minmax(0, 1fr) 356px;
   }
   .fold nav {
     visibility: hidden;
@@ -579,9 +608,9 @@
   .bare :is(nav, aside) {
     visibility: hidden;
   }
-  @media (max-width: 1180px) {
+  @media (max-width: 1280px) {
     .studio:not(.bare) {
-      grid-template-columns: minmax(0, 1fr) 320px;
+      grid-template-columns: minmax(0, 1fr) 340px;
       grid-template-areas: "top top" "main side";
     }
     .studio.bare {
@@ -612,9 +641,6 @@
       inset: 0;
       background: #0000004d;
       cursor: default;
-    }
-    .pick[aria-expanded="true"] :global(svg) {
-      rotate: none;
     }
     .room {
       margin: 8px 12px 16px;
@@ -655,7 +681,13 @@
     }
     .back,
     .pick {
-      height: 40px;
+      height: 44px;
+    }
+    .bit {
+      margin: 0 2px;
+    }
+    .pick {
+      padding: 0 6px;
     }
     h1 {
       font-size: 15px;
@@ -718,6 +750,15 @@
     }
   }
   @media (pointer: coarse) {
+    .head {
+      height: 44px;
+      margin-bottom: 2px;
+    }
+    .small {
+      height: 44px;
+      padding: 0 10px;
+      font-size: 14px;
+    }
     .from {
       height: 48px;
       font-size: 14px;

@@ -4,7 +4,7 @@
   import Icon, { type IconName } from "./Icon.svelte";
   import Mark from "./Mark.svelte";
 
-  let { text, word, icon }: { text: string; word?: string; icon?: IconName } = $props();
+  let { text, word, icon, plain = false }: { text: string; word?: string; icon?: IconName; plain?: boolean } = $props();
   const WORDS = "import|from|export|function|const|let|return";
   type Part = { s: string; k: string };
   const lines = $derived.by(() => {
@@ -18,7 +18,7 @@
   });
 </script>
 
-<pre><code>{#each lines as line}<span class="line">{#each line as p}{#if p.k === "me" && icon}<span class="me"><Icon name={icon} size={14} />{p.s}</span>{:else if p.k === "b"}<span class="b"><Mark size={12} />{p.s}</span>{:else}<span class={p.k}>{p.s}</span>{/if}{/each}{"\n"}</span>{/each}</code></pre>
+<pre><code>{#each lines as line}<span class="line">{#each line as p}{#if p.k === "me" && icon}<span class="me"><Icon name={icon} size={14} />{p.s}</span>{:else if p.k === "b" && !plain}<span class="b"><Mark size={12} />{p.s}</span>{:else}<span class={p.k === "me" || p.k === "b" ? `is-${p.k}` : p.k}>{p.s}</span>{/if}{/each}{"\n"}</span>{/each}</code></pre>
 
 <style>
   pre {
@@ -59,6 +59,9 @@
   }
   .w {
     color: var(--muted);
+  }
+  .is-me {
+    font-weight: 600;
   }
   .me,
   .b {

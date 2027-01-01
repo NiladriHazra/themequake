@@ -8,10 +8,12 @@
     max: number;
     step: number;
     made?: number;
+    /** Said after the number. "%" shows 0.35 as 35. */
+    unit?: string;
     onset: (v: number) => void;
     onhold?: (held: boolean) => void;
   }
-  let { label, value, min, max, step, made, onset, onhold }: Props = $props();
+  let { label, value, min, max, step, made, unit = "", onset, onhold }: Props = $props();
   let bar: HTMLDivElement;
   let track: HTMLSpanElement;
   let held = $state(false);
@@ -20,11 +22,14 @@
   let typed = $state<string | null>(null);
   let from = { x: 0, v: 0, moved: false };
 
-  const places = $derived(String(step).split(".")[1]?.length ?? 0);
+  const digits = $derived(String(step).split(".")[1]?.length ?? 0);
+  const times = $derived(unit === "%" ? 100 : 1);
+  // multiples line up under each other, whatever their steps are
+  const places = $derived(unit === "%" ? Math.max(0, digits - 2) : unit === "×" ? Math.max(2, digits) : digits);
   const part = (v: number) => (v - min) / (max - min);
   const steps = $derived(Math.round((max - min) / step));
   const set = (v: number) => {
-    const next = +Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(places);
+    const next = +Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(digits);
     if (next !== value) onset(next);
   };
   const KNOB = 18;
@@ -33,7 +38,7 @@
     return min + ((x - b.x - KNOB / 2) / (b.width - KNOB)) * (max - min);
   };
   function down(e: PointerEvent) {
-    if (e.button || (e.target as Element).closest("input")) return;
+    if (e.button || (e.target as Element).closest(".box")) return;
     // under a finger the name explains itself, and the page can be pushed there
     if (e.pointerType === "touch" && (e.target as Element).closest(".label")) return;
     bar.setPointerCapture(e.pointerId);
@@ -72,7 +77,7 @@
   function say() {
     const v = parseFloat((typed ?? "").replace(",", "."));
     typed = null;
-    if (Number.isFinite(v)) set(v);
+    if (Number.isFinite(v)) set(v / times);
   }
 </script>
 
@@ -90,12 +95,13 @@
   aria-valuemin={min}
   aria-valuemax={max}
   aria-valuenow={value}
+  aria-valuetext="{(value * times).toFixed(places)}{unit && ` ${unit}`}"
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
   onpointercancel={up}
   onkeydown={key}
-  ondblclick={(e) => made !== undefined && !(e.target as Element).closest("input") && onset(made)}
+  ondblclick={(e) => made !== undefined && !(e.target as Element).closest(".box") && onset(made)}
 >
   <span class="label" data-word>{label}</span>
   <span class="track" bind:this={track}>
@@ -104,11 +110,12 @@
     {#if made !== undefined && value !== made}<span class="made" style:--m={part(made)}></span>{/if}
     <b></b>
   </span>
+  <label class="box">
   <input
-    aria-label="{label}, typed"
+    aria-label="{label}, typed{unit && `, in ${unit}`}"
     inputmode="decimal"
     class:mine={made !== undefined && value !== made}
-    value={typed ?? value.toFixed(places)}
+    value={typed ?? (value * times).toFixed(places)}
     onfocus={(e) => e.currentTarget.select()}
     oninput={(e) => (typed = e.currentTarget.value)}
     onblur={say}
@@ -117,14 +124,15 @@
       else if (e.key === "ArrowUp" || e.key === "ArrowDown") key(e);
       else e.stopPropagation();
     }}
-  />
+  />{#if unit}<small class:tight={unit.length === 1}>{unit}</small>{/if}
+  </label>
 </div>
 
 <style>
   .bar {
     --knob: 18px;
     display: grid;
-    grid-template-columns: var(--name, 104px) minmax(0, 1fr) 54px;
+    grid-template-columns: var(--name, 104px) minmax(0, 1fr) 84px;
     align-items: center;
     gap: 10px;
     height: 36px;
@@ -222,18 +230,45 @@
     border-radius: 1px;
     background: var(--muted);
   }
-  input {
-    width: 100%;
+  .box {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     height: 28px;
     padding: 0 8px;
-    border: 0;
     border-radius: 7px;
     background: var(--soft);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+    font: 400 12px var(--mono);
+    letter-spacing: -0.03em;
     color: var(--muted);
     cursor: text;
     transition: background-color 0.15s;
+  }
+  .box:focus-within {
+    box-shadow: 0 0 0 1.5px var(--ring);
+  }
+  small {
+    flex: none;
+    font: 400 12px var(--sans);
+    letter-spacing: 0;
+    opacity: 0.85;
+  }
+  .tight {
+    margin-left: -3px;
+    font-size: 13.5px;
+  }
+  input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
   }
   .mine,
   input:focus {
@@ -246,14 +281,14 @@
     .held:hover .track b {
       scale: 1.2;
     }
-    input:hover {
+    .box:hover {
       background: var(--press);
     }
   }
   @media (pointer: coarse) {
     .bar {
       --knob: 24px;
-      grid-template-columns: var(--name, 116px) minmax(0, 1fr) 62px;
+      grid-template-columns: var(--name, 116px) minmax(0, 1fr) 100px;
       gap: 12px;
       height: 48px;
     }
@@ -263,9 +298,11 @@
     .track b::after {
       inset: 7px;
     }
+    .box {
+      height: 36px;
+    }
     input {
       font-size: 16px;
-      height: 36px;
     }
   }
 </style>

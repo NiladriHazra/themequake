@@ -3,6 +3,7 @@
   import type { Setting } from "$themequake/index.js";
   import { presets } from "$lib/presets";
   import type { Editor } from "./editor.svelte";
+  import { tiles } from "$lib/tiles";
   import { sizes } from "./pages";
 
   let { ed }: { ed: Editor } = $props();
@@ -21,7 +22,7 @@
   <div class="looks" role="group" aria-label="Looks">
     {#each looks as l (l.name)}
       <button class:on={same(l.set)} aria-pressed={same(l.set)} onclick={() => ed.look(l.set)}>
-        <span><canvas class:there={there[l.name]} width="220" height={Math.round((220 * h) / w)} {@attach picture(l, ed.ready)}></canvas></span>
+        <span style:background-image="url({tiles}{ed.id}.webp)"><canvas class:there={there[l.name]} width="220" height={Math.round((220 * h) / w)} {@attach picture(l, ed.ready)}></canvas></span>
         <b>{l.name}</b>
       </button>
     {/each}
@@ -41,7 +42,7 @@
     min-width: 0;
     gap: 7px;
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12.5px;
     white-space: nowrap;
     transition: color 0.15s, scale 0.35s var(--spring);
   }
@@ -61,7 +62,7 @@
     display: block;
     aspect-ratio: 16 / 10.5;
     border-radius: 7px;
-    background: var(--soft);
+    background: var(--soft) center / cover;
     overflow: hidden;
     transition: box-shadow 0.2s;
   }

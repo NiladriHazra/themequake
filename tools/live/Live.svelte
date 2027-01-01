@@ -26,6 +26,7 @@
     const href = (ev.target as Element).closest?.("a")?.getAttribute("href");
     if (!href?.startsWith("/") || ev.defaultPrevented) return;
     ev.preventDefault();
+    if (href.endsWith(".zip")) return void window.open("https://github.com/NiladriHazra/themequake/tree/main/apps/web/static/themequake", "_blank", "noopener");
     if (href === "/") scrollTo({ top: 0, behavior: "smooth" });
     else void to(href);
   };

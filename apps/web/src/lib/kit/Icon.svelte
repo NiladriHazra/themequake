@@ -35,6 +35,9 @@
     screen: '<rect x="2.6" y="3.6" width="14.8" height="10" rx="2"/><path d="M7 17h6"/>',
     phone: '<rect x="5.6" y="2.4" width="8.8" height="15.2" rx="2.4"/><path d="M9.2 14.800h1.6"/>',
     grow: '<path d="M12 3.500h4.5V8M8 16.500H3.500V12M16.200 3.800l-4.700 4.700M3.800 16.200l4.700-4.700"/>',
+    half: '<circle cx="10" cy="10" r="6.8"/><path d="M10 3.2a6.8 6.8 0 0 1 0 13.6Z" fill="currentColor"/>',
+    side: '<rect x="2.8" y="3.8" width="14.4" height="12.4" rx="2.6"/><path d="M7.9 3.8v12.4"/>',
+    next: '<path d="M3.5 10H16M11.5 5.5 16 10l-4.5 4.5"/>',
     moon: '<path d="M16.400 11.900A7 7 0 1 1 8.100 3.600a5.600 5.600 0 0 0 8.300 8.300Z"/>',
   };
   export type IconName = keyof typeof paths;

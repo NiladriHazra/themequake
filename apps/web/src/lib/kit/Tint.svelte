@@ -56,7 +56,7 @@
 
 <div class="tint" class:open>
   <div class="row">
-    <button class="name" aria-expanded={open} onclick={() => (open = !open)}><i style:background={value}></i><span>{label}</span></button>
+    <button class="name" aria-expanded={open} onclick={() => (open = !open)}><i style:background={value}></i><span data-word>{label}</span></button>
     <input aria-label="{label}, hex" spellcheck="false" maxlength="7" value={value.slice(1).toUpperCase()} onfocus={(e) => e.currentTarget.select()} onblur={(e) => say(e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
   </div>
   {#if open}
@@ -106,15 +106,16 @@
     box-shadow: inset 0 0 0 1px #80808059, inset 0 1px #ffffff40;
   }
   input {
-    width: 74px;
+    width: 84px;
     height: 28px;
+    letter-spacing: -0.03em;
     margin-left: 10px;
     padding: 0 8px;
     border: 0;
     border-radius: 7px;
     background: var(--soft);
     text-align: right;
-    font: 400 12.5px var(--mono);
+    font: 400 12px var(--mono);
     color: var(--muted);
   }
   input:focus {

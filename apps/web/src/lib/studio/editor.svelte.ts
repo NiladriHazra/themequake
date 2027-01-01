@@ -16,6 +16,7 @@ interface Kept {
   from: Spot | null;
 }
 interface Set {
+  pics: HTMLCanvasElement[];
   tex: WebGLTexture[];
   rgb: number[][];
   words: Awaited<ReturnType<typeof draw>>["words"];
@@ -24,7 +25,7 @@ interface Set {
   h: number;
   dpr: number;
 }
-export const SPEED: Control = { label: "Speed", hint: "2 is twice as fast. It changes how long the whole thing takes.", min: 0.25, max: 3, step: 0.05, value: 1 };
+export const SPEED: Control = { label: "Speed", hint: "2 is twice as fast. It changes how long the whole thing takes.", min: 0.25, max: 3, step: 0.05, value: 1, unit: "×", ends: ["Half the speed", "Twice as fast"], move: [0, 1] };
 /** How long the page rests between one theme and the other. */
 const REST = 0.55;
 const sat = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -44,6 +45,8 @@ export class Editor {
   slow = $state(1);
   ready = $state(false);
   broken = $state(false);
+  /** There is something to look at. */
+  shown = $state(false);
   past = $state.raw<Kept[]>([]);
   ahead = $state.raw<Kept[]>([]);
   button = $state.raw<Spot>([0.9, 0.06]);
@@ -76,9 +79,17 @@ export class Editor {
   #shots = 0;
   #strips: (Film | null)[] = [null, null];
   #turns = [0, 0];
+  #drawn = new WeakSet<HTMLCanvasElement>();
   #scratch: CanvasRenderingContext2D | null = null;
   #resume = false;
   #gone = false;
+  /** Small pictures that move, as long as they are looked at. */
+  #reels = new Map<string, (now: number) => void>();
+  #reeled = 0;
+  #start = 0;
+  #busy = 0;
+  /** A hand is on a setting. What it does until it lets go is one step to undo. */
+  #held = false;
 
   start(canvas: HTMLCanvasElement) {
     this.#gone = false;
@@ -91,6 +102,7 @@ export class Editor {
       cancelAnimationFrame(this.#raf);
       clearTimeout(this.#settle);
       this.#jobs.clear();
+      this.#reels.clear();
       for (const f of [...this.#films, ...this.#strips]) f?.free();
       this.#strips = [null, null];
       this.#films = [null, null];
@@ -110,21 +122,26 @@ export class Editor {
     const dpr = Math.min((wide * Math.min(devicePixelRatio || 1, 2)) / w, Math.sqrt(2.5e6 / (w * h)));
     const shot = await draw(this.page, this.device, dpr);
     if (turn !== this.#shots) return;
+    if (!this.ready) this.#page(shot.pics[0]);
     try {
       const { gl } = kit();
       const was = this.#set?.tex;
-      this.#set = { tex: shot.pics.map((p, i) => picture(gl, p, was?.[i])), rgb: shot.rgb, words: surfaces(shot.words, shot.pics, w, h), button: shot.button, w, h, dpr };
+      this.#set = { pics: shot.pics, tex: shot.pics.map((p, i) => picture(gl, p, was?.[i])), rgb: shot.rgb, words: surfaces(shot.words, shot.pics, w, h), button: shot.button, w, h, dpr };
       this.button = [shot.button[0] / w, shot.button[1] / h];
       this.#renew();
     } catch (err) {
       // no webgl here: the page itself is still worth showing
       console.warn("[themequake]", err);
       this.broken = true;
-      const c = this.#canvas!;
-      c.canvas.width = shot.pics[0].width;
-      c.canvas.height = shot.pics[0].height;
-      c.drawImage(shot.pics[0], 0, 0);
     }
+  }
+  /** The plain page, before there is an effect to draw and where there never will be. */
+  #page(pic: HTMLCanvasElement) {
+    const c = this.#canvas!;
+    c.canvas.width = pic.width;
+    c.canvas.height = pic.height;
+    c.drawImage(pic, 0, 0);
+    this.shown = true;
   }
   show(page: PageId, device: Device) {
     this.page = page;
@@ -153,7 +170,8 @@ export class Editor {
       this.#dirty = true;
       if (!this.ready) {
         this.ready = true;
-        if (!calm()) this.playing = true;
+        // it starts once the small pictures are there, or after a moment if this computer is slow
+        this.#start = performance.now();
       }
     } catch (err) {
       console.warn("[themequake]", err);
@@ -178,6 +196,10 @@ export class Editor {
     if (!this.#set || this.broken) return;
     const half = this.x >= 1 ? 1 : 0;
     void this.#make(half);
+    if (this.#start && ((time - this.#start > 250 && !this.#jobs.size && !this.#working) || time - this.#start > 1600)) {
+      this.#start = 0;
+      if (!calm()) this.playing = true;
+    }
 
     if (this.#goal !== null) {
       const next = this.x + (this.#goal - this.x) * (1 - Math.exp(-dt * 11));
@@ -218,9 +240,15 @@ export class Editor {
       mine.step = step;
     }
     // the other way is made while nobody is waiting for it, and small pictures only when there is time to spare
-    if (real < 0.024 || Math.random() < 0.2) {
+    if (real < 0.024 || this.#start || time - this.#busy > 90) {
+      this.#busy = time;
       if (this.#built[half] === this.#version && this.#built[1 - half] !== this.#version) void this.#make((1 - half) as 0 | 1);
-      else this.#work();
+      else if (this.#built[half]! >= 0) this.#work();
+    }
+    // thirty times a second is enough for something this small
+    if (this.#reels.size && time - this.#reeled > 30) {
+      this.#reeled = time;
+      for (const draw of this.#reels.values()) draw(time);
     }
   };
   #work() {
@@ -245,6 +273,16 @@ export class Editor {
     const dpr = Math.max(to.height / h, cell / w);
     this.#strips[half]?.free();
     this.#strips[half] = null;
+    // never an empty strip: until the real moments are drawn it goes from the one page to the other
+    if (!this.#drawn.has(to)) {
+      this.#drawn.add(to);
+      for (let i = 0; i < count; i++) {
+        const pic = this.#set.pics[(i < count / 2 ? 0 : 1) ^ half]!;
+        const k = Math.max(cell / pic.width, to.height / pic.height);
+        const cut = [cell / k, to.height / k] as const;
+        c.drawImage(pic, (pic.width - cut[0]) / 2, (pic.height - cut[1]) / 2, ...cut, i * cell, 0, Math.ceil(cell), to.height);
+      }
+    }
     const turn = ++this.#turns[half]!;
     for (let i = 0; i < count; i++)
       this.#jobs.set(`${key} ${i}`, async () => {
@@ -267,13 +305,17 @@ export class Editor {
       });
   }
   /** One small picture of a moment with a few other settings, closer by when there is little to see from afar. */
-  glance(key: string, to: HTMLCanvasElement, set: Opts, t: number, done: () => void, near = 1, eye: Spot = [0.5, 0.5]) {
+  glance(key: string, to: HTMLCanvasElement, set: Opts, t: number, done: () => void, near = 1, eye: Spot = [0.5, 0.5], move?: Spot) {
     this.#jobs.delete(key);
+    let over = false;
+    let end = () => {};
     this.#jobs.set(key, async () => {
       if (!this.#set) return;
       const film = await this.#film(0, { ...this.opts, ...set }, (to.width * near) / this.#set.w, true);
-      if (this.#set) {
-        film(t, t * this.seconds, 1 / 120 / this.seconds);
+      const seconds = this.e.fx.seconds / Number(set.speed ?? this.opts.speed ?? 1);
+      const draw = (t: number) => {
+        if (!this.#set) return;
+        film(t, t * seconds, 1 / 120 / seconds);
         const c = to.getContext("2d")!;
         if (near === 1) film.onto(c);
         else {
@@ -282,11 +324,29 @@ export class Editor {
           const [w, h] = [all.width / near, all.height / near];
           c.drawImage(all, sat(eye[0] * all.width - w / 2, 0, all.width - w), sat(eye[1] * all.height - h / 2, 0, all.height - h), w, h, 0, 0, to.width, to.height);
         }
+      };
+      if (over || !move || calm()) {
+        draw(t);
+        film.free();
+      } else {
+        const [a, b] = move;
+        draw(a);
+        // both of a pair run on the same clock, a little slower than life when the moment is short, and rest at the end
+        const long = (b - a) * seconds * Math.max(1, 1.2 / ((b - a) * seconds));
+        this.#reels.set(key, (now) => draw(a + (b - a) * Math.min(1, ((now / 1000) % (long + 0.45)) / long)));
+        end = () => {
+          this.#reels.delete(key);
+          film.free();
+        };
       }
-      film.free();
       done();
     });
-    return () => this.#jobs.delete(key);
+    return () => {
+      over = true;
+      this.#jobs.delete(key);
+      end();
+      end = () => {};
+    };
   }
   play() {
     if (this.broken) return;
@@ -296,6 +356,7 @@ export class Editor {
     this.playing = true;
   }
   stop() {
+    this.#start = 0;
     this.playing = false;
     this.#resume = false;
   }
@@ -311,6 +372,7 @@ export class Editor {
   nudge = (by: number) => this.to((this.x + by / 60 / this.seconds + 2) % 2);
   /** A hand is on this setting: go to the moment where it shows, and carry on afterwards. */
   hold(c: Control) {
+    this.#held = true;
     const go = this.playing || this.#resume;
     const half = this.x >= 1 ? 1 : 0;
     if (c === SPEED) return;
@@ -320,6 +382,9 @@ export class Editor {
     this.#resume = go;
   }
   letGo() {
+    this.#held = false;
+    clearTimeout(this.#settle);
+    this.#settle = window.setTimeout(() => this.#keep(), 260);
     if (this.#resume) window.setTimeout(() => this.#resume && this.play(), 500);
   }
 
@@ -334,11 +399,14 @@ export class Editor {
     this.x = 0;
     this.#rest = 0.25;
     this.#goal = null;
+    this.#start = 0;
+    this.#drawn = new WeakSet();
     this.#jobs.clear();
     if (this.ready && !calm()) this.playing = true;
     this.#renew();
   }
   #keep() {
+    if (this.#held) return void this.fresh++;
     const now = { opts: this.opts, from: this.from };
     if (JSON.stringify(now) !== JSON.stringify(this.#kept)) {
       this.past = [...this.past.slice(-80), this.#kept];
@@ -366,6 +434,9 @@ export class Editor {
     this.#renew();
   }
   back(by: 1 | -1) {
+    // what was just done counts too, also when it is taken back at once
+    clearTimeout(this.#settle);
+    this.#keep();
     const [take, give] = by < 0 ? [this.past, this.ahead] : [this.ahead, this.past];
     const to = take.at(-1);
     if (!to) return;
