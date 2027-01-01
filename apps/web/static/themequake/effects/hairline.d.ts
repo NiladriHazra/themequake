@@ -12,14 +12,12 @@ declare const effect: Effect<{
   lean?: number;
   /** Wave. Lets the line ripple like a string. 0 to 3, 0 as made. */
   wave?: number;
-  /** Fades with distance. How much the line dims away from your button. 0 to 2, 1 as made. */
+  /** Fades with distance. How much the line dims away from your button. 0 to 2.2, 1 as made. */
   fade?: number;
   /** Brightness. How much light spills onto your page. 0 to 2.5, 1 as made. */
   glow?: number;
   /** Trail. How far the light lingers behind the line. 0 to 5, 1 as made. */
   trail?: number;
-  /** Colour ahead. How strongly the old page is tinted just before the line arrives. 0 to 1.8, 1 as made. */
-  shade?: number;
   /** Heat. How much your page bends next to the line, like air over a hot wire. 0 to 5, 1 as made. */
   warp?: number;
 }>;

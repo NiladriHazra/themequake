@@ -16,7 +16,7 @@ declare const effect: Effect<{
   fine?: number;
   /** Steepness. How much of each sheet shows before the next one starts. 0.05 to 0.16, 0.105 as made. */
   step?: number;
-  /** Map. Where the land comes from. Shuffle until you like the shapes. 0 to 40, 0 as made. */
+  /** Map. Where the land comes from. Shuffle until you like the shapes. 0 to 99, 0 as made. */
   place?: number;
   /** Light from. Turns the lamp around the paper, so the shadows fall another way. -90 to 90, 0 as made. */
   sun?: number;

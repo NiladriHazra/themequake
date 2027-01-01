@@ -26,7 +26,7 @@ declare const effect: Effect<{
   pattern?: number;
   /** Lightning colour. The colour of the lightning, the hit and the signs on the hammer. A hex colour, #7cc4ff as made. */
   lightning?: string;
-  /** Bolts. How many bolts strike the hammer on its way in. 0 to 12, 5 as made. */
+  /** Bolts. How many bolts strike the hammer on its way in. 0 to 12, 2 as made. */
   bolts?: number;
   /** Darkness. How dark the page gets before the hit. 0 to 1.4, 1 as made. */
   storm?: number;
@@ -38,7 +38,7 @@ declare const effect: Effect<{
   flash?: number;
   /** Motion blur. How much fast pieces smear as they fly. 0 to 4, 1 as made. */
   blur?: number;
-  /** Colour split. Red and blue come apart around the hit, like a cheap lens. 0 to 4, 1 as made. */
+  /** Colour split. Red and blue come apart around the hit, like a cheap lens. 0 to 4, 0 as made. */
   fringe?: number;
 }>;
 export default effect;
