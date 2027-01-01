@@ -154,6 +154,9 @@ export const presets: Record<string, Preset[]> = {
     { name: "Brass", set: { metal: "#ffd58a", size: 1.4, tone: 0.5 } },
     { name: "Bare steel", set: { tone: 0, tall: 1.6 } },
   ],
+  sheet: [
+    { name: "Square", set: { round: 0, dim: 0.6 } },
+  ],
   kintsugi: [
     { name: "Silver", set: { gold: "#dfe6ef", size: 0.8 } },
     { name: "Big pieces", set: { size: 1.7, wide: 1.8 } },
@@ -161,6 +164,9 @@ export const presets: Record<string, Preset[]> = {
   "fluted-glass": [
     { name: "Wide reed", set: { ribs: 2.2, bend: 1.3 } },
     { name: "Amber", set: { tint: "#ffdca8", wide: 0.6 } },
+  ],
+  tone: [
+    { name: "Half way", set: { depth: 0.7 } },
   ],
   aurora: [
     { name: "Solar storm", set: { low: "#ff4d6d", mid: "#ff8f3d", top: "#7a3bff", glow: 1.2 } },
@@ -184,6 +190,20 @@ export const presets: Record<string, Preset[]> = {
   "read-through": [
     { name: "Soft", set: { ease: 0.8 } },
   ],
+  "flip-card": [
+    { name: "Close up", set: { lift: 0.5, round: 0.03 } },
+  ],
+  "pixel-settle": [
+    { name: "Fine", set: { size: 4, grid: 0 } },
+  ],
+  aperture: [
+    { name: "Brass", set: { metal: "#a8783a", blades: 7 } },
+    { name: "Twelve blades", set: { blades: 12, turn: 1.6 } },
+  ],
+  darkroom: [
+    { name: "Amber lamp", set: { lamp: "#ff9a1f" } },
+    { name: "Still bath", set: { bath: 0.2, grain: 1.4 } },
+  ],
   "ink-drop": [
     { name: "Crimson", set: { ink: "#a3123a" } },
     { name: "Slow smoke", set: { ink: "#5b6270", curl: 1.6, dense: 0.6 } },
@@ -195,6 +215,10 @@ export const presets: Record<string, Preset[]> = {
   marbling: [
     { name: "Endpaper", set: { one: "#7a1f2b", two: "#21402f", three: "#c8a04a", comb: 0.7 } },
     { name: "No paint", set: { paint: 0 } },
+  ],
+  kaleidoscope: [
+    { name: "Ten mirrors", set: { mirrors: 10 } },
+    { name: "Triangle", set: { mirrors: 3, turn: 0.6 } },
   ],
   neon: [
     { name: "Open late", set: { tube: "#ff5a1f", second: "#ffd23d" } },
@@ -212,6 +236,10 @@ export const presets: Record<string, Preset[]> = {
     { name: "Deep ice", set: { heat: "#2aa8ff" } },
     { name: "Hairline cracks", set: { drift: 0.35, glow: 0.7 } },
   ],
+  "day-line": [
+    { name: "Red planet", set: { air: "#ff8a5c", size: 0.6 } },
+    { name: "Two turns", set: { spin: 2 } },
+  ],
   "stained-glass": [
     { name: "Chapel", set: { one: "#3b2a8c", two: "#0f7a6c", three: "#e6b422", size: 0.75 } },
     { name: "Large panes", set: { size: 1.7, lead: 1.5 } },
@@ -224,13 +252,25 @@ export const presets: Record<string, Preset[]> = {
     { name: "Brass", set: { metal: "#e2b866", rings: 8 } },
     { name: "Three rings", set: { rings: 3 } },
   ],
+  ascii: [
+    { name: "Amber", set: { ink: "#ffb347", own: 0 } },
+    { name: "Large type", set: { size: 1.7 } },
+  ],
   skyline: [
     { name: "Winter city", set: { sky: "#8fb4d9", night: "#0f1c33", lamp: "#fff0c9" } },
     { name: "Towers", set: { tall: 1.45 } },
   ],
+  foil: [
+    { name: "Trading card", set: { size: 0.6, colour: 1.6 } },
+    { name: "Just silver", set: { colour: 0.35, tilt: 1.4 } },
+  ],
   pour: [
     { name: "Mint", set: { tint: "#7fe0c0" } },
     { name: "Still water", set: { tint: "#9fd0ff", slosh: 0.3, bubbles: 0 } },
+  ],
+  nebula: [
+    { name: "Green gas", set: { one: "#43e0a0", two: "#7a4dff" } },
+    { name: "Ember", set: { one: "#ff8a2a", two: "#a3203a" } },
   ],
   "iron-filings": [
     { name: "Coarse", set: { size: 1.7 } },
@@ -240,9 +280,41 @@ export const presets: Record<string, Preset[]> = {
     { name: "Parchment", set: { sky: "#4a3520", line: "#f0d9a8" } },
     { name: "Close up", set: { size: 1.6 } },
   ],
+  glitch: [
+    { name: "Bad cable", set: { amount: 1.8, blocks: 1.6 } },
+    { name: "No colour", set: { split: 0 } },
+  ],
+  ticker: [
+    { name: "Thin tape", set: { rows: 24 } },
+    { name: "Wide bands", set: { rows: 5 } },
+  ],
+  ringfall: [
+    { name: "Ice giant", set: { planet: "#7fb8e8", gaps: 1.4 } },
+    { name: "From above", set: { tilt: 0.7 } },
+  ],
+  clockwork: [
+    { name: "Steel", set: { brass: "#a9b6c6" } },
+    { name: "Watch parts", set: { size: 0.7, turns: 2 } },
+  ],
+  "cube-turn": [
+    { name: "Up close", set: { back: 0.15, lean: 0 } },
+    { name: "Showroom", set: { back: 1, floor: 1 } },
+  ],
+  carousel: [
+    { name: "Cool bulb", set: { bulb: "#dfe8ff" } },
+    { name: "Clean lens", set: { dust: 0, focus: 0.5 } },
+  ],
+  thunderhead: [
+    { name: "Sandstorm", set: { cloud: "#9a7448", bolt: "#ffe2b0" } },
+    { name: "Distant", set: { storm: 0.5 } },
+  ],
   "first-snow": [
     { name: "Blizzard", set: { wind: 1.9, flakes: 1.9 } },
     { name: "Ash", set: { snow: "#a8a5a3", flakes: 0.7 } },
+  ],
+  diff: [
+    { name: "Long lines", set: { rows: 10 } },
+    { name: "Blue and amber", set: { gone: "#f0a030", added: "#3f8cff" } },
   ],
   zipper: [
     { name: "Silver", set: { metal: "#c9d2dc" } },
@@ -271,6 +343,14 @@ export const presets: Record<string, Preset[]> = {
   letterpress: [
     { name: "Deep press", set: { depth: 1.8 } },
     { name: "Smooth card", set: { grain: 0 } },
+  ],
+  radar: [
+    { name: "Amber", set: { phosphor: "#ffb347" } },
+    { name: "Long trail", set: { trail: 1.9 } },
+  ],
+  corridor: [
+    { name: "Straight", set: { twist: 0 } },
+    { name: "Spiral", set: { twist: 1.5, frame: 0.4 } },
   ],
   poster: [
     { name: "Soaked", set: { flow: 1.7, band: 1.3 } },
