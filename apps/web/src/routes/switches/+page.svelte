@@ -74,7 +74,7 @@
     padding: 0 var(--edge) clamp(80px, 14svh, 140px);
   }
   .top {
-    padding: clamp(40px, 9svh, 88px) 0 clamp(40px, 8svh, 80px);
+    padding: clamp(128px, 20svh, 190px) 0 clamp(40px, 8svh, 80px);
   }
   h1 {
     font-size: clamp(42px, 5.6vw, 84px);
@@ -154,7 +154,7 @@
     place-items: center;
     height: 44px;
     padding: 0 14px;
-    border-radius: 99px;
+    border-radius: 6px;
     background: var(--soft);
     transition: background-color 0.15s;
   }
@@ -180,7 +180,7 @@
   }
   .box {
     min-width: 0;
-    border-radius: 20px;
+    border-radius: 8px;
     background: var(--soft);
   }
   .file {

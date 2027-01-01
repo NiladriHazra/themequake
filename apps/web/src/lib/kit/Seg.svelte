@@ -45,8 +45,8 @@
     left: 0;
     top: 0;
     bottom: 0;
-    border-radius: 99px;
-    background: var(--press);
+    border-radius: 6px;
+    background: var(--act);
     transition: translate 0.45s var(--spring), width 0.3s var(--ease);
   }
   label {
@@ -55,7 +55,7 @@
     place-items: center;
     height: 32px;
     padding: 0 12px;
-    border-radius: 99px;
+    border-radius: 6px;
     color: var(--muted);
     white-space: nowrap;
     cursor: pointer;
@@ -66,7 +66,7 @@
   }
   [data-on],
   [data-on]:hover {
-    color: var(--ink);
+    color: var(--act-on);
   }
   input {
     position: absolute;

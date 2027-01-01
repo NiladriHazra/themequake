@@ -4,25 +4,27 @@
   import { effects } from "$lib/effects";
   import { prefs } from "$lib/prefs.svelte";
   import { source } from "$lib/repo";
+  import Hero from "$lib/site/Hero.svelte";
   import Bar from "$lib/site/Bar.svelte";
   import Install from "$lib/site/Install.svelte";
   import Library from "$lib/site/Library.svelte";
   import Panel from "$lib/site/Panel.svelte";
   import Switches from "$lib/site/Switches.svelte";
-  import Top from "$lib/site/Top.svelte";
+  import Wordmark from "$lib/site/Wordmark.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  let big = $state(true);
   onMount(() => {
     const end = stage.start();
     prefs.read();
     stage.read();
     return end;
   });
-  const swap = () => {
+  const other = () => {
     const rest = effects.filter((e) => e.id !== stage.id);
-    if (!stage.running && !stage.panel) stage.load(rest[Math.floor(Math.random() * rest.length)]!.id);
+    return rest[Math.floor(Math.random() * rest.length)]!.id;
   };
+  const any = (ev: MouseEvent) => stage.show(other(), ev);
+  const swap = () => !stage.running && !stage.panel && stage.load(other());
   function keys(e: KeyboardEvent) {
     const el = e.target as HTMLElement;
     if (e.key === "Escape") return stage.panel ? stage.close() : stage.drop();
@@ -47,9 +49,9 @@
 </svelte:head>
 <svelte:window onkeydown={keys} />
 
-<Bar small={!big || stage.running || stage.held} />
+<Bar />
 <main>
-  <Top onsight={(seen) => (big = seen)} {swap} />
+  <Hero {any} />
   <Library />
   <Switches />
   <Install {swap} />

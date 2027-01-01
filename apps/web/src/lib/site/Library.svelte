@@ -7,6 +7,7 @@
   import Tools from "$lib/kit/Tools.svelte";
   import { iconOf } from "$lib/kinds";
   import { prefs } from "$lib/prefs.svelte";
+  import Find from "$lib/site/Find.svelte";
   import Card from "$lib/site/Card.svelte";
 
   const all = [...picks, ...effects.filter((e) => !picks.includes(e))];
@@ -39,6 +40,7 @@
         <button aria-pressed={k.id === kind} onclick={() => pick(k.id)}><Icon name={iconOf(k.id)} size={17} />{k.name}</button>
       {/each}
     </div>
+    <div class="find"><Find /></div>
     <div class="how"><Tools small /></div>
   </div>
   {#if list.length}
@@ -55,13 +57,10 @@
 
 <style>
   section {
-    scroll-margin-top: calc(var(--bar-h) - 1px);
+    scroll-margin-top: 64px;
     min-height: 100svh;
   }
   .tools {
-    position: sticky;
-    z-index: 10;
-    top: calc(var(--bar-h) - 1px);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -69,6 +68,11 @@
     margin: 0 calc(var(--edge) * -1);
     padding: 4px var(--edge) 14px;
     background: var(--ground);
+  }
+  .find {
+    flex: none;
+    width: 210px;
+    margin-left: auto;
   }
   .how {
     flex: none;
@@ -91,9 +95,8 @@
     gap: 6px;
     height: 36px;
     padding: 0 13px;
-    border-radius: 99px;
+    border-radius: 6px;
     color: var(--muted);
-    font-weight: 550;
     white-space: nowrap;
     transition: background-color 0.15s, color 0.15s;
   }

@@ -66,7 +66,7 @@
     max-height: calc(100dvh - 32px);
     display: flex;
     flex-direction: column;
-    border-radius: 20px;
+    border-radius: 8px;
     background: var(--raised);
     box-shadow: var(--float);
     overflow: hidden;
@@ -85,7 +85,7 @@
   }
   h2 {
     flex: 1;
-    font-size: 20px;
+    font-size: 25px;
     line-height: 1.1;
   }
   .tabs {
@@ -114,7 +114,7 @@
   }
   .code {
     padding: 14px;
-    border-radius: 12px;
+    border-radius: 6px;
     background: var(--soft);
   }
   .code :global(pre) {

@@ -67,7 +67,7 @@
     gap: 5px;
     height: 20px;
     padding: 0 8px 0 6px;
-    border-radius: 99px;
+    border-radius: 5px;
     background: var(--act);
     color: var(--act-on);
     font-weight: 500;

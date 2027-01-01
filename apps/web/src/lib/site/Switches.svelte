@@ -37,7 +37,7 @@
 
 <style>
   section {
-    scroll-margin-top: calc(var(--bar-h) + 24px);
+    scroll-margin-top: 88px;
   }
   .head {
     display: flex;

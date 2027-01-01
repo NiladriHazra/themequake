@@ -38,8 +38,7 @@
     gap: 6px;
     height: 40px;
     padding: 0 12px;
-    border-radius: 99px;
-    font-weight: 550;
+    border-radius: 8px;
     background: var(--soft);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

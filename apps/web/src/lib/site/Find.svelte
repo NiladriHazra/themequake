@@ -7,7 +7,7 @@
   let field: HTMLInputElement;
   function look() {
     const list = document.getElementById("components");
-    if (list && Math.abs(list.getBoundingClientRect().top - 72) > 4) list.scrollIntoView({ behavior: "instant" });
+    if (list && Math.abs(list.getBoundingClientRect().top - 64) > 4) list.scrollIntoView({ behavior: "instant" });
   }
   function keys(ev: KeyboardEvent) {
     if (ev.key !== "/" || ev.metaKey || ev.ctrlKey || (ev.target as HTMLElement).closest("input, textarea")) return;
@@ -20,7 +20,7 @@
 
 <label>
   <Icon name="search" size={18} />
-  <input type="text" inputmode="search" enterkeyhint="search" placeholder="Search {effects.length} components" aria-label="Search components" autocomplete="off" spellcheck="false" bind:this={field} bind:value={prefs.find} oninput={look} onkeydown={(ev) => ev.key === "Escape" && prefs.find && (ev.stopPropagation(), (prefs.find = ""))} />
+  <input type="text" inputmode="search" enterkeyhint="search" placeholder="Search" aria-label="Search components" autocomplete="off" spellcheck="false" bind:this={field} bind:value={prefs.find} oninput={look} onkeydown={(ev) => ev.key === "Escape" && prefs.find && (ev.stopPropagation(), (prefs.find = ""))} />
   {#if prefs.find}
     <button type="button" aria-label="Clear the search" onclick={() => ((prefs.find = ""), field.focus())}><Icon name="close" size={16} /></button>
   {:else}
@@ -34,9 +34,9 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    height: 44px;
-    padding: 0 8px 0 16px;
-    border-radius: 99px;
+    height: 40px;
+    padding: 0 6px 0 12px;
+    border-radius: 6px;
     background: var(--soft);
     color: var(--muted);
     cursor: text;

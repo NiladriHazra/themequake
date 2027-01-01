@@ -29,8 +29,7 @@
     gap: 8px;
     height: var(--h);
     padding: 0 15px;
-    border-radius: 99px;
-    font-weight: 550;
+    border-radius: 6px;
     white-space: nowrap;
     flex: none;
     user-select: none;
@@ -41,9 +40,8 @@
     padding: 0 11px;
   }
   .l {
-    --h: 50px;
-    padding: 0 24px;
-    font-size: 15px;
+    --h: 46px;
+    padding: 0 22px;
   }
   .only {
     width: var(--h);
@@ -73,7 +71,7 @@
   }
   @media (hover: hover) {
     .main:hover {
-      background: color-mix(in oklab, var(--act) 84%, var(--act-on));
+      background: color-mix(in oklab, var(--act) 88%, #8fb800);
     }
     .soft:hover {
       background: var(--press);
@@ -83,7 +81,7 @@
       color: var(--ink);
     }
     .on:hover {
-      background: color-mix(in oklab, var(--act) 84%, var(--act-on));
+      background: color-mix(in oklab, var(--act) 88%, #8fb800);
       color: var(--act-on);
     }
   }

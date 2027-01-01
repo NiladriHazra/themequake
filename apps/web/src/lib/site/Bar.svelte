@@ -1,134 +1,102 @@
 <script lang="ts">
-  // the name, search, the code, and the theme switch once the big one is out of sight
   import type { Snippet } from "svelte";
+  // where to go and the theme switch, which stay with you, and the effect that switch is loaded with
   import Logo from "$lib/kit/Logo.svelte";
-  import Sky from "$lib/kit/Sky.svelte";
-  import Find from "$lib/site/Find.svelte";
+  import Switch from "$lib/kit/Switch.svelte";
+  import Loaded from "$lib/site/Loaded.svelte";
   import Stars from "$lib/site/Stars.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  // another page has no list to search, and brings its own switch
-  let { small = false, at, children }: { small?: boolean; at?: "switches"; children?: Snippet } = $props();
+  // another page brings its own switch
+  let { at, children }: { at?: "switches"; children?: Snippet } = $props();
 </script>
 
 <header>
-  <div class="left">
-    <a class="brand title" href="/" aria-label="Themequake"><Logo size={24} /><span>Themequake</span></a>
-    <a class="to" href="/switches" aria-current={at ? "page" : undefined}>Switches</a>
-    <a class="to less" href="/#install">Install</a>
-  </div>
-  {#if at}<i></i>{:else}<Find />{/if}
-  <div class="right" class:small={small && !stage.panel}>
+  <nav aria-label="Main">
+    <a class="home" href="/" aria-label="Themequake"><Logo size={20} /></a>
+    <a href="/#components">Effects</a>
+    <a href="/switches" aria-current={at ? "page" : undefined}>Switches</a>
+    {#if children}{@render children()}{:else}<Switch />{/if}
+  </nav>
+  <div class="brand">
+    <a class="serif" href="/"><Logo size={24} />Themequake</a>
     <Stars />
-    {@render children?.()}
-    {#if small && !stage.panel}
-      <div class="switch" title="On the switch: {stage.e.name}"><span>{stage.e.name}</span><i></i></div>
-    {/if}
   </div>
+  {#if !at && !stage.panel}
+    <Loaded />
+  {/if}
 </header>
-<!-- outside the header, so it stays in front of the page while the page is being taken apart -->
-{#if small && !stage.panel}<div class="float" data-themequake><Sky /></div>{/if}
 
 <style>
-  header {
-    position: sticky;
-    z-index: 11;
-    top: 0;
-    display: grid;
-    /* the sides never get narrower than what is in them: the search gives way */
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, 420px) minmax(max-content, 1fr);
-    align-items: center;
-    gap: 16px;
-    height: var(--bar-h);
-    padding: 0 var(--edge);
-    background: var(--ground);
-  }
-  .left,
-  .right,
-  .switch,
-  .brand {
-    display: flex;
-    align-items: center;
-  }
-  .left {
-    gap: 24px;
-  }
-  .brand {
-    gap: 9px;
-    height: 44px;
-    font-size: 19px;
-    letter-spacing: -0.03em;
-  }
-  .to {
-    padding: 10px 0;
-    color: var(--muted);
-    font-weight: 550;
-    transition: color 0.15s;
-  }
-  .to:hover,
-  .to[aria-current] {
-    color: var(--ink);
-  }
-  .right {
-    justify-content: flex-end;
-    gap: 16px;
-  }
-  .switch {
-    gap: 12px;
-    font-weight: 550;
-    white-space: nowrap;
-    animation: in 0.45s var(--spring);
-  }
-  .switch i {
-    width: 99px;
-    height: 48px;
-  }
-  .float {
+  nav {
     position: fixed;
-    z-index: 2147483100;
-    top: 0;
-    right: var(--edge);
+    z-index: 10;
+    top: var(--edge);
+    left: var(--edge);
     display: flex;
     align-items: center;
-    height: var(--bar-h);
-    pointer-events: none;
-    animation: in 0.45s var(--spring);
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--bar);
+    backdrop-filter: blur(40px) saturate(1.4);
   }
-  .float > :global(*) {
-    pointer-events: auto;
+  nav a {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 6px;
+    transition: background-color 0.15s;
   }
-  @keyframes in {
-    from {
-      translate: 24px 0;
-    }
+  nav a:hover {
+    background: var(--bar);
+  }
+  .home {
+    display: none;
+  }
+  .brand {
+    position: absolute;
+    top: calc(var(--edge) + 4px);
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .brand .serif {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    font-size: 30px;
   }
   @media (max-width: 980px) {
-    header {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+    .home {
+      display: flex;
+      padding: 0 12px;
     }
-    .less {
-      display: none;
+    /* the small logo is in the bar, so only GitHub is left, next to it */
+    .brand {
+      left: 346px;
+      translate: none;
     }
-  }
-  @media (max-width: 1100px) {
-    .switch span {
+    .brand .serif {
       display: none;
     }
   }
   @media (max-width: 760px) {
-    header {
-      gap: 12px;
+    .brand {
+      top: var(--edge);
+      left: auto;
+      right: var(--edge);
     }
-    .brand span,
-    .to:not([aria-current]),
-    .small > :global(a) {
-      display: none;
+    nav a:not(.home) {
+      padding: 0 8px;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .switch,
-    .float {
-      animation: none;
+  @media (max-width: 374px) {
+    nav a:not(.home) {
+      padding: 0 5px;
     }
   }
 </style>

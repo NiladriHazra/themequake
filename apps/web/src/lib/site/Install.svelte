@@ -44,7 +44,7 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     align-items: start;
     gap: 40px clamp(32px, 6vw, 110px);
-    scroll-margin-top: calc(var(--bar-h) + 24px);
+    scroll-margin-top: 88px;
   }
   h2 {
     font-size: clamp(38px, 4.2vw, 60px);
@@ -66,7 +66,7 @@
   }
   .box {
     min-width: 0;
-    border-radius: 20px;
+    border-radius: 8px;
     background: var(--soft);
   }
   .bar {
