@@ -45,7 +45,7 @@ vec3 lit(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s){
 vec4 fluff(vec3 p,vec3 D,mat3 M,float m,float cw){ vec4 hr=hair(m,p); float len=hr.w; vec3 n=slope(p,max(cw,.004)),comb=normalize(hr.xyz-n*dot(hr.xyz,n)+1e-4); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m,p,n,s);
   vec3 L=normalize(vec3(-.5,.72,.62)),l=L*M,V=-D; float sh=shade(p+n*.02,l),ao=near(p-n*len*.5,n); vec3 wn=M*n; float nl=dot(n,l),wrap=sat((nl+.35)/1.35)*mix(sh,1.,.22),back=pow(sat(dot(D,l)*.5+.5),3.);
   vec3 sky=mix(vec3(.30,.27,.27),vec3(.72,.78,.88),wn.y*.5+.5),sum=vec3(0); float a=0.,nv=max(dot(n,V),.16),st=len*.085/nv; st=min(st,len*.3); vec3 q=p+D*st*.6*hash(p*913.); float F=u_hair;
-  for(int i=0;i<22;i++){ vec2 mm=map(q); if(mm.y>m+.5&&mm.x<cw){ break; } float h=mm.x/len; if(h>1.15) break; float hh=sat(h);
+  for(int i=0;i<22;i++){ vec2 mm=map(q); if(mm.y>m+.5&&mm.x<cw){ break; } float h=mm.x/len; if(h>1.15+(i<4?cw/len*1.5:0.)) break; float hh=sat(h);
     vec3 root=q-n*hh*len*.55-comb*hh*(.6+hh)*len*1.25; float cl=vn(root*F*.23),c2=vn(root*F*.23+31.); root+=(cl-.5)*hh*hh*len*.9*cross(n,comb)+(c2-.5)*hh*len*.5*comb;
     vec3 r2=root*F; r2-=comb*dot(r2,comb)*.72; float k=vn(r2)*.62+vn(r2*2.1+5.)*.38; float tip=.12+.60*hh+.10*(cl-.5); float den=ss(tip,tip+.2,k)*.7; if(h<=.02) den=1.;
     if(den>.003){ vec3 tt=normalize(n*(.55-.35*hh)+comb+cross(n,comb)*(k-.5)*1.3+(cl-.5)*.5*n); vec3 hv=normalize(l+V); float th=dot(tt,hv),tl=dot(tt,l); float sp=pow(max(1.-th*th,0.),42.)*sat(nl+.35)*sh,s2=pow(max(1.-pow(th+.16,2.),0.),14.)*sat(nl+.4)*mix(sh,1.,.2);
