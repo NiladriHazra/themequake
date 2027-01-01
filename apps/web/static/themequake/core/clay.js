@@ -3,6 +3,8 @@ import { HEAD, program, target } from "./gl.js";
 
 const KIT = `
 uniform vec4 u_rect,u_fine; uniform sampler2D u_rough; uniform vec3 u_at,u_m0,u_m1,u_m2,u_rim,u_bg; uniform float u_k,u_j[32],u_mode,u_R,u_alpha,u_floor;
+// nothing, in a way no compiler can see through: it keeps loops as loops. unrolled, every turn is another copy of the whole model to get ready
+#define NIL min(0,int(u_R))
 struct Skin{ vec3 c; float rough,metal,fuzz,coat; vec3 glow; };
 float J(int i){ return u_j[i]; }
 float ell(vec3 p,vec3 r){ float a=length(p/r),b=length(p/(r*r)); return a<1e-4?-min(r.x,min(r.y,r.z)):a*(a-1.)/b; }
@@ -27,9 +29,9 @@ float pane(vec3 r,vec3 b,vec2 s,float w){ vec3 t=normalize(cross(vec3(0,1,0),b))
 vec3 studio(vec3 r,float k){ float w=.03+k*1.1,f=1./(1.+k*2.4); vec3 c=mix(vec3(.10,.10,.115),vec3(.62,.65,.7),ss(-.9,.9,r.y+.15*r.z));
   c+=vec3(1.,.97,.92)*3.6*f*pane(r,normalize(vec3(-.55,.75,.62)),vec2(.62,.42),w); c+=vec3(.86,.93,1.)*2.6*f*pane(r,normalize(vec3(.93,.18,.18)),vec2(.16,.9),w); c+=vec3(1.)*.9*f*pane(r,normalize(vec3(-.9,-.05,-.35)),vec2(.14,.8),w);
   return c+u_rim*ss(.2,-.8,r.z)*.7; }
-float shade(vec3 p,vec3 l){ float s=1.,t=.03; for(int i=0;i<18;i++){ float h=map(p+l*t).x; s=min(s,.5+.5*h/(.13*t)); t+=clamp(h,.025,.16); if(s<0.||t>2.) break; } s=max(s,0.); return s*s*(3.-2.*s); }
-float near(vec3 p,vec3 n){ float o=0.,k=1.; for(int i=1;i<5;i++){ float h=.055*float(i); o+=(h-map(p+n*h).x)*k; k*=.72; } return sat(1.-2.1*o); }
-vec3 slope(vec3 p,float e){ vec2 k=vec2(1,-1)*e; return normalize(k.xyy*map(p+k.xyy).x+k.yyx*map(p+k.yyx).x+k.yxy*map(p+k.yxy).x+k.xxx*map(p+k.xxx).x); }
+float shade(vec3 p,vec3 l){ float s=1.,t=.03; for(int i=NIL;i<18;i++){ float h=map(p+l*t).x; s=min(s,.5+.5*h/(.13*t)); t+=clamp(h,.025,.16); if(s<0.||t>2.) break; } s=max(s,0.); return s*s*(3.-2.*s); }
+float near(vec3 p,vec3 n){ float o=0.,k=1.; for(int i=1+NIL;i<5;i++){ float h=.055*float(i); o+=(h-map(p+n*h).x)*k; k*=.72; } return sat(1.-2.1*o); }
+vec3 slope(vec3 p,float e){ vec3 n=vec3(0); for(int i=NIL;i<4;i++){ vec3 k=.5773*(2.*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.); n+=k*map(p+k*e*1.7321).x; } return normalize(n); }
 vec3 lit(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s){
   vec3 L=normalize(vec3(-.5,.72,.62)),wn=M*n,v=-(M*rd),r=reflect(-v,wn); float nv=max(dot(wn,v),0.),sh=shade(p+n*.012,L*M),ao=near(p,n);
   float nl=dot(wn,L),wrap=mix(.12,.42,s.fuzz),df=max((nl+wrap)/(1.+wrap),0.)*mix(sh,1.,.2);
@@ -42,11 +44,11 @@ vec3 lit(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s){
   c+=u_rim*pow(1.-nv,2.2)*1.1*ao; return c+s.glow; }
 
 // real hair. every strand is rooted in the skin, stands up a little, then lies the way it is combed. walk through it from the outside in
-float dim(vec3 p,vec3 l){ float s=1.,t=.05; for(int i=0;i<9;i++){ float h=map(p+l*t).x; s=min(s,.5+.5*h/(.13*t)); t+=clamp(h,.05,.3); if(s<0.||t>1.4) break; } s=max(s,0.); return s*s*(3.-2.*s); } // a shadow hair can do with
+float dim(vec3 p,vec3 l){ float s=1.,t=.05; for(int i=NIL;i<9;i++){ float h=map(p+l*t).x; s=min(s,.5+.5*h/(.13*t)); t+=clamp(h,.05,.3); if(s<0.||t>1.4) break; } s=max(s,0.); return s*s*(3.-2.*s); } // a shadow hair can do with
 vec4 fluff(vec3 p,vec3 D,mat3 M,float m,float cw){ vec4 hr=hair(m,p); float len=hr.w; vec3 n=slope(p,max(cw,.004)),comb=normalize(hr.xyz-n*dot(hr.xyz,n)+1e-4); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m,p,n,s);
   vec3 L=normalize(vec3(-.5,.72,.62)),l=L*M,V=-D; float sh=dim(p+n*.02,l),ao=near(p-n*len*.5,n); vec3 wn=M*n; float nl=dot(n,l),wrap=sat((nl+.35)/1.35)*mix(sh,1.,.22),back=pow(sat(dot(D,l)*.5+.5),3.);
   vec3 sky=mix(vec3(.30,.27,.27),vec3(.72,.78,.88),wn.y*.5+.5),sum=vec3(0); float a=0.,nv=max(dot(n,V),.16),st=len*.085/nv; st=min(st,len*.3); vec3 q=p+D*st*.6*hash(p*913.); float F=u_hair;
-  for(int i=0;i<22;i++){ vec2 mm=map(q); if(mm.y>m+.5&&mm.x<cw){ break; } float h=mm.x/len; if(h>1.15+(i<4?cw/len*1.5:0.)) break; float hh=sat(h);
+  for(int i=NIL;i<22;i++){ vec2 mm=map(q); if(mm.y>m+.5&&mm.x<cw){ break; } float h=mm.x/len; if(h>1.15+(i<4?cw/len*1.5:0.)) break; float hh=sat(h);
     vec3 root=q-n*hh*len*.55-comb*hh*(.6+hh)*len*1.25; float cl=vn(root*F*.23),c2=vn(root*F*.23+31.); root+=(cl-.5)*hh*hh*len*.9*cross(n,comb)+(c2-.5)*hh*len*.5*comb;
     vec3 r2=root*F; r2-=comb*dot(r2,comb)*.72; float k=vn(r2)*.62+vn(r2*2.1+5.)*.38; float tip=.12+.60*hh+.10*(cl-.5); float den=ss(tip,tip+.2,k)*.7; if(h<=.02) den=1.;
     if(den>.003){ vec3 tt=normalize(n*(.55-.35*hh)+comb+cross(n,comb)*(k-.5)*1.3+(cl-.5)*.5*n); vec3 hv=normalize(l+V); float th=dot(tt,hv),tl=dot(tt,l); float sp=pow(max(1.-th*th,0.),42.)*sat(nl+.35)*sh,s2=pow(max(1.-pow(th+.16,2.),0.),14.)*sat(nl+.4)*mix(sh,1.,.2);
@@ -58,23 +60,25 @@ void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat
     vec3 L=normalize(u_floor>.5?vec3(-.42,1.,.25):vec3(-.34,.62,.8)); vec3 g;
     if(u_floor>.5){ vec3 rd=normalize(vec3(q,-E)); float fy=u_at.y-u_k*u_floor; float y=q.y-fy; g=vec3(q.x,fy,-(y)*3.2+u_at.z); if(abs(y)>1.) discard; }
     else g=vec3(q,0.);
-    vec3 a=(g-u_at)/u_k*M,l=L*M; float s=1.,t=.02,far=length(a)+u_R; for(int i=0;i<26;i++){ float h=map(a+l*t).x; s=min(s,.5+.5*h/(.02+.2*t)); t+=clamp(h,.035,.3); if(s<.01||t>far) break; } s=max(s,0.);
+    vec3 a=(g-u_at)/u_k*M,l=L*M; float s=1.,t=.02,far=length(a)+u_R; for(int i=NIL;i<26;i++){ float h=map(a+l*t).x; s=min(s,.5+.5*h/(.02+.2*t)); t+=clamp(h,.035,.3); if(s<.01||t>far) break; } s=max(s,0.);
     float k=1.-s*s*(3.-2.*s); if(u_floor>.5){ float c=1.-ss(0.,.34,map(a+vec3(0,.02,0)*M).x); k=max(k*.72,c*.95)*exp(-dot(a.xz,a.xz)*.35); } o=vec4(0.,0.,0.,k*(u_floor>.5?.42:.36)*u_alpha); return; }
   vec3 O=(ro-u_at)/u_k*M,D=normalize(vec3(q,-E))*M; float b=dot(O,D),h=b*b-dot(O,O)+u_R*u_R,cw=px;
   // the first go is a rough one: thick rays that only find out where to start looking, and where there is nothing at all
-  if(u_mode<-.5){ float R=cw*1.1,H=(u_R+R)*(u_R+R)-u_R*u_R+h; if(H<0.) discard; H=sqrt(H); float d=max(-b-H,0.),f=-b+H; for(int i=0;i<60;i++){ float x=skirt(O+D*d).x; if(x<R){ o=vec4(max(d-R*.3,.01),0.,0.,1.); return; } d+=x*.8; if(d>f) discard; } o=vec4(d,0.,0.,1.); return; }
+  if(u_mode<-.5){ float R=cw*1.1,H=(u_R+R)*(u_R+R)-u_R*u_R+h; if(H<0.) discard; H=sqrt(H); float d=max(-b-H,0.),f=-b+H; for(int i=NIL;i<60;i++){ float x=skirt(O+D*d).x; if(x<R){ o=vec4(max(d-R*.3,.01),0.,0.,1.); return; } d+=x*.8; if(d>f) discard; } o=vec4(d,0.,0.,1.); return; }
   float from=texelFetch(u_rough,ivec2(clamp((v_px-u_fine.xy)*u_fine.zw,vec2(0.),vec2(159.))),0).r; if(from<=0.||h<0.) discard; h=sqrt(h);
-  float d=max(-b-h,from),far=-b+h,best=1e3,bd=d; vec2 m=vec2(1.); bool hit=false;
-  for(int i=0;i<90;i++){ m=skirt(O+D*d); if(m.x<best){ best=m.x; bd=d; } if(m.x<cw*.35){ hit=true; break; } d+=m.x*.88; if(d>far) break; }
-  float a=1.; if(!hit){ a=1.-ss(0.,cw*1.1,best); if(a<.01) discard; d=bd; m=skirt(O+D*d); }
-  if(u_hair>0.&&hair(m.y,O+D*d).w>.004){ vec4 f=fluff(O+D*d,D,M,m.y,cw); a*=u_alpha; if(f.a>.8) f/=f.a; float open=1.-f.a; vec4 under=vec4(0); if(open>.03){ float e=d; vec2 k; for(int i=0;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; } if(k.x<cw*.6){ vec3 p=O+D*e,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(k.y,p,n,s); if(hair(k.y,p).w>.004) s.c*=.3; under=vec4(lit(p,normalize(n),D,M,s),1.); } } f+=under*open; o=vec4(max(f.rgb,0.),f.a)*a; return; }
-  vec3 p=O+D*d,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m.y,p,n,s);
-  vec3 c=s.rough<0.?clear(p,n,D,M,s,q):lit(p,normalize(n),D,M,s); a*=u_alpha; o=vec4(max(c,0.)*a,a); }`;
+  float d=max(-b-h,from),far=-b+h,best=1e3,bd=d; vec2 m=vec2(1.); bool hit=false,end=false;
+  // when nothing was hit it goes back once to where it came nearest. every place that asks for the shape is a whole copy of it, so there are as few as can be
+  for(int i=NIL;i<91;i++){ m=skirt(O+D*d); if(end) break; if(m.x<best){ best=m.x; bd=d; } if(m.x<cw*.35){ hit=true; break; } d+=m.x*.88; if(d>far||i==89){ end=true; d=bd; if(best>cw*1.1) break; } }
+  float a=1.; if(!hit){ a=1.-ss(0.,cw*1.1,best); if(a<.01) discard; }
+  a*=u_alpha; vec4 f=vec4(0); float open=1.; bool under=false;
+  if(u_hair>0.&&hair(m.y,O+D*d).w>.004){ f=fluff(O+D*d,D,M,m.y,cw); if(f.a>.8) f/=f.a; open=1.-f.a; float e=d; if(open>.03){ vec2 k; for(int i=NIL;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; } if(k.x<cw*.6){ under=true; d=e; m=k; } } if(!under){ o=vec4(max(f.rgb,0.),f.a)*a; return; } }
+  vec3 p=O+D*d,n=slope(p,max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m.y,p,n,s); if(under&&hair(m.y,p).w>.004) s.c*=.3;
+  vec3 c=CLEARLY lit(p,normalize(n),D,M,s); o=vec4(max(f.rgb+c*open,0.),1.)*a; }`;
 // see-through things look at whatever is behind them. on the page that is the page
 const CLEAR = `
 vec3 behind(vec2 q,vec3 r){ if(u_bg.x<0.) return next(toP(q)); return u_bg*(.8+.35*ss(-1.,1.,q.y))+vec3(1.)*.5*ss(.3,.95,r.y); }
 vec3 clear(vec3 p,vec3 n,vec3 rd,mat3 M,Skin s,vec2 q){ vec3 wn=M*n,v=-(M*rd),r=reflect(-v,wn); float nv=max(dot(wn,v),0.),f=.04+.96*pow(1.-nv,4.5);
-  vec3 i=refract(rd,n,1./1.36),e=p+i*.05; float t=.05; for(int k=0;k<24;k++){ float h=-map(p+i*t).x; if(h<.003) break; t+=h; } e=p+i*t; vec3 en=-slope(e,.002);
+  vec3 i=refract(rd,n,1./1.36),e=p+i*.05; float t=.05; for(int k=NIL;k<24;k++){ float h=-map(p+i*t).x; if(h<.003) break; t+=h; } e=p+i*t; vec3 en=-slope(e,.002);
   vec3 c; for(int k=0;k<3;k++){ float x=float(k)-1.; vec3 u=refract(i,en,1.36+x*.05); if(dot(u,u)<.01) u=reflect(i,en); vec3 w=M*u; vec2 at=(M*e*u_k+u_at).xy+w.xy/max(-w.z,.35)*(.5+x*.03); c[k]=behind(at,w)[k]; }
   c*=mix(vec3(1),s.c,sat(t*.8)); float edge=pow(1.-nv,2.); c=mix(c,c*.35,edge*.55); c+=studio(r,.02)*f+pow(max(dot(M*en,normalize(vec3(.4,-.7,.4))),0.),6.)*vec3(.5,.55,.6)+s.glow; return c; }
 `;
@@ -129,7 +133,8 @@ function room(gl) {
 export function sculpt(gl, model) {
   const [front, back] = LIGHT.split("void main(){");
   const hair = model.hair ? `const float u_hair=${model.hair.fine.toFixed(1)};${model.hair.comb}` : BALD;
-  const ink = program(gl, HEAD + V, `${HEAD}in vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${CLEAR}void main(){${back}`);
+  const clear = /rough=-/.test(model.shape);
+  const ink = program(gl, HEAD + V, `${HEAD}in vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${clear ? CLEAR : ""}void main(){${back.replace("CLEARLY", clear ? "s.rough<0.?clear(p,n,D,M,s,q):" : "")}`);
   const back0 = gl.getParameter(gl.FRAMEBUFFER_BINDING);
   const all = room(gl);
   gl.bindFramebuffer(gl.FRAMEBUFFER, back0);
