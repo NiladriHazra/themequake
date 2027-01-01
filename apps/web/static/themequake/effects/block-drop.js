@@ -2,13 +2,13 @@ import { HEAD, hex, mix, program, quad, rng, sat } from "../core/gl.js";
 import { define } from "../core/show.js";
 
 // the page is cut into pieces that were always in it. the bottom rows clear, what stood on them falls and locks, and the other page is behind
-const V = `layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_at; layout(location=2) in vec4 a_edge; layout(location=3) in vec4 a_look; uniform float u_cast,u_s; out vec2 v_l,v_p; flat out vec4 v_e,v_look; flat out float v_flat;
-void main(){ v_l=a_c; v_p=a_at.xy+a_c*.5*u_s; v_e=a_edge; v_look=a_look; v_flat=a_at.w; vec2 q=v_p; q.y=a_at.y+a_c.y*.5*u_s*a_at.w+a_at.z; if(u_cast>.5) q+=vec2(.06,.16)*u_s*a_look.w; gl_Position=vec4((q/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
-const F = `in vec2 v_l,v_p; flat in vec4 v_e,v_look; flat in float v_flat; out vec4 o; uniform float u_cast,u_s,u_shine,u_tint; uniform vec3 u_a,u_b,u_c,u_d;
+const V = `layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_at; layout(location=2) in vec4 a_edge; layout(location=3) in vec4 a_look; uniform float u_cast,u_s; out vec2 v_l,v_p,v_q; flat out vec4 v_e,v_look; flat out float v_flat;
+void main(){ v_l=a_c; v_p=a_at.xy+a_c*.5*u_s; v_e=a_edge; v_look=a_look; v_flat=a_at.w; vec2 q=v_p; q.y=a_at.y+a_c.y*.5*u_s*a_at.w+a_at.z; if(u_cast>.5) q+=vec2(.06,.16)*u_s*a_look.w; v_q=q; gl_Position=vec4((q/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
+const F = `in vec2 v_l,v_p,v_q; flat in vec4 v_e,v_look; flat in float v_flat; out vec4 o; uniform float u_cast,u_s,u_shine,u_tint; uniform vec3 u_a,u_b,u_c,u_d;
 void main(){ vec3 k=v_look.x<.5?u_a:v_look.x<1.5?u_b:v_look.x<2.5?u_c:u_d; float up=v_look.y,lit=v_look.z;
   if(u_cast>.5){ o=vec4(0.,0.,0.,.34*v_look.w); return; }
-  // your page, printed on coloured enamel
-  vec3 pg=was(v_p),paper=textureLod(u_old,vec2(.5),12.).rgb; float ink=ss(.10,.42,length(pg-paper)); float lp=dot(paper,vec3(.33)); vec3 body=mix(mix(pg,k,up*u_tint),pg,ink);
+  // the words stay where they are. the blocks slide away from under them
+  vec3 pg=was(v_q),paper=textureLod(u_old,vec2(.5),12.).rgb; float ink=ss(.10,.42,length(pg-paper)); float lp=dot(paper,vec3(.33)); k*=mix(.50,1.,ss(.25,.6,lp)); vec3 body=mix(mix(mix(pg,paper,up*ss(.0,.02,length(v_q-v_p)/u_s)),k,up*u_tint),pg,ink);
   float w=.15*up+1e-4,px=fwidth(v_l.x)+1e-4; vec4 d=mix(vec4(9.),vec4(1.-v_l.x,1.+v_l.x,1.-v_l.y,1.+v_l.y),v_e); float m=min(min(d.x,d.y),min(d.z,d.w)); vec2 n=m==d.x?vec2(1.,0.):m==d.y?vec2(-1.,0.):m==d.z?vec2(0.,1.):vec2(0.,-1.); float side=ss(w+px,w-px,m)*up;
   float li=dot(n,normalize(vec2(-.5,-.86))); vec3 top=body*(1.+up*(.05-.07*v_l.y*.5+(vn(v_p*.55)-.5)*.03)); vec3 face=li>0.?mix(body,vec3(1.),.45*li*u_shine):body*mix(vec3(1.),vec3(.50,.46,.58),-li); vec3 c=mix(top,face,side);
   c+=.20*u_shine*up*ss(px*2.5,0.,abs(m-w))*(.5+.5*li); c*=1.-.5*up*ss(px*1.5,0.,m);
@@ -55,16 +55,16 @@ const ease = (x) => ((x = sat(x)), x * x * (3 - 2 * x));
 export default define({
   id: "block-drop",
   name: "Block Drop",
-  line: "Your page was blocks all along. Rows clear, the rest falls and locks, and the other page is behind it.",
+  line: "Your page was blocks all along. Rows clear, the rest falls and locks, and every word stays where it was.",
   seconds: 3.1,
   controls: {
-    a: { label: "First colour", type: "color", value: "#ff5d73" },
-    b: { label: "Second colour", type: "color", value: "#ffc43d" },
-    c: { label: "Third colour", type: "color", value: "#3ddc97" },
-    d: { label: "Fourth colour", type: "color", value: "#5b7cff" },
+    a: { label: "First colour", type: "color", value: "#dd6b4d" },
+    b: { label: "Second colour", type: "color", value: "#e6b655" },
+    c: { label: "Third colour", type: "color", value: "#79ab94" },
+    d: { label: "Fourth colour", type: "color", value: "#7a93c4" },
     size: { label: "Block size", min: 0.6, max: 1.8, step: 0.05, value: 1 },
     tint: { label: "Colour", min: 0, max: 1, step: 0.05, value: 1 },
-    shine: { label: "Shine", min: 0, max: 2, step: 0.05, value: 1 },
+    shine: { label: "Shine", min: 0, max: 2, step: 0.05, value: 0.8 },
   },
   make: (gl) => ({ back: quad(gl, BACK), block: program(gl, HEAD + V, HEAD + F) }),
   scene({ gl, tools, full, mesh, w, h, ox, oy, reach, opts }) {
