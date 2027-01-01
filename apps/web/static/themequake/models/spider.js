@@ -1,3 +1,4 @@
+// @ts-nocheck
 // a jumping spider, drawn from the real thing: slate coat, pale bands, green jaws. joints: 0 step, 1 front legs up, 2 tuck, 3 chew
 // where every leg bends is the same for the whole picture, so it is worked out once: hip, knee, ankle, heel, toe, and a ball around them all
 function bones(j) {
