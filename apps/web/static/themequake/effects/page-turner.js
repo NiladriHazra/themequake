@@ -37,7 +37,7 @@ export default define({
     one: { group: "Paper", label: "First sheet", needs: { sheets: 1 }, hint: "The colour of the sheet right behind your page.", at: 0.5, type: "color", value: "#d9cfbd" },
     two: { group: "Paper", label: "Second sheet", needs: { sheets: 2 }, hint: "The colour of the sheet behind that one.", at: 0.5, type: "color", value: "#a89c88" },
     pattern: { group: "Paper", label: "Print", needs: { sheets: 1 }, hint: "Prints dots and stripes on the spare sheets.", at: 0.5, near: 1.8, eye: [0.6, 0.6], ends: ["Plain paper", "Bold print"], unit: "%", min: 0, max: 1, step: 0.05, value: 0 },
-    grain: { group: "Paper", label: "Grain", needs: { sheets: 1 }, hint: "How coarse the paper is, and how big any print on it is.", at: 0.5, near: 1.8, eye: [0.6, 0.6], ends: ["Fine", "Coarse"], min: 0.4, max: 2.5, step: 0.05, value: 1 },
+    grain: { group: "Paper", label: "Grain", hint: "How coarse the paper is, and how big any print on it is.", at: 0.45, near: 7, eye: [0.45, 0.4], ends: ["Fine", "Coarse"], min: 0.4, max: 2.5, step: 0.05, value: 1 },
     through: { group: "Paper", label: "See-through", hint: "How much of your page shows through from the back of the paper.", at: 0.45, ends: ["Thick card", "Thin paper"], unit: "%", min: 0, max: 0.6, step: 0.02, value: 0.16 },
     side: { group: "Fold", label: "Turns from", hint: "The side the page is picked up from.", at: 0.4, type: "choice", choices: ["left", "right"], value: "right" },
     curl: { group: "Fold", label: "Curl", hint: "How wide the paper rolls as it turns.", at: 0.45, ends: ["Tight fold", "Big soft roll"], min: 0.4, max: 2, step: 0.05, value: 1 },
