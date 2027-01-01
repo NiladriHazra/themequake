@@ -44,6 +44,7 @@
 <header>
   <nav aria-label="Main">
     <a class="brand" href="/"><Logo size={20} />Themequake</a>
+    <a class="link" href="/switches">Switches</a>
     <a class="link" href="#use">Install</a>
     <Switch />
   </nav>

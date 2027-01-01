@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <!-- the page that the quiet effects and the materials are filmed over. film.mjs takes it once in each theme -->
+  <meta charset="utf-8" />
+  <style>
+    @font-face { font-family: N; src: url(/fonts/newsreader-latin-opsz-normal.woff2); font-weight: 200 800; }
+    @font-face { font-family: M; src: url(/fonts/azeret-mono-latin-wght-normal.woff2); font-weight: 100 900; }
+    :root { --g: #f4f1e8; --i: #23221e; --m: #6f6b60; --l: #d8d3c4; --a: #ff6a3d; --b: #ffc46b; --c: #f4ead2; }
+    .dark { --g: #141416; --i: #f3efe4; --m: #98958b; --l: #34343a; --a: #4b3cff; --b: #1d2a7a; --c: #b9c4ff; }
+    * { box-sizing: border-box; margin: 0; }
+    body { width: 960px; height: 540px; overflow: hidden; background: var(--g); color: var(--i); font: 400 11px/1.6 M; letter-spacing: -0.02em; padding: 22px 32px; }
+    nav { display: flex; gap: 26px; align-items: center; }
+    nav b { font: 400 21px/1 N; letter-spacing: -0.03em; margin-right: auto; }
+    main { display: grid; grid-template-columns: 1fr 348px; gap: 32px; margin-top: 30px; }
+    h1 { font: 300 84px/0.94 N; letter-spacing: -0.045em; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--l); color: var(--m); }
+    .cols strong { display: block; color: var(--i); font-weight: 500; margin-bottom: 4px; }
+    .art { height: 420px; border-radius: 10px; background: radial-gradient(circle at 50% 62%, var(--c) 0 84px, transparent 85px), linear-gradient(transparent 62%, color-mix(in srgb, var(--a) 70%, #000) 62%), linear-gradient(var(--b), var(--a)); }
+  </style>
+  <body>
+    <nav><b>Almanac</b><span>Essays</span><span>Field notes</span><span>About</span></nav>
+    <main>
+      <div>
+        <h1>The long way round the sun</h1>
+        <div class="cols">
+          <p><strong>Part one</strong>Every day the light takes a slightly different path across the same floor.</p>
+          <p><strong>Part two</strong>By evening it has gone, and the room is the same room in another mood.</p>
+        </div>
+      </div>
+      <div class="art"></div>
+    </main>
+  </body>
+</html>

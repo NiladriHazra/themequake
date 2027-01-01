@@ -31,29 +31,42 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 
 | Name | File | What happens |
 | --- | --- | --- |
+| Kintsugi | `kintsugi.js` | Fine cracks run through the page, fill with gold, and heal into the other one. |
+| Pin Screen | `pin-screen.js` | Thousands of metal pins push through the page, catch the light, and sink under the other one. |
 | Pop Art | `pop-art.js` | Pow. A comic book burst, then printed dots that grow until they are the other page. |
 | Departures | `departures.js` | An old airport board clatters through every wrong page to find the right one. |
+| Redaction | `redaction.js` | A bar strikes through line after line until the page is gone. Then the bars slide off the new one. |
 | Sundae | `sundae.js` | Strawberry sauce runs down the page, sprinkles and all. Night is the flavour underneath. |
 | Spectrum | `spectrum.js` | A laser meets a glass prism. The rainbow sweeps round once and repaints the page. |
+| Flip Card | `flip-card.js` | The page lifts off, turns over once and lands. |
 | Fly Down | `zip.js` | The page was only ever a jacket. Night is what it had on underneath. |
 | Swing Shift | `blind.js` | A chimp grabs the bar and rides the blind down. Three good yanks and it is night. |
 | Night Shift | `night-shift.js` | Something disturbs the roost. A thousand bats carry the daylight off. |
 | Sundown | `sundown.js` | The sun sinks through the page in rings of colour and pulls the night down after it. |
 | Sentinel | `sentinel.js` | A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way. |
 | Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
+| Split | `split.js` | The page parts down the middle, and the other one is already there. |
 | Event Horizon | `event-horizon.js` | A black hole swallows your page, shuts, and spits the other one back out. |
+| Louvre | `louvre.js` | Tall slats turn together in a quick wave, with the other theme on their backs. |
 | Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
+| Read Through | `read-through.js` | The theme changes line by line, in the order you would read it. |
 | Bubblegum | `bubblegum.js` | A pink bubble swells out of the button, wobbles, and pops. Night was inside it. |
 | Soft Focus | `soft-focus.js` | The page drifts out of focus and comes back sharp in the other theme. |
+| Mercury | `mercury.js` | Liquid metal runs over the page, opens up and drains away in beads. |
+| Hairline | `hairline.js` | One thin line of light crosses the page, and the theme has changed behind it. |
 | Liquid Glass | `liquid-glass.js` | A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. |
+| Sheet | `sheet.js` | The old page steps back and dims while the new one comes up over it. |
 | Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
 | Meteor | `meteor.js` | A rock comes in hot, lands where you clicked, and the page burns away from it. |
 | Paint Job | `paint-job.js` | A roller goes over the page in fresh strokes, and the paint is the other theme. |
 | Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
+| Tone | `tone.js` | The page settles to one quiet tone and rises again in the other theme. |
+| Basalt | `basalt.js` | The page rises and falls as six-sided stone columns, in one long wave. |
 | Iris | `iris.js` | A clean circle opens from the button. Quick enough to use every day. |
 | Joyride | `joyride.js` | A little yellow coupe drifts across the page, and night pours out of the tyre smoke. |
 | Deadweight | `deadweight.js` | Twenty kilos of iron lands on the page. Everything on it falls off. |
 | Moonhop | `moonhop.js` | A rabbit crosses on your own words. Night opens under every landing. |
+| Fluted Glass | `fluted-glass.js` | A heavy pane of ribbed glass slides across and bends one theme into the other. |
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
 | Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
 | Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |
@@ -62,12 +75,59 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Webspinner | `webspinner.js` | A jumping spider webs your page, wraps it up like a fly, and leaves with it. |
 | Origami | `origami.js` | The page is a sheet of folded paper, and every fold turns over in one long wave. |
 | Downpour | `downpour.js` | The page fogs up behind wet glass. One pass of the wiper and it's night out. |
+| Pixel Settle | `pixel-settle.js` | The page drops to large soft squares and sharpens again. |
 | Zoomies | `fetch.js` | A puppy you never see tears round your page. Every paw print is a hole into night. |
+| Aurora | `aurora.js` | Curtains of green and violet light move down the page and leave the other theme behind them. |
 | Block Drop | `block-drop.js` | Blocks fall, turn and lock together until the stack is the other page. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
 | Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |
 
 Call an effect to change its settings: `hammerfall({ bolts: 6, lightning: "#ff5a3c" })`. The `.d.ts` file beside each one lists them with their ranges.
+
+## Switches
+
+Eight ready-made controls for real products. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
+
+```html
+<theme-switch look="button"></theme-switch>
+
+<script type="module">
+  import "/themequake/switches/index.js";
+</script>
+```
+
+| Look | What it is |
+| --- | --- |
+| `button` | a sun that turns into a moon |
+| `eclipse` | the moon slides over the sun |
+| `slide` | a plain sliding switch |
+| `sky` | a small window: clouds by day, stars by night |
+| `word` | a text link whose letters roll over |
+| `three` | light, dark and system side by side. Add `names` to show the words |
+| `menu` | light, dark and system behind one button |
+| `cards` | light, dark and system as pictures, for a settings page |
+
+Every switch on the page stays in step, and so do other open tabs. With `system`, nothing is saved and the theme follows the device.
+
+Play an effect on every change, or leave it out and the theme changes at once:
+
+```js
+import { theme } from "/themequake/switches/index.js";
+import hairline from "/themequake/effects/hairline.js";
+
+theme.use(hairline);
+```
+
+| On the tag | What it does |
+| --- | --- |
+| `key="d"` | that key changes the theme, but not while somebody is typing. Put it on one switch only |
+| `label`, `light`, `dark`, `system` | your own words, for other languages |
+| `style="--switch-size: 32px"` | how big it is. `--switch-text` is the size of `word` |
+| `style="--switch-ground: #fff"` | the colour behind the chosen part, if your page is tinted |
+
+`theme` also has `mode`, `dark`, `set("light" | "dark" | "system")`, `toggle()` and `watch(callback)`. For `data-theme="dark"` set `theme.attribute = "data-theme"`. Don't point `themequake()` at a `<theme-switch>` as well: `theme.use()` takes its place.
+
+Quiet effects that suit a real product: `hairline`, `iris`, `tone`, `sheet`, `split`, `read-through`, `dusk`, `soft-focus`, `pixel-settle`, `louvre` and `flip-card`. They take a second or less.
 
 ## Options
 

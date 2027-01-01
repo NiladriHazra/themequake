@@ -142,4 +142,58 @@ export const presets: Record<string, Preset[]> = {
     { name: "Blueprint", set: { a: "#2b5cff", b: "#bfe3ff", line: "#0b1440", spikes: 18 } },
     { name: "Only dots", set: { burst: 0, dot: 1.8 } },
   ],
+  hairline: [
+    { name: "Laser", set: { light: "#ff3b3b", lean: 0, glow: 1.6 } },
+    { name: "Moonbeam", set: { light: "#9fc4ff", lean: 0.4, glow: 0.7 } },
+  ],
+  mercury: [
+    { name: "Rose gold", set: { metal: "#ffc9b0", ripple: 0.6 } },
+    { name: "Thin film", set: { thick: 0.5, beads: 0.3, ripple: 1.6 } },
+  ],
+  "pin-screen": [
+    { name: "Brass", set: { metal: "#ffd58a", size: 1.4, tone: 0.5 } },
+    { name: "Bare steel", set: { tone: 0, tall: 1.6 } },
+  ],
+  sheet: [
+    { name: "Square", set: { round: 0, dim: 0.6 } },
+  ],
+  kintsugi: [
+    { name: "Silver", set: { gold: "#dfe6ef", size: 0.8 } },
+    { name: "Big pieces", set: { size: 1.7, wide: 1.8 } },
+  ],
+  "fluted-glass": [
+    { name: "Wide reed", set: { ribs: 2.2, bend: 1.3 } },
+    { name: "Amber", set: { tint: "#ffdca8", wide: 0.6 } },
+  ],
+  tone: [
+    { name: "Half way", set: { depth: 0.7 } },
+  ],
+  aurora: [
+    { name: "Solar storm", set: { low: "#ff4d6d", mid: "#ff8f3d", top: "#7a3bff", glow: 1.2 } },
+    { name: "Faint", set: { glow: 0.55, rays: 0.6, tall: 1.5 } },
+  ],
+  redaction: [
+    { name: "Classified", set: { match: 0, bar: "#0b0b0c", edge: 0 } },
+    { name: "Marker", set: { match: 0, bar: "#ff5a36" } },
+  ],
+  split: [
+    { name: "Flat", set: { deep: 0 } },
+  ],
+  basalt: [
+    { name: "Sandstone", set: { stone: "#c9a27a", size: 1.5 } },
+    { name: "Shallow", set: { tall: 0.45, size: 0.7, wave: 1.8 } },
+  ],
+  louvre: [
+    { name: "Shutters", set: { slats: 0.5, shade: 1.4 } },
+    { name: "All at once", set: { wave: 0 } },
+  ],
+  "read-through": [
+    { name: "Soft", set: { ease: 0.8 } },
+  ],
+  "flip-card": [
+    { name: "Close up", set: { lift: 0.5, round: 0.03 } },
+  ],
+  "pixel-settle": [
+    { name: "Fine", set: { size: 4, grid: 0 } },
+  ],
 };
