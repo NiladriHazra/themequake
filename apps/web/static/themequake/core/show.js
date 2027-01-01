@@ -1,7 +1,7 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
 import { capture, warmCapture } from "./capture.js";
-import { away, begin, end, fit, mesh, picture, sat, stage } from "./gl.js";
+import { away, begin, blend, end, fit, mesh, picture, sat, ss, stage } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -13,6 +13,19 @@ const view = () => {
   const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(6.4e6 / (w * h)));
   return { w, h, dpr, key: `${location.href}|${w}|${h}|${Math.round(scrollY)}` };
 };
+
+// how the story is told over time: [moment of the film, moment of the effect]. it runs through every point without a corner, so nothing stalls or jerks
+export function beats(p) {
+  const n = p.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
+  return (x) => {
+    let i = 0;
+    while (i < n - 2 && x > p[i + 1][0]) i++;
+    const h = p[i + 1][0] - p[i][0], s = sat((x - p[i][0]) / h), r = 1 - s;
+    return p[i][1] * (1 + 2 * s) * r * r + m[i] * h * s * r * r + p[i + 1][1] * s * s * (3 - 2 * s) - m[i + 1] * h * s * s * r;
+  };
+}
 
 let shots = null;
 // scenes set up before anybody asks, so a click has nothing to wait for
@@ -81,11 +94,25 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const made = [];
   const ctx = { k, gl, tools, w, h, dpr, unit, ox: origin[0], oy: origin[1], reach, night, opts, words, core: open, full: k.full, mesh: (...a) => (made.push(mesh(gl, ...a)), made.at(-1)) };
   const draw = fx.scene(ctx);
+  const told = (fx.beats &&= Array.isArray(fx.beats) ? beats(fx.beats) : fx.beats) || ((t) => t * (fx.ends || 1));
   const at = (t, sec = t * fx.seconds) => {
-    const moment = (fx.mirror && !toDark ? 1 - t : t) * (fx.ends || 1);
+    const moment = told(fx.mirror && !toDark ? 1 - t : t);
     fit(k, w, h, dpr, fx.solid, loose);
     begin(k);
-    end(k, draw(moment, sec, { ...base, u_t: moment, u_sec: sec }) || {});
+    const look = draw(moment, sec, { ...base, u_t: moment, u_sec: sec }) || {};
+    // it always grows out of the real page and settles into the real one, to the pixel
+    const gone = ss(0.955, 0.998, t), rest = Math.max(1 - ss(0, 0.02, t), gone);
+    if (rest > 0) {
+      gl.disable(gl.DEPTH_TEST);
+      blend(gl, "over");
+      k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
+      k.full.draw();
+      gl.disable(gl.BLEND);
+      if (look.bloom) look.bloom *= 1 - rest;
+      if (look.split) look.split *= 1 - rest;
+      if (look.shake) look.shake = look.shake.map((v) => v * (1 - rest));
+    }
+    end(k, look);
   };
   /** Copies what was just drawn onto a 2d canvas. Call it straight after drawing. */
   at.onto = (c) => {
@@ -97,7 +124,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   /** Runs a few moments very small, so the first real frame has nothing left to get ready. */
   at.warm = () => {
     for (const t of [0.02, 0.35, 0.75]) {
-      const moment = t * (fx.ends || 1);
+      const moment = told(t);
       fit(k, w, h, 0.12, fx.solid, true);
       begin(k);
       end(k, draw(moment, t * fx.seconds, { ...base, u_px: 0.12, u_t: moment, u_sec: t * fx.seconds }) || {});

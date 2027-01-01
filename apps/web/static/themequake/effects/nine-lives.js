@@ -15,39 +15,54 @@ vec2 ba = b - a;
 float h = sat(dot(p - a, ba) / dot(ba, ba));
 return length(p - a - ba * h) - mix(r1, r2, h);
 }
-/// Behind the page: dark, and a pair of eyes.
+/// Behind the page: a black cat, close up. Mostly you see its eyes, but the light from them finds the fur, the nose and the whiskers.
+float oval(vec2 p, vec2 r) { float k = length(p / r); return k * (k - 1.) / max(length(p / (r * r)), 1e-3); }
 vec3 lair(vec2 at, vec3 eye, vec2 cutAt) {
-vec2 p = at / min(1., asp / .86);
-vec3 c = vec3(.012, .012, .016) + eye * .035 * exp(-dot(p, p) * 1.3);
-float shut = 1. - ss(.075, .13, t) * (1. - sin(sat((t - .655) / .055) * PI)) * (1. - ss(.775, .825, t));
-vec2 toward = clamp(cutAt * .5, vec2(-.075), vec2(.075)) * (1. - ss(.42, .50, t));
-for (int i = 0; i < 2; i++) {
-float s = float(i) * 2. - 1.;
-vec2 q = p - vec2(s * .44, .08); q.x *= s;
-vec2 r = turn(.20, q);
-float w = .30;
-float x = r.x / w;
-float k = max(1. - x * x, 0.);
-float up = .215 * pow(k, .75) * (1. - shut) + .002;
-float lo = -.155 * pow(k, .9) * (1. - shut) - .002;
-float d = max(max(r.y - up, lo - r.y), abs(r.x) - w);
-c += eye * exp(-max(d, 0.) * 10.) * .17 * (1. - shut);
-if (d < 0.) {
-vec2 o = r - vec2(toward.x * s, toward.y + .02);
-float l = length(o);
-vec2 a = normalize(o + 1e-4);
-float fibre = vn(a * 13. + 5.) * .6 + vn(a * 31. + l * 6.) * .4;
-vec3 iris = mix(eye * .35, eye, ss(.24, .05, l)) * (.55 + .75 * fibre);
-iris = mix(iris, mix(eye, vec3(1., .98, .8), .55), exp(-l * l * 70.) * .7);
-float wide = mix(.075, .026, ss(.44, .52, t));
-float slit = length(vec2(o.x / wide, o.y / .185)) - 1.;
-iris *= ss(-.05, .12, slit);
-iris *= .35 + .65 * ss(0., .06, -d);
-iris += vec3(1.) * ss(.036, .024, length(o - vec2(-.055 * s, .075))) * .95 + vec3(1.) * ss(.016, .009, length(o - vec2(.05 * s, -.05))) * .5;
-c = mix(c, iris, ss(0., .006, -d) * (1. - ss(.9, 1., shut)));
-}
-}
-return c;
+  vec2 p = at / min(1., asp / .86); p.y += .012 * sin(T * 2.2);
+  float shut = 1. - ss(.075, .15, t) * (1. - sin(sat((t - .655) / .06) * PI)) * (1. - ss(.79, .85, t));
+  float awake = 1. - shut, sly = ss(.56, .62, t) * (1. - ss(.66, .70, t)) * .35;
+  // it follows the claw down, then looks straight at you
+  vec2 toward = clamp(cutAt * .5, vec2(-.05), vec2(.05)) * (1. - ss(.40, .50, t));
+  vec2 m = vec2(abs(p.x), p.y); float side = p.x < 0. ? -1. : 1.;
+  // the head, and two ears that turn a little
+  float head = oval(p - vec2(0., -.03), vec2(.80, .66)); vec2 e = turn(-.30 + .05 * sin(T * 3. + side), m - vec2(.47, .50)); float ear = smin(9., -smin(-dot(vec2(abs(e.x), e.y), vec2(.90, .43)) + .205, e.y + .12, .10), .01);
+  float face = smin(head, ear, .12);
+  vec2 from = m - vec2(.06, -.16); float an = atan(from.y, from.x), far = length(from);
+  float hair = vn(vec2(an * 46., far * 7.)) * .6 + vn(vec2(an * 110. + 9., far * 13.)) * .4;
+  vec3 dark = vec3(.010, .010, .014), c = dark;
+  vec2 eyeAt = m - vec2(.40, .10); float glow = exp(-dot(eyeAt, eyeAt) * 6.) * awake;
+  float body = ss(.02, -.03, face + (hair - .5) * .05);
+  vec3 coat = u_fur * (.25 + .9 * hair) * (.35 + .9 * ss(-.7, .7, p.y)) + eye * (.02 + .15 * hair * hair) * glow;
+  coat += mix(vec3(.30, .34, .46), eye, .25) * exp(-abs(face + .03) * 20.) * hair * .55;
+  // inside of the ear, the bridge of the nose, the muzzle
+  coat = mix(coat, vec3(.20, .10, .12) * (.5 + .7 * hair), ss(.0, -.09, ear + .07) * ss(.52, .62, p.y) * .7);
+  float muzzle = oval(m - vec2(.115, -.345), vec2(.17, .13)); coat += (u_fur * 1.4 + .035) * ss(.06, -.10, muzzle) * (.5 + .8 * hair);
+  coat *= 1. - .65 * exp(-abs(m.x - .012) * 70.) * ss(-.25, -.29, p.y) * ss(-.42, -.38, p.y); coat *= 1. - .6 * exp(-abs(length(m - vec2(.10, -.36)) - .10) * 60.) * ss(-.37, -.41, p.y);
+  vec2 no = p - vec2(0., -.235); float nose = smin(oval(no - vec2(0., .008), vec2(.075, .034)), oval(no - vec2(0., -.022), vec2(.030, .034)), .03); vec3 pink = vec3(.34, .17, .18) * (.55 + 9. * max(no.y + .03, 0.)) + vec3(.5) * ss(.022, .0, length((no - vec2(-.022, .020)) * vec2(.7, 1.6)));
+  pink *= 1. - .8 * ss(.016, .004, length((abs(no.x) - .034) * vec2(1.) + 0.) + abs(no.y + .004) * .6); coat = mix(coat, pink, ss(.004, -.006, nose));
+  c = mix(c, coat, body);
+  // whiskers, one side and the other, moving when it breathes
+  for (int i = 0; i < 4; i++) { float n = float(i), x = (m.x - .17) / .72; if (x < 0. || x > 1.) continue; float y = -.335 - n * .030 + x * (.20 - n * .105) - x * x * (.10 + .015 * n) + .010 * sin(T * 2.6 + n + side); c += mix(vec3(.55), eye, .3) * ss(.0045 * (1.1 - x), .0, abs(p.y - y) - .0012) * (1. - x * .6) * (.25 + .6 * ss(1.1, .2, x)); }
+  // the eyes. round, a dark rim, a corner that runs down to the nose
+  vec2 r = turn(.26, eyeAt); float w = .245, x = r.x / w; float k = max(1. - x * x, 0.);
+  float up = (.190 * pow(k, .62) + .018 * x) * mix(1., .0, shut) * (1. - sly) - .02 * shut * k, lo = -(.165 * pow(k, .72) + .03 * max(-x, 0.) * k) * mix(1., .0, shut) * (1. - .5 * sly) - .02 * shut * k - .002;
+  float d = max(max(r.y - up, lo - r.y), abs(r.x) - w), duct = length((r - vec2(-w - .012, -.012)) * vec2(.8, 1.6));
+  c *= 1. - .92 * ss(.040, .008, min(d, duct - .012)); c += eye * exp(-max(d, 0.) * 9.) * .13 * awake;
+  if (d < 0.) {
+    vec2 o = r - vec2(toward.x * side, toward.y + .005); o.y *= .97; float l = length(o), a = atan(o.y, o.x);
+    vec2 up2 = turn(-.26, o); float fibre = vn(vec2(a * 15. + 40., l * 5.)) * .5 + vn(vec2(a * 42. + 90., l * 9.)) * .35 + vn(vec2(a * 90., 3.)) * .15;
+    // amber round the slit, the colour itself, deep at the rim, and a dark ring to end it
+    vec3 iris = mix(mix(eye, vec3(1., .78, .22), .62) * 1.15, eye, ss(.05, .13, l)); iris = mix(iris, eye * vec3(.16, .34, .30), ss(.11, .205, l)); iris *= .62 + .75 * fibre; iris *= 1. - .85 * ss(.185, .215, l);
+    iris *= .8 + .5 * ss(.10, -.16, o.y);
+    float wide = mix(.105, .024, ss(.42, .54, t)) * (1. + .05 * sin(T * 5.)), v = sat(1. - pow(abs(up2.y) / .168, 2.)), slit = abs(up2.x) - wide * v;
+    iris += mix(eye, vec3(1., .9, .5), .5) * exp(-max(slit, 0.) * 60.) * .25; iris *= ss(-.002, .008, slit);
+    // the lid throws a shadow, the eye is wet
+    iris *= .22 + .78 * ss(0., .085, up - r.y); iris *= .5 + .5 * ss(0., .03, -d);
+    vec2 win = turn(-.15, o - vec2(-.060 * side, .070)); iris += vec3(1., 1., .97) * ss(.008, -.004, max(abs(win.x) - .032, abs(win.y) - .024 - .1 * win.x * side)) * .95;
+    iris += mix(vec3(.8), eye, .5) * ss(.030, .0, abs(length(o - vec2(0., .02)) - .15)) * ss(-.04, -.15, o.y) * .22;
+    c = mix(c, iris, ss(0., .007, -d) * ss(0., .12, awake));
+  }
+  return c;
 }
 void main() {
 vec2 p0 = start();

@@ -12,7 +12,7 @@ float seal(vec2 q,float w){ float r=length(q),a=atan(q.y,q.x); float s=ln(r-.93,
 void main(){ vec2 p=start(),d=p-O; float r=length(d),a=atan(d.y,d.x),R=wide(t); float made=ss(0.,.26,t); 
   float n=fbm(vec2(a*2.2-T*7.,r*3.+1.)*1.)+.0; float seam=ss(.0,.35,PI-abs(a)); n=mix(.5,n,seam); float e=R+(n-.5)*.05*(1.+R)-r; float on=ss(-.004,.004,e);
   vec3 c=Was(p+d/max(r,.01)*.05*exp(-max(-e,0.)*7.)*made); c*=1.-.34*made*(1.-ss(.75,1.,t)); c+=c*u_fire*exp(-max(-e,0.)*3.6)*.6*made;
-  float zoom=1.-.16*(1.-ss(.45,.95,t))*exp(-max(e,0.)*2.); vec3 b=Next(O+d*zoom); b=mix(b*.7+u_fire*.02,b,ss(.0,.6,e+.0)*.6+.4); float S=seal(d/max(R,.05),R*150.)*(1.-ss(.56,.72,t))*ss(.1,.3,t)*u_glyph; float draw=ss(0.,.12,ss(.08,.34,t)*1.15-fract(a/TAU+.25)); b+=mix(u_fire,vec3(1.,.8,.4),.35)*S*draw*1.25;
+  float zoom=1.-.16*(1.-ss(.45,.95,t))*exp(-max(e,0.)*2.); vec3 b=Next(O+d*zoom); b=mix(b*.7+u_fire*.02,b,ss(.0,.6,e+.0)*.6+.4); float S=seal(d/max(R,.05),R*150.)*(1.-ss(.56,.72,t))*ss(.1,.3,t)*u_glyph; float draw=ss(0.,.12,ss(.08,.34,t)*1.15-fract(-a/TAU+.25)); b+=mix(u_fire,vec3(1.,.8,.4),.35)*S*draw*1.25;
   if(D<.5) b=mix(b,b*vec3(.35,.25,.2)+u_fire*S*draw*1.2,(1.-ss(.55,.72,t))*.75);
   c=mix(c,b,on); float arc=ss(0.,.05,ss(0.,.22,t)*1.06-fract(-a/TAU+.25)); float str=pow(mix(.5,vn(vec2(a*26.-T*22.,(r-R)*9.)),seam),2.)*2.2; float band=exp(-abs(e)*(e>0.?46.:26.)); c+=arc*(u_fire*(band*(.7+2.6*str)+exp(-abs(e)*7.)*.10)+vec3(1.,.82,.45)*exp(-abs(e)*150.)*3.); o=vec4(c,1.); }`;
 // sparks leave the ring the way it spins
@@ -24,8 +24,8 @@ export default define({
   id: "portal",
   name: "Portal",
   line: "Draw a circle in the air with sparks. Step through to the other side.",
-  seconds: 2.8,
-  ends: 0.95,
+  seconds: 2.5,
+  beats: [[0, 0], [0.3, 0.3], [0.5, 0.56], [0.86, 0.8], [1, 0.87]],
   controls: {
     fire: { label: "Sparks", type: "color", value: "#ff8a1f" },
     ring: { label: "Size", min: 0.5, max: 1.6, step: 0.05, value: 1 },

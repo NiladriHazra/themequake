@@ -4,24 +4,26 @@ import { define } from "../core/show.js";
 import { wash } from "../core/trail.js";
 
 const N = 64;
-const DONE = 0.72;
+const DONE = 0.9;
 // where it has been: two black lines, smoke, and night pouring out from between them
-const back = `uniform float u_spin,u_smoke; uniform vec4 u_car; uniform vec3 u_lamp; uniform float u_wide,u_on;
+const back = `uniform float u_spin,u_smoke; uniform vec4 u_car; uniform vec3 u_lamp; uniform float u_wide,u_on,u_brake;
 void main(){ vec2 p=v_uv*u_size; float H=u_size.y; float best=-1e5,side=1e5,age=9.; 
   for(int i=0;i<${N - 1};i++){ vec3 a=vec3(u_way[i*3],u_way[i*3+1],u_way[i*3+2]),b=vec3(u_way[i*3+3],u_way[i*3+4],u_way[i*3+5]); if(a.z>u_t) break; vec2 d=b.xy-a.xy; float h=clamp(dot(p-a.xy,d)/max(dot(d,d),1.),0.,min(1.,(u_t-a.z)/max(b.z-a.z,1e-4))); float D=length(p-a.xy-d*h),g=u_t-mix(a.z,b.z,h);
-    float v=H*(.02+.42*g+3.4*g*g)-D; if(D<side){ side=D; age=g; } best=-smin(-best,-v,H*.06); }
+    float v=H*(.02+.34*g+2.5*g*g+3.2*max(u_t-.74,0.))-D; if(D<side){ side=D; age=g; } best=-smin(-best,-v,H*.06); }
   float n=fbm(p/H*5.+vec2(u_sec*.5,-u_sec*.3)),nn=fbm(p/H*14.-u_sec*.5); float e=best/H+(n-.5)*.16*ss(0.,.1,age)+(nn-.5)*.03; float on=ss(-.004,.012,e);
   vec3 a=was(p),b=next(p); float dark=u_dark*1.; vec2 to=p-u_car.xy; float L=length(to),c0=dot(to/max(L,1.),u_car.zw); vec2 nn2=vec2(-u_car.w,u_car.z); float beam=0.; for(int i=0;i<2;i++){ vec2 q=to-u_car.zw*u_wide*1.15-nn2*u_wide*.42*(i==0?1.:-1.); float x=dot(q,u_car.zw),y=abs(dot(q,nn2)); beam+=ss(1.,.0,y/(u_wide*.2+max(x,0.)*.42))*step(0.,x)*exp(-x/(H*.42))*ss(0.,H*.03,x); }
-  vec3 c=mix(a,b,on); float tyre=ss(u_wide*.13,u_wide*.09,abs(side-u_wide*.42))*ss(0.,.004,age)*(.55+.45*vn(p*.35)); c*=1.-tyre*.8*exp(-age*3.2)*(1.-on*.4);
-  c=c*(1.+u_lamp*beam*1.3*u_on)+u_lamp*beam*.13*u_on;
+  vec3 c=mix(a,b,on); float tyre=ss(u_wide*.13,u_wide*.09,abs(side-u_wide*.42))*ss(0.,.004,age)*(.55+.45*vn(p*.35)); c*=1.-tyre*.8*exp(-age*3.)*(1.-on*.4)*(1.-ss(.78,.95,u_t));
+  // headlights are for the dark. on a bright page they only warm it, so the words stay readable
+  float bright=mix(on,1.-on,u_dark),str=1.-.86*bright; c=c*(1.+u_lamp*beam*1.5*str*u_on)+u_lamp*beam*.15*str*u_on; c*=mix(vec3(1.),mix(vec3(1.),u_lamp,.55),min(beam,1.)*bright*u_on);
+  for(int i=0;i<2;i++){ vec2 q=to+u_car.zw*u_wide*1.22-nn2*u_wide*.40*(i==0?1.:-1.); float x=-dot(q,u_car.zw); c+=vec3(1.,.07,.04)*u_brake*exp(-length(vec2(x>0.?x*.55:x*2.2,dot(q,nn2)))/(u_wide*.17))*.7*(1.-.5*bright); }
   float band=ss(-.10,.0,e)*ss(.15,.0,e); float sm=band*ss(.28,.72,fbm(p/H*7.+vec2(-u_sec*.8,u_sec*.6))+band*.18)*u_smoke; float lit=.55+.45*ss(.3,.7,fbm(p/H*7.+vec2(-u_sec*.8,u_sec*.6)-.02)); c=mix(c,mix(vec3(.55,.57,.62),vec3(.97),lit),sat(sm)*.9*exp(-max(age-.1,0.)*1.5)); o=vec4(c,1.); }`;
 
 export default define({
   id: "joyride",
   name: "Joyride",
   line: "A little yellow coupe drifts across the page, and night pours out of the tyre smoke.",
-  seconds: 3.1,
-  ends: 0.98,
+  seconds: 3.4,
+  ends: 0.94,
   controls: {
     lamps: { label: "Headlights", type: "color", value: "#ffe9b8" },
     size: { label: "Car", min: 0.5, max: 1.8, step: 0.05, value: 1 },
@@ -60,7 +62,7 @@ export default define({
       const slide = Math.max(-0.9, Math.min(0.9, bend * 1.5)) * opts.drift;
       const face = Math.atan2(d[1], d[0]) + slide;
       const f = [Math.cos(face), Math.sin(face)];
-      tools.back({ ...base, u_way: way, u_smoke: opts.smoke, u_car: [x, y, f[0], f[1]], u_wide: size * 0.72, u_lamp: hex(opts.lamps), u_on: s < 1 ? 1 : 0 });
+      tools.back({ ...base, u_way: way, u_smoke: opts.smoke, u_car: [x, y, f[0], f[1]], u_wide: size * 0.72, u_lamp: hex(opts.lamps), u_on: 1 - ss(0.97, 1, s), u_brake: ss(0.25, 0.6, Math.abs(slide)) * (1 - ss(0.97, 1, s)) });
       full.draw();
       // every wheel rolls about its own axle, and the front pair steer against the slide
       const roll = (s * len[M]) / (size * 0.15), steer = -0.52 - Math.max(-0.7, Math.min(0.7, slide * 1.1 + bend * 0.4));

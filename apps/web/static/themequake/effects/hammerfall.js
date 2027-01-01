@@ -1,6 +1,7 @@
-import { BOLT, blend, hex, quad, rng, sat, solid, ss } from "../core/gl.js";
+import { BOLT, HEAD, blend, hex, program, quad, rng, sat, solid, ss } from "../core/gl.js";
 import { sculpt } from "../core/clay.js";
 import { define } from "../core/show.js";
+import { SPARKS, seeds } from "../core/trail.js";
 import hammer from "../models/hammer.js";
 
 const HIT = 0.3;
@@ -15,7 +16,7 @@ void main(){ vec2 p=toU(v_uv*u_size),tip=toU(u_tip); float A=u_size.x/u_size.y,b
 
 const back = `uniform vec3 u_tint; uniform vec2 u_hit; uniform float u_k,u_storm;
 void main(){ vec2 p=v_uv*u_size; vec3 c;
-  if(u_k<=0.){ float s=ss(0.,.26,u_t)*u_storm,cl=fbm(toU(p)*1.4+vec2(u_sec*.35,-u_sec*.1)); c=was(p)*(1.-s*(.25+.65*cl)); c+=u_tint*step(.7,vn(vec2(floor(u_sec*17.),2.)))*s*.3*(1.-cl); }
+  if(u_k<=0.){ float s=ss(0.,.26,u_t)*u_storm,cl=fbm(toU(p)*1.4+vec2(u_sec*.35,-u_sec*.1)); c=was(p)*(1.-s*(.12+.42*cl)); c+=u_tint*step(.7,vn(vec2(floor(u_sec*17.),2.)))*s*.3*(1.-cl); }
   else { vec2 d=p-u_hit; float r=length(d)/u_size.y,w=(r-u_k*2.6)*9.,ring=exp(-w*w)*exp(-u_k*4.);
     c=next(p-d/max(length(d),1.)*ring*34.*u_unit)*(1.-.5*exp(-u_k*4.)); c+=u_tint*ring*.55+u_tint*exp(-u_k*6.)*(.05/(r+.04)); }
   o=vec4(c,1.); }`;
@@ -24,32 +25,37 @@ const V = `
 layout(location=0) in vec2 a_p; layout(location=1) in vec2 a_m; layout(location=2) in vec3 a_k; layout(location=3) in vec2 a_n;
 uniform vec2 u_hit; uniform float u_k,u_force,u_spin,u_thick,u_cast; out vec2 v_p; out vec3 v_n,v_w; out vec3 v_e;
 void main(){ vec2 d=a_m-u_hit; float H=u_size.y,R=length(d)/H,r1=a_k.z,r2=fract(r1*57.),r3=fract(r1*311.),r4=fract(r1*1733.);
-  float q=max(u_k-.055*R-.035*r1,0.)*1.75; vec2 dir=d/max(length(d),1.); float push=q*u_force/(.42+R);
+  // the cracks run first, the glass hangs for a blink, and then it all lets go
+  float q=max(u_k-.13-.075*R-.05*r1,0.)*1.7; vec2 dir=d/max(length(d),1.); float push=(1.-exp(-q*4.2))*.36*u_force/(.42+R);
   // it opens at once and then everything is pulled down
-  vec3 at=vec3(a_m+dir*(.26+.3*r2)*push*H+vec2(0.,1.5*q*q*H),(.32+.75*r3*r3+.05)*push*H*.8);
-  vec3 ax=normalize(vec3(-dir.y,dir.x,(r4-.5)*1.5)+1e-3); float an=q*(1.4+5.*r2)*u_force*u_spin*(r3>.25?1.:-1.); mat3 M=spin(ax,an);
+  vec3 at=vec3(a_m+dir*(.26+.3*r2)*push*H+vec2(0.,1.9*q*q*H),(.32+1.1*r3*r3+.05)*push*H*1.1);
+  vec3 ax=normalize(vec3(-dir.y,dir.x,(r4-.5)*1.5)+1e-3); float an=q*(.9+3.4*r2)*u_force*u_spin*(r3>.25?1.:-1.); mat3 M=spin(ax,an);
   float z=a_k.x>.5?0.:a_k.x<-.5?-u_thick:(a_k.y>0.?0.:-u_thick); vec3 l=vec3((a_p-a_m)*(1.-.004*ss(0.,.05,q)),z*ss(0.,.03,q));
   vec3 n=a_k.x>.5?vec3(0,0,1):a_k.x<-.5?vec3(0,0,-1):vec3(a_n,0.); vec3 w=at+M*l; v_n=M*n; v_p=a_p; v_w=w; v_e=vec3(a_k.x,a_k.x==0.?0.:a_k.y,q);
   if(u_cast>.5) w=vec3(w.xy+vec2(.18,.42)*w.z,0.); gl_Position=cam(w); }`;
-const F = `in vec2 v_p; in vec3 v_n,v_w; in vec3 v_e; uniform vec3 u_tint; uniform float u_k,u_cast; 
+const F = `in vec2 v_p; in vec3 v_n,v_w; in vec3 v_e; uniform vec3 u_tint; uniform float u_k,u_cast,u_storm; uniform vec2 u_hit;
 vec3 sky(vec3 r){ float a=ss(.15,.4,-r.y)*(1.-ss(.55,.75,-r.y)),b=ss(.55,.7,r.x)*(1.-ss(.8,.9,r.x))*ss(-.6,.4,-r.y); return vec3(.8,.9,1.)*a*.9+vec3(1.)*b*.7; }
-void main(){ if(u_cast>.5){ o=vec4(1.); return; }
+void main(){ if(u_cast>.5){ o=vec4(1.); return; } if(v_e.z<=0.&&v_e.x<.5) discard;
   float q=v_e.z,on=ss(0.,.05,q); vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n); if(dot(n,V)<0.) n=-n; vec3 r=reflect(-V,n),c;
   float fr=.04+.96*pow(1.-max(dot(n,V),0.),5.);
   if(abs(v_e.x)<.5){ c=mix(vec3(.45,.75,.8),vec3(.9,1.,1.),sat(.5+.5*n.y))*(.35+.8*abs(n.y))+u_tint*.9*exp(-u_k*5.)+pow(max(r.z,0.),12.)*.8; c=mix(texture(u_old,v_p/u_size).rgb,c,on); }
-  else { vec3 page=texture(u_old,v_p/u_size).rgb; float side=v_e.x>0.?1.:0.;
+  else { vec3 page=texture(u_old,v_p/u_size).rgb*(1.-.42*min(u_storm,1.5)*exp(-u_k*3.)); float side=v_e.x>0.?1.:0.;
     c=side>.5?page*mix(1.,.5+.55*max(dot(n,V),0.),on):mix(page*.35,vec3(.16,.21,.25),.45);
-    c+=(sky(r)*(.12+fr)+pow(max(dot(r,normalize(vec3(-.35,-.6,.72))),0.),60.)*1.6)*on;
-    float e=v_e.y,px=1.2/u_px; float rim=1.-ss(px*.6,px*2.2,e); c+=vec3(.6,.85,.95)*(1.-ss(0.,9.*u_unit,e))*.12*on; c=mix(c,vec3(.85,.97,1.)*(.5+.6*abs(n.y)),rim*.7*on); c+=u_tint*rim*2.6*exp(-u_k*6.)*step(0.,u_k); }
+    c+=(sky(r)*(.05+fr)*.8+pow(max(dot(r,normalize(vec3(-.35,-.6,.72))),0.),90.)*.9)*on;
+    float e=v_e.y,px=1.2/u_px; float rim=1.-ss(px*.6,px*2.2,e); // the crack is a bright line while it runs, then a dark one
+    float run=u_k*5.2-length(v_p-u_hit)/u_size.y-.12*hash(floor(v_p/u_unit/50.)),in_=ss(0.,.05,run); c+=vec3(.6,.85,.95)*(1.-ss(0.,9.*u_unit,e))*.16*max(on,in_*.6); c=mix(c,vec3(.80,.96,1.)*(.55+.6*abs(n.y)),rim*.85*on); c=mix(c,c*.3,rim*in_*(1.-on)*.8); c+=mix(u_tint,vec3(1.),.35)*rim*in_*2.4*exp(-max(run,0.)*3.5); }
   o=vec4(c,1.); }`;
+
+// crumbs of glass: each one turns and catches the light for a moment
+const crumb = `in vec2 v_c; in float v_heat; flat in vec4 v_r; out vec4 o; uniform vec3 u_tint; void main(){ float d=abs(v_c.x)+abs(v_c.y)*(.7+.6*v_r.y); if(d>1.) discard; float g=pow(abs(sin(u_sec*(9.+14.*v_r.x)+v_r.w*40.)),9.); vec3 c=mix(vec3(.55,.72,.78),u_tint,.3)*.55+vec3(1.)*g*2.2; float a=ss(0.,.25,v_heat)*(.45+.55*g); o=vec4(c*a,a); }`;
 
 export default define({
   id: "hammerfall",
   name: "Hammerfall",
   line: "A storm hammer hits the glass and your page comes down in pieces.",
-  seconds: 1.89,
-  // the last thing to move is gone by here
-  ends: 0.7,
+  seconds: 2.7,
+  // it comes down fast, the cracks take their time, and the last thing to move is gone by the end
+  beats: [[0, 0.01], [0.25, 0.296], [0.36, 0.342], [1, 0.6]],
   rust: true,
   solid: true,
   controls: {
@@ -61,11 +67,12 @@ export default define({
     storm: { label: "Storm", min: 0, max: 1.4, step: 0.05, value: 1 },
     shake: { label: "Shake", min: 0, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ back: quad(gl, back), air: quad(gl, BOLT + air), glass: solid(gl, V, F), hammer: sculpt(gl, hammer) }),
+  make: (gl) => ({ back: quad(gl, back), air: quad(gl, BOLT + air), glass: solid(gl, V, F), crumb: program(gl, HEAD + SPARKS, HEAD + crumb), hammer: sculpt(gl, hammer) }),
   scene({ gl, tools, full, core, mesh, w, h, ox, oy, unit, opts }) {
     const mx = Math.min(w * 0.3, h * 0.34);
     const hit = [sat(ox, mx, w - mx), sat(oy, h * 0.34, h * 0.66)];
     const glass = mesh([2, 2, 3, 2]).fill(core().shatter(7, hit[0], hit[1], w, h, Math.round(opts.pieces), 0.95));
+    const crumbs = mesh([4], { each: true }).fill(seeds(260, 9));
     const r = rng(3);
     const jolt = [...Array(64)].map(() => r() - 0.5);
     const asp = w / h;
@@ -75,13 +82,13 @@ export default define({
     return (t, sec, base) => {
       const k = (t - HIT) * 2.7;
       const a = sat((t - 0.03) / (HIT - 0.03));
-      const back = ss(0.46, 0.7, t);
+      const back = ss(0.40, 0.585, t);
       const e = a * a * (1.6 - 0.6 * a);
       const at = [asp * 1.1 + 0.5, 1.5, 1.3].map((v, i) => v + ([H[0], H[1], 0.4][i] - v) * e);
       [-asp * 0.7 - 1.2, 2.6, 1.2].forEach((v, i) => (at[i] += (v - at[i]) * back * back));
       if (k > 0) at[2] += 0.1 * Math.exp(-k * 9) * Math.sin(k * 40);
       const near = 5 / (5 - at[2]);
-      const u = { ...base, u_tint: hex(opts.lightning), u_hit: hit, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 7 * unit, u_cast: 0 };
+      const u = { ...base, u_tint: hex(opts.lightning), u_hit: hit, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 11 * unit, u_cast: 0 };
       gl.disable(gl.DEPTH_TEST);
       tools.back(u);
       full.draw();
@@ -90,6 +97,12 @@ export default define({
         tools.glass(u);
         glass.draw();
         gl.disable(gl.DEPTH_TEST);
+        blend(gl, "over");
+        for (const [at, late] of [[hit, 0], [hit, 0.13]]) {
+          tools.crumb({ ...u, u_at: at, u_k: (k - late) * 1.2, u_throw: late ? 2.6 : 1.1, u_fall: 3, u_big: late ? 4.5 : 3, u_life: 0.95, u_push: [0, -0.25] });
+          crumbs.draw();
+        }
+        blend(gl, "off");
       }
       if (t > 0.03 && t < 0.72) {
         const [yaw, pitch, roll] = [-1.12 + back * 0.7, 0.34, 0.72 - (1 - a) * opts.spin * TAU - back * opts.spin * 5];
@@ -103,7 +116,7 @@ export default define({
       full.draw();
       const s = k > 0 ? Math.exp(-k * 5) * 0.022 * opts.shake * small : 0;
       const i = Math.floor(sec * 60) % 60;
-      const f = k > 0 ? Math.exp(-k * 20) * 0.9 : 0;
+      const f = k > 0 ? Math.exp(-k * 45) * 0.45 : 0;
       return { bloom: 0.75, shake: [jolt[i] * s, jolt[i + 3] * s], split: k > 0 ? 0.02 * Math.exp(-k * 5) : 0, from: [hit[0] / w, hit[1] / h], flash: [f, f, f] };
     };
   },

@@ -27,9 +27,9 @@ export default define({
   id: "night-shift",
   name: "Night Shift",
   line: "Something disturbs the roost. A thousand bats carry the daylight off.",
-  seconds: 2.64,
+  seconds: 2.7,
   // the last thing to move is gone by here
-  ends: 0.88,
+  ends: 0.79,
   cast: ["bat"],
   controls: {
     count: { label: "Bats", min: 100, max: 1600, step: 50, value: 900 },
@@ -55,9 +55,9 @@ export default define({
     }
     const bats = mesh([4, 3], { each: true }).fill(new Float32Array(data));
     // the few that come close enough to look at are real ones
-    const few = Array.from({ length: Math.round(9 * Math.min(1.5, opts.near + 0.15)) }, (_, i) => {
-      const a = i * 2.4 + 0.5, out = 0.42 + 0.35 * r();
-      return { t0: 0.02 + 0.066 * i + 0.02 * r(), life: 0.36 + 0.1 * r(), x: w / 2 + Math.cos(a) * w * out, y: h * 0.42 + Math.sin(a) * h * out, turn: r() - 0.5, big: 0.8 + 0.5 * r(), beat: r() };
+    const few = Array.from({ length: Math.round(7 * Math.min(1.5, opts.near + 0.15)) }, (_, i) => {
+      const a = i * 2.4 + 0.5, out = 0.72 + 0.3 * r();
+      return { t0: 0.02 + 0.055 * i + 0.02 * r(), life: 0.36 + 0.1 * r(), x: w / 2 + Math.cos(a) * w * out, y: h * 0.42 + Math.sin(a) * h * out, turn: r() - 0.5, big: 0.8 + 0.5 * r(), beat: r() };
     });
     return (t, sec, base) => {
       const u = { ...base, u_reach: reach, u_ragged: opts.ragged, u_big: opts.size, u_flap: opts.flap, u_near: opts.near, u_coat: hex(opts.coat), u_eye: hex(opts.eye) };
@@ -73,7 +73,7 @@ export default define({
         const dx = b.x - ox;
         tools.one(base, {
           x: ox + dx * e, y: oy + (b.y - oy) * e - Math.sin(k * Math.PI) * h * 0.12 + wob,
-          size: h * (0.08 + 0.62 * k ** 1.8) * b.big * opts.size, z: 0.2,
+          size: h * (0.08 + 0.44 * k ** 1.8) * b.big * opts.size, z: 0.2,
           yaw: -Math.PI / 2 + Math.max(-0.9, Math.min(0.9, (dx / w) * 1.1)) + b.turn * 0.3, pitch: 0.1 + 0.35 * b.turn, roll: -0.35 * (dx / w) + 0.15 * Math.sin(k * 7 + b.beat * 6),
           clip: ["fly", (sec * 5.5 * opts.flap + b.beat) % 1], floor: 0, shadow: 0.5 * (1 - k), rim: hex(opts.eye).map((v) => v * 0.05),
         });

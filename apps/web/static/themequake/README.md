@@ -31,29 +31,29 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 
 | Name | File | What happens |
 | --- | --- | --- |
-| Event Horizon | `event-horizon.js` | A black hole swallows your page, shuts, and spits the other one back out. |
-| Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
-| Deadweight | `deadweight.js` | Twenty kilos of iron lands on the page. Everything on it falls off. |
-| Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
-| Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
-| Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |
-| Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |
-| Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
-| Fly Down | `zip.js` | The page was only ever a jacket. Night is what it had on underneath. |
-| Downpour | `downpour.js` | The page fogs up behind wet glass. One pass of the wiper and it's night out. |
-| Night Shift | `night-shift.js` | Something disturbs the roost. A thousand bats carry the daylight off. |
 | Departures | `departures.js` | An old airport board clatters through every wrong page to find the right one. |
-| Meteor | `meteor.js` | A rock comes in hot, lands where you clicked, and the page burns away from it. |
-| Moonhop | `moonhop.js` | A rabbit crosses on your own words. Night opens under every landing. |
-| Sentinel | `sentinel.js` | A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way. |
-| Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
-| Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
 | Spectrum | `spectrum.js` | A laser meets a glass prism. The rainbow sweeps round once and repaints the page. |
-| Liquid Glass | `liquid-glass.js` | A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. |
-| Webspinner | `webspinner.js` | A jumping spider webs your page, wraps it up like a fly, and leaves with it. |
+| Fly Down | `zip.js` | The page was only ever a jacket. Night is what it had on underneath. |
 | Swing Shift | `blind.js` | A chimp grabs the bar and rides the blind down. Three good yanks and it is night. |
-| Zoomies | `fetch.js` | A puppy you never see tears round your page. Every paw print is a hole into night. |
+| Night Shift | `night-shift.js` | Something disturbs the roost. A thousand bats carry the daylight off. |
+| Sentinel | `sentinel.js` | A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go. |
+| Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
+| Event Horizon | `event-horizon.js` | A black hole swallows your page, shuts, and spits the other one back out. |
+| Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
+| Liquid Glass | `liquid-glass.js` | A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. |
+| Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
+| Meteor | `meteor.js` | A rock falls right across your page, lands by your switch, and the page burns away from it. |
+| Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
 | Joyride | `joyride.js` | A little yellow coupe drifts across the page, and night pours out of the tyre smoke. |
+| Deadweight | `deadweight.js` | Twenty kilos of iron lands on the page. Everything on it falls off. |
+| Moonhop | `moonhop.js` | A rabbit bounds across your words and dives nose first into the night. The splash takes the page. |
+| Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
+| Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
+| Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |
+| Webspinner | `webspinner.js` | A jumping spider shoots its lines, runs the web round and round, wraps your page up like a fly, and leaves with it. |
+| Downpour | `downpour.js` | The page fogs up behind wet glass. One pass of the wiper and it's night out. |
+| Zoomies | `fetch.js` | A puppy you never see tears round your page. Every paw print is a hole into night. |
+| Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |
 
 Call an effect to change its settings: `hammerfall({ bolts: 6, lightning: "#ff5a3c" })`. The `.d.ts` file beside each one lists them with their ranges.
 
