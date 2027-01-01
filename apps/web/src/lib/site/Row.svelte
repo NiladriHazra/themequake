@@ -204,10 +204,10 @@
 <style>
   .row {
     /* large, but the name and the buttons stay on the screen with it */
-    --w: min(100vw - 2 * var(--edge) - 200px, (100svh - 290px) * 1.5);
+    --w: min(100vw - 2 * var(--edge) - 200px, (100svh - 304px) * 1.5);
     --gap: 16px;
     margin: 0 calc(var(--edge) * -1);
-    padding-bottom: 40px;
+    padding: 14px 0 40px;
   }
   .view {
     overflow-x: clip;

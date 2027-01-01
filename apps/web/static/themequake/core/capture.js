@@ -244,11 +244,11 @@ async function copy(w, h) {
 export const breathe = () => new Promise((r) => setTimeout(r));
 
 /** Both themes of what is on screen now, as canvases: [light, dark]. `began` is called when the page is read, with what was on screen still to come in the answer as `seen`. */
-export async function capture(w, h, dpr, began) {
+export async function capture(w, h, dpr, began, breath = breathe) {
   const text = await styles();
   began?.();
   const { body, seen, prints } = await copy(w, h);
-  await breathe();
+  await breath();
   const html = document.createElementNS("http://www.w3.org/1999/xhtml", "html");
   for (const a of root().attributes) html.setAttribute(a.name, a.value);
   const style = document.createElement("style");
@@ -261,12 +261,13 @@ body{position:relative;top:${-window.scrollY}px}`;
   const rem = getComputedStyle(root()).fontSize;
   const out = [];
   for (const dark of [false, true]) {
-    if (dark) await breathe();
+    if (dark) await breath();
     paint(html, dark);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" style="font-size:${rem}"><rect width="100%" height="100%" fill="${ground(dark).css}"/><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(html)}</foreignObject></svg>`;
     const img = new Image();
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     await img.decode();
+    await breath();
     const c = document.createElement("canvas");
     c.width = Math.round(w * dpr);
     c.height = Math.round(h * dpr);

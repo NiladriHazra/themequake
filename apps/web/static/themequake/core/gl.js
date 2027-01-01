@@ -104,6 +104,9 @@ export async function compiled(gl) {
   }
 }
 
+/** Programs that have not drawn anything yet. The graphics card only gets one ready for real at its first picture. */
+export const unused = new Set();
+
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
   const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
@@ -128,8 +131,10 @@ export function program(gl, vs, fs) {
   const me = { p, read };
   if (!making.has(gl)) making.set(gl, new Set());
   making.get(gl).add(me);
+  unused.add(me);
   return (values) => {
     if (!info) read();
+    unused.delete(me);
     gl.useProgram(p);
     let unit = 0;
     for (const k in values) {
