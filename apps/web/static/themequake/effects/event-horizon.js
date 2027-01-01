@@ -1,5 +1,6 @@
 import { hex, mix, quad, sat, ss } from "../core/gl.js";
 import { define } from "../core/show.js";
+import { knock } from "../core/trail.js";
 
 // light really is bent here: every ray near the hole is walked through curved space, so the disc folds over the top by itself
 const F = `uniform vec3 u_tint,u_ink,u_ground; uniform vec2 u_at; uniform float u_R,u_eat,u_swirl,u_tilt,u_glow,u_lens,u_wide,u_star,u_born,u_pin,u_far;
@@ -55,15 +56,15 @@ ${F}`),
       const grow = ss(0, 0.4, t);
       // one last gulp, then it falls in on itself
       const shut = sat((t - 0.655) / 0.075), gone = shut * shut * shut;
-      const R = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) * (1 + 0.16 * Math.sin(sat((t - 0.57) / 0.1) * Math.PI));
+      const R = Math.min(h, w * 1.1) * 0.066 * opts.size * (0.12 * sat(t * 30) + 0.88 * grow) * (1 - gone) * (1 + 0.16 * Math.sin(sat((t - 0.57) / 0.1) * Math.PI) ** 2);
       const e = sat((t - 0.04) / 0.6);
       const eat = e * e * e * 1.75 * Math.max(1, w / h);
-      const b = sat((t - 0.74) / 0.235), born = mix(b * b * (3 - 2 * b), 1 - (1 - b) ** 3, 0.55);
+      const b0 = sat((t - 0.74) / 0.235), b = (b0 * b0 * 1.05) / (b0 + 0.05), born = mix(b * b * (3 - 2 * b), 1 - (1 - b) ** 3, 0.55);
       const pin = Math.exp(-(((t - 0.745) / (t < 0.745 ? 0.022 : 0.014)) ** 2));
       const far = Math.hypot(Math.max(at[0], w - at[0]), Math.max(at[1], h - at[1])) * 1.01;
       tools.hole({ ...base, u_tint: hex(opts.disc), u_at: at, u_R: R, u_eat: eat, u_swirl: opts.swirl * 1.6, u_tilt: (opts.tilt * Math.PI) / 180, u_roll: (opts.roll * Math.PI) / 180, u_glow: opts.glow, u_lens: opts.lens, u_wide: opts.wide, u_star: ss(0.08, 0.34, t), u_born: born, u_pin: pin, u_far: far });
       full.draw();
-      return { bloom: 0.55 * opts.glow * (1 - born * born), split: 0.01 * grow * (1 - gone) + 0.03 * Math.exp(-b * 6) * (b > 0 ? 1 : 0), from: [at[0] / w, at[1] / h] };
+      return { bloom: 0.55 * opts.glow * (1 - born * born), split: 0.01 * grow * (1 - gone) + 0.034 * knock(b0, 45, 6), from: [at[0] / w, at[1] / h] };
     };
   },
 });

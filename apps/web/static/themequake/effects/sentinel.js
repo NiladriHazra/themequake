@@ -1,7 +1,7 @@
 import { blend, hex, mix, quad, rng, sat, solid, ss } from "../core/gl.js";
 import { sculpt } from "../core/clay.js";
 import { define } from "../core/show.js";
-import { ease, inout } from "../core/trail.js";
+import { ease, inout, knock, quake } from "../core/trail.js";
 import shield from "../models/shield.js";
 
 // it flies until HOME, then hangs in the middle of the page, and at CLANG the page lets go
@@ -97,22 +97,29 @@ export default define({
         const [a, b] = [stops[i - 1], stops[i]];
         const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = mix(a[0], b[0], f), y = mix(a[1], b[1], f);
         const back = Math.min(d * f, h * 0.8);
-        hit = i > 1 ? Math.exp(-(t - time[i - 1]) * 42) : 0;
+        hit = i > 1 ? knock(t - time[i - 1], 330, 42) * 1.35 : 0;
         blend(gl, "add");
         tools.streak({ ...u, u_a: [x - ((b[0] - a[0]) / d) * back, y - ((b[1] - a[1]) / d) * back], u_b: [x, y], u_r: size * 0.8, u_dim: home ? 1 - f0 : 1 });
         full.draw();
+        // the light behind it on the last leg catches up with the corner, it does not just go out
+        const gone = ease((t - time[i - 1]) / 0.035);
+        if (i > 1 && gone < 1) {
+          const c = stops[i - 2], D = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1, rest = Math.min(D, h * 0.8) * (1 - gone);
+          tools.streak({ ...u, u_a: [a[0] - ((a[0] - c[0]) / D) * rest, a[1] - ((a[1] - c[1]) / D) * rest], u_b: a, u_r: size * 0.8, u_dim: 1 - gone });
+          full.draw();
+        }
         // it leans into the way it goes, and swings over to the next way instead of snapping to it
         const way = (q) => [(stops[q][0] - stops[q - 1][0]), (stops[q][1] - stops[q - 1][1])].map((v, _, l) => v / (Math.hypot(...l) || 1));
         const old = way(Math.max(1, i - 1)), now = way(i), g = ss(0, 0.35, f0), flat = home ? 1 - inout(f0) : 1;
         tools.shield(base, { ...put, x, y, size: size * (1 - 0.14 * hit) * (i === 1 ? mix(0.25, 1, ss(0, 0.6, f0)) : 1) * (home ? mix(1, 1.45, inout(f0)) : 1), yaw: mix(old[0], now[0], g) * 0.6 * flat, pitch: (0.38 + mix(old[1], now[1], g) * 0.3) * flat, roll: spin });
       } else {
         // hangs there, rings, and goes home into the switch
-        const ring = k > 0 ? Math.exp(-k * 11) * Math.sin(k * 52) : 0, pull = ss(HOME, CLANG, t) * (1 - ss(CLANG, CLANG + 0.02, t)), q = inout((t - 0.79) / 0.16);
-        if (q < 1) tools.shield(base, { ...put, x: mix(mid[0], ox, q), y: mix(mid[1], oy, q) - Math.sin(q * Math.PI) * h * 0.08, size: size * mix(1.45 * (1 + 0.16 * ring - 0.1 * pull), 0.05, q), yaw: ring * 0.35 + q * 0.4, pitch: -ring * 0.25, roll: -HOME * 3.5 * 11 * opts.spin - 2.2 * opts.spin * ease((t - HOME) / 0.1), alpha: 1 - ss(0.9, 1, q) });
+        const ring = k > 0 ? Math.exp(-k * 8) * Math.sin(k * 44) : 0, pull = ss(HOME, CLANG, t) * (1 - ss(CLANG, CLANG + 0.02, t)), q = inout((t - 0.79) / 0.16);
+        if (q < 1) tools.shield(base, { ...put, x: mix(mid[0], ox, q), y: mix(mid[1], oy, q) - Math.sin(q * Math.PI) * h * 0.08, size: size * mix(1.45 * (1 + 0.16 * ring - 0.1 * pull), 0.05, q), yaw: ring * 0.35 + q * 0.4, pitch: -ring * 0.25, roll: -HOME * 3.5 * 11 * opts.spin - 1.28 * opts.spin * ease((t - HOME) / 0.1), alpha: 1 - ss(0.9, 1, q) });
       }
       gl.disable(gl.BLEND);
-      const s = (hit * 0.006 + (k > 0 ? Math.exp(-k * 9) * 0.012 : 0)) * opts.shake, i = Math.floor(sec * 60);
-      return { bloom: 0.5, shake: [Math.sin(i * 12.9) * s, Math.cos(i * 7.7) * s], split: hit * 0.003 + (k > 0 ? Math.exp(-k * 10) * 0.005 : 0) };
+      const s = (hit * 0.006 + knock(k, 60, 9) * 0.015) * opts.shake;
+      return { bloom: 0.5, shake: quake(sec, s), split: hit * 0.003 + knock(k, 60, 10) * 0.006 };
     };
   },
 });

@@ -1,5 +1,6 @@
 import { hex, painted } from "../core/gl.js";
 import { define } from "../core/show.js";
+import { quake } from "../core/trail.js";
 
 // a long exposure of the page itself. every streak is a pixel you were just looking at, pulled towards you down one straight line
 const body = `uniform vec3 u_blue; uniform float u_stars,u_long,u_twist;
@@ -43,8 +44,8 @@ export default define({
     return (t, sec, base) => {
       tools({ ...base, u_blue: hex(opts.blue), u_stars: opts.stars, u_long: opts.long, u_twist: opts.twist });
       full.draw();
-      const s = Math.exp(-(((t - 0.47) * 8) ** 2)) * 0.004 * opts.shake, i = Math.floor(sec * 60);
-      return { bloom: 0.55, split: 0.008 * Math.exp(-(((t - 0.5) * 6) ** 2)), shake: [Math.sin(i * 12.9) * s, Math.cos(i * 7.7) * s] };
+      const s = Math.exp(-(((t - 0.47) * 8) ** 2)) * 0.004 * opts.shake;
+      return { bloom: 0.55, split: 0.008 * Math.exp(-(((t - 0.5) * 6) ** 2)), shake: quake(sec, s) };
     };
   },
 });

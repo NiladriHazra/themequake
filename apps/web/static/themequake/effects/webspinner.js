@@ -1,7 +1,7 @@
 import { blend, mix, painted, sat, ss } from "../core/gl.js";
 import { sculpt } from "../core/clay.js";
 import { define } from "../core/show.js";
-import { ease, inout } from "../core/trail.js";
+import { ease, glide, inout } from "../core/trail.js";
 import spider from "../models/spider.js";
 
 // LAPS: how many times the spider runs round. it lays several rings at a time, and they appear exactly where it is
@@ -23,7 +23,7 @@ void main(){ vec2 p=start(),h=toU(u_hub),d=p-h-u_lift; float r=length(d),a=mod(a
   float fold=vn(vec2(atan(q.y,q.x)*9.,qr*1.2))*.6+vn(vec2(atan(q.y,q.x)*23.,qr*2.4+4.))*.4; float cr=ss(0.,.35,k); A*=mix(1.,.62+.62*fold,cr)*(1.-.25*cr*exp(-tug*4.)); A*=1.-.16*u_shot*(1.-k*.5);
   float hs2; float shade=silk((rot(curl)*(d-vec2(.012,-.02)*-1.*-1.))/pull,hs2)*pull; A*=1.-.42*exp(-shade*150./u_silk)*(1.-.4*k); vec3 sheen=mix(vec3(.92,.95,1.),.6+.4*cos(TAU*(qr*1.7+a*.6+vec3(0.,.33,.67))),.28); float w=px*.62*u_silk; float line=ss(w+px*.7,max(w-px*.4,0.),s); A=mix(A,sheen*1.08,line*.96); A+=vec3(.9,.95,1.)*hot*1.6;
   A*=mix(1.,.45+.75*sqrt(sat(coc*1.6))+.25*dot(normalize(q+1e-4),vec2(-.5,.7))*(1.-sat(coc)),ball); float wrap=abs(fract(q.y*5.+q.x*1.3*sin(floor(q.y*2.)+1.)+.2*sin(q.x*4.))-.5); A=mix(A,vec3(.90,.93,.98)*(.5+.5*sqrt(sat(coc*1.6))),ball*ss(.17,.05,wrap)*.85);
-  float dew=ss(.018,.0,s)*pow(vn(q*46.),7.)*3.; A+=dew*vec3(.8,.9,1.)*(1.-k);
+  float dew=ss(.010,.0,s)*ss(.80,.93,vn(q*52.))*.55; A+=dew*vec3(.8,.9,1.)*(1.-k);
   vec3 B=Next(p); vec2 Ls=(rot(curl)*(d+vec2(-.03,.06)))/pull; vec2 l2=vec2(asp,1.)-abs(h+Ls); float sh=ss(-.12/pull,.10/pull,mix(min(l2.x,l2.y),1.-length(Ls*vec2(1.,.82)),ball))*step(.001,k)*(1.-.4*ball); B*=1.-.5*sh; o=vec4(mix(B,A,inside),1.); }`;
 const thread = `uniform vec2 u_a,u_b; uniform float u_silk; void main(){ vec2 p=v_uv*u_size,d=u_b-u_a; float h=sat(dot(p-u_a,d)/max(dot(d,d),1.)); float D=length(p-u_a-d*h)/u_unit; o=vec4(vec3(.93,.96,1.),1.)*ss(1.3*u_silk+.5,.4*u_silk,D); }`;
 
@@ -46,9 +46,9 @@ export default define({
     const turns = Math.round(opts.rings), gap = (0.115 * 18) / turns;
     const TAU = Math.PI * 2, stay = [Math.min(hub[0], w - hub[0]) - size * 0.5, Math.min(hub[1], h - hub[1]) - size * 0.35];
     return (t, sec, base) => {
-      const land = ease(t / 0.11), shot = sat((t - 0.1) / 0.17), spun = sat((t - 0.25) / 0.36) ** 0.85, reel = sat((t - 0.645) / 0.2);
+      const land = ease(t / 0.11), shot = sat((t - 0.1) / 0.17), spun = glide((t - 0.25) / 0.37, 0.14), reel = sat((t - 0.645) / 0.2);
       // it hangs on for a moment, then goes up like a lift with its dinner
-      const up = sat((t - 0.84) / 0.14), rise = (up * up * 1.35 - Math.sin(Math.min(up * 3, 1) * Math.PI) * 0.035) * (h * 0.75 + size * 2);
+      const up = sat((t - 0.84) / 0.14), rise = (up * up * 1.35 - Math.sin(Math.min(up * 3, 1) * Math.PI) ** 2 * 0.035) * (h * 0.75 + size * 2);
       const sway = Math.sin(up * 7) * up * size * 0.3;
       const u = { ...base, u_hub: hub, u_lift: [(sway * 2) / h, (rise * 2) / h], u_shot: shot, u_spun: spun, u_reel: reel ** 1.2, u_rings: turns, u_silk: opts.silk, u_sag: opts.sag * (1 + 0.5 * Math.sin(sec * 26) * ss(0.25, 0.3, t)) };
       tools.back(u);
@@ -67,10 +67,11 @@ export default define({
         blend(gl, "off");
       }
       // every line it shoots kicks it round a little
-      const kick = Math.sin(shot * 15 * Math.PI) * ss(0, 0.1, shot) * (1 - ss(0.9, 1, shot));
+      const kick = Math.sin(shot * 7 * Math.PI) * ss(0, 0.1, shot) * (1 - ss(0.9, 1, shot));
       const roll = t < 0.45 ? mix(kick * 0.35, a + Math.PI, walk) : mix((LAPS + 1) * TAU, a + Math.PI, walk);
-      const busy = reel > 0 && reel < 1;
-      tools.spider(base, { x, y, z: 0.12 + 0.25 * (1 - land) + 0.25 * up, size: size * (1 + 0.04 * Math.sin(sec * 30) * (busy ? 1 : 0)), yaw: 0, pitch: mix(1.05, 1.42, walk), roll, j: [walk > 0.05 ? sec * 22 : busy ? sec * 26 : 0.001, (1 - land) * 0.8 + Math.abs(kick) * 0.55 * (1 - walk) + 0.3 * up, 0.3 * (1 - land) + 0.25 * up, t > 0.62 ? sec * 5 : 0], shadow: 1 - up });
+      // its feet only move while it does, and they stop where they are
+      const feet = 0.001 + 10 * Math.PI * glide((t - 0.245) / 0.39, 0.14) + 6 * Math.PI * glide(reel, 0.2), busy = Math.sin(reel * Math.PI) ** 2;
+      tools.spider(base, { x, y, z: 0.12 + 0.25 * (1 - land) + 0.25 * up, size: size * (1 + 0.03 * Math.sin(t * 90) * busy), yaw: 0, pitch: mix(1.05, 1.42, walk), roll, j: [feet, (1 - land) * 0.8 + kick * kick * 0.6 * (1 - walk) + 0.3 * up, 0.3 * (1 - land) + 0.25 * up, Math.max(0, t - 0.62) * 19.5], shadow: 1 - up });
       return { bloom: 0.25 };
     };
   },
