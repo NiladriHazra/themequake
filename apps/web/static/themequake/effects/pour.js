@@ -23,7 +23,7 @@ export default define({
   moments: [[0, "Flows in"], [0.3, "Sloshes"], [0.72, "Full"]],
   controls: {
     tint: { group: "Liquid", label: "Colour", hint: "The colour of the liquid.", at: 0.5, type: "color", value: "#ffb35c" },
-    deep: { group: "Liquid", label: "Strength of colour", hint: "How much the liquid colours your new page while it fills.", at: 0.5, ends: ["Clear", "Like syrup"], min: 0, max: 2.5, step: 0.05, value: 1 },
+    deep: { group: "Liquid", label: "Strength of colour", hint: "How much the liquid colours your new page while it fills.", at: 0.72, ends: ["Clear", "Like syrup"], min: 0, max: 2.5, step: 0.05, value: 1 },
     bend: { group: "Liquid", label: "Bends the page", hint: "How much your page wobbles under the liquid.", at: 0.5, near: 1.8, eye: [0.25, 0.6], ends: ["Still", "Wobbly"], min: 0, max: 5, step: 0.1, value: 1 },
     rays: { group: "Liquid", label: "Light shafts", hint: "Soft light that falls through the surface.", at: 0.6, ends: ["None", "Bright"], min: 0, max: 4, step: 0.1, value: 1 },
     slosh: { group: "Surface", label: "Slosh", hint: "How high the waves go.", at: 0.4, ends: ["Flat", "Spilling over"], min: 0, max: 2, step: 0.05, value: 1 },
