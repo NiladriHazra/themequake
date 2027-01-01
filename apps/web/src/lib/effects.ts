@@ -112,7 +112,7 @@ const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
   return { fx: e, id: e.id, name: e.title, line: e.line, code, set, best };
 };
 
-export const effects: Entry[] = [
+const every: Entry[] = [
   row(hammerfall, "hammerfall", "heroes", 0.5),
   row(sundae, "sundae", "sweets", 0.46),
   row(zip, "zip", "things", 0.55),
@@ -194,4 +194,13 @@ export const effects: Entry[] = [
   row(readThrough, "readThrough", "everyday", 0.5),
   row(tone, "tone", "everyday", 0.3),
 ];
-export const find = (id: string) => effects.find((e) => e.id === id);
+
+// made, and kept, but not good enough to show yet
+const resting = new Set(["blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job"]);
+// what the gallery opens with: the best of every kind
+const first = ["hammerfall", "page-turner", "block-drop", "event-horizon", "mercury", "day-line", "nine-lives", "foil", "power-cycle", "window-light", "neon", "aperture"];
+const place = (e: Entry) => (first.includes(e.id) ? first.indexOf(e.id) : first.length);
+/** Everything on show, in the order of the gallery. */
+export const effects: Entry[] = every.filter((e) => !resting.has(e.id)).sort((a, b) => place(a) - place(b));
+
+export const find = (id: string) => every.find((e) => e.id === id);
