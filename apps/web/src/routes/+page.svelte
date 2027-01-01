@@ -8,7 +8,6 @@
   import Bar from "$lib/site/Bar.svelte";
   import Install from "$lib/site/Install.svelte";
   import Library from "$lib/site/Library.svelte";
-  import Panel from "$lib/site/Panel.svelte";
   import Switches from "$lib/site/Switches.svelte";
   import Wordmark from "$lib/site/Wordmark.svelte";
   import { stage } from "$lib/stage.svelte";
@@ -24,14 +23,8 @@
     return rest[Math.floor(Math.random() * rest.length)]!.id;
   };
   const any = (ev: MouseEvent) => stage.show(other(), ev);
-  const swap = () => !stage.running && !stage.panel && stage.load(other());
-  function keys(e: KeyboardEvent) {
-    const el = e.target as HTMLElement;
-    if (e.key === "Escape") return stage.panel ? stage.close() : stage.drop();
-    if (!stage.panel || el.closest("input, textarea")) return;
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") (e.preventDefault(), stage.back(e.shiftKey ? 1 : -1));
-    else if (e.key === " " && !el.closest("button, a, [role=slider]")) (e.preventDefault(), stage.toggle());
-  }
+  const swap = () => !stage.running && stage.load(other());
+  const keys = (e: KeyboardEvent) => e.key === "Escape" && stage.drop();
   const about = `A component library of ${effects.length} light and dark theme switches. Plain JavaScript and shaders, no dependencies.`;
 </script>
 
@@ -65,8 +58,6 @@
     <a href={source} target="_blank" rel="noreferrer">GitHub</a>
   </nav>
 </footer>
-
-{#if stage.panel}<Panel />{/if}
 
 <style>
   main {

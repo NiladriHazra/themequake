@@ -82,7 +82,7 @@ export default define({
     size: { group: "Hammer", label: "Size", hint: "How big the hammer is next to your page.", at: 0.285, ends: ["Half as big", "Almost twice as big"], min: 0.5, max: 1.8, step: 0.05, value: 1 },
     spin: { group: "Hammer", label: "Spins", hint: "How many times the hammer turns over in the air before it lands.", at: 0.225, move: [0.17, 0.285], ends: ["Flies straight", "Two and a half turns"], unit: "turns", min: 0, max: 2.5, step: 0.05, value: 1 },
     side: { group: "Hammer", label: "Comes from", hint: "The side the hammer is thrown from.", at: 0.22, type: "choice", choices: ["left", "right"], value: "right" },
-    pieces: { group: "Glass", label: "Pieces", hint: "How many pieces the page breaks into.", at: 0.44, ends: ["60 big slabs", "600 small bits"], unit: "pcs", min: 60, max: 600, step: 10, value: 360 },
+    pieces: { group: "Glass", label: "Pieces", hint: "How many pieces the page breaks into.", at: 0.56, ends: ["60 big slabs", "600 small bits"], unit: "pcs", min: 60, max: 600, step: 10, value: 360 },
     force: { group: "Glass", label: "Scatter", hint: "How far the hit throws the pieces apart.", at: 0.52, ends: ["Drop where they are", "Fly everywhere"], min: 0.4, max: 2, step: 0.05, value: 1 },
     gravity: { group: "Glass", label: "Gravity", hint: "How fast the pieces fall off the page.", at: 0.62, ends: ["They float", "Gone at once"], min: 0.2, max: 2.5, step: 0.05, value: 1 },
     thick: { group: "Glass", label: "Thickness", hint: "How thick the glass is. You see it on the broken sides.", at: 0.56, eye: [0.3, 0.6], near: 2.6, ends: ["Thin as a window", "Thick as ice"], min: 0.2, max: 4, step: 0.1, value: 1 },

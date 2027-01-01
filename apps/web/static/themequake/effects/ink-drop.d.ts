@@ -1,12 +1,16 @@
 import type { Effect } from "../index.js";
 
-/** Ink falls into clear water and unfolds in slow clouds until it fills the page. */
+/** Ink sinks through the page in curling plumes, and the other theme is there when it thins. */
 declare const effect: Effect<{
-  /** Ink. A hex colour, #1b2a6b as made. */
+  /** Ink. A hex colour, #1c2fa8 as made. */
   ink?: string;
-  /** Curl. 0.2 to 2, 1 as made. */
+  /** Light in it. A hex colour, #9a6bff as made. */
+  tone?: string;
+  /** Curl. 0.2 to 1.6, 1 as made. */
   curl?: number;
-  /** Thickness. 0.2 to 1.6, 1 as made. */
+  /** Plume width. 0.6 to 1.8, 1 as made. */
+  wide?: number;
+  /** Thickness. 0.4 to 1.6, 1 as made. */
   dense?: number;
 }>;
 export default effect;

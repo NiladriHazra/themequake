@@ -13,10 +13,10 @@
   import { prefs } from "$lib/prefs.svelte";
   import Seg from "./Seg.svelte";
 
-  let { small = false, wide = false }: { small?: boolean; wide?: boolean } = $props();
+  let { small = false, wide = false, calm = false }: { small?: boolean; wide?: boolean; calm?: boolean } = $props();
 </script>
 
-<Seg label="Framework" items={flavours} value={prefs.how} onset={(v) => prefs.set(v)} {wide}>
+<Seg label="Framework" items={flavours} value={prefs.how} onset={(v) => prefs.set(v)} {wide} {calm}>
   {#snippet face(i)}
     <span class="tool" class:small title={small ? i.name : undefined}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill={marks[i.id][0]} d={marks[i.id][1]} /></svg><b>{i.name}</b></span>
   {/snippet}
