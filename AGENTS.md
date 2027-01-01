@@ -2,6 +2,8 @@
 
 - The library is `apps/web/static/themequake`: plain JavaScript modules and WebGL2, no build step and no dependencies. The site in `apps/web` imports those very files, so a change shows on the page at once.
 - An effect is a pure picture of one moment, `t` from 0 to 1. Never keep state between frames: it has to play backwards, stop and scrub.
+- A heavy effect returns `{ before, draw }` from `scene` in place of one function, see `effects/hammerfall.js`. Models (`tools.x.ahead`) and soft pictures (`aside` with a name) go in `before`, so the big picture is opened once. Both get `base.ago`, the moment the shutter opened, for motion blur. It equals `t` when nothing moves.
+- `sh tools/lab/serve.sh` puts the hammer before and after this change on one page at localhost:5182.
 - An effect's settings live only in its `controls` object. Defaults, the editor, the types and the generated code all come from it.
 - After changing an effect, run `bun run pack`. It rewrites the `.d.ts` files, the effect list and `themequake.zip`. Do not edit those by hand.
 - After changing Rust in `engine`, run `sh engine/build.sh`.

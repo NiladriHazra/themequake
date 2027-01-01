@@ -189,6 +189,9 @@ export function target(gl, w, h) {
   return { tex, fbo, w, h, free: () => (gl.deleteTexture(tex), gl.deleteFramebuffer(fbo)) };
 }
 
+// what moved while the shutter was open is smeared along its way. u_move holds that way in page pixels
+const SMEAR = `vec2 way=texture(u_move,uv).xy; if(dot(way,way)>1.){ way/=u_size; way.y=-way.y; float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5; c=vec3(0.); for(int i=0;i<9;i++) c+=texture(u_a,clamp(uv+way*((float(i)+j)/8.-.5),vec2(.0005),vec2(.9995))).rgb; c/=9.; } else `;
+
 let kit = null;
 
 /** Takes the glass off the page, if there ever was one. */
@@ -211,28 +214,33 @@ export function stage() {
     vec2 uv=vec2(v_uv.x,1.-v_uv.y); vec3 c=vec3(0.);
     for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture(u_a,uv+vec2(x,y)*u_d).rgb*(x==0?2.:1.)*(y==0?2.:1.);
     o=vec4(c/16.*u_k,1.); }`));
-  const last = program(gl, FULL, FS(`uniform sampler2D u_a,u_b; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split; uniform vec3 u_flash; void main(){
+  const finish = (blur) => program(gl, FULL, FS(`uniform sampler2D u_a,u_b${blur ? ",u_move; uniform vec2 u_size" : ""}; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split; uniform vec3 u_flash; void main(){
     vec2 uv=clamp(v_uv+u_shake,vec2(.0005),vec2(.9995)); uv.y=1.-uv.y; vec3 c;
-    if(u_split>.00001){ vec2 g=min(uv,1.-uv),d=(v_uv-u_from)*vec2(1.,-1.)*u_split*smoothstep(0.,.05,min(g.x,g.y)); c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
+    ${blur ? SMEAR : ""}if(u_split>.00001){ vec2 g=min(uv,1.-uv),d=(v_uv-u_from)*vec2(1.,-1.)*u_split*smoothstep(0.,.05,min(g.x,g.y)); c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
     c+=texture(u_b,uv).rgb*u_bloom+u_flash;
     // too bright goes the way film does: orange to yellow to white, never orange to pink
     float m=max(c.r,max(c.g,c.b)); if(m>1.){ vec3 k=min(mix(c/m,c,.6),1.); c=mix(k,vec3(1.),1.-1./(1.+max(m-1.6,0.)*.3)); }
     o=vec4(c,1.); }`));
+  const last = finish(false);
+  const moved = finish(true);
   const page = quad(gl, `uniform float u_which,u_rest; void main(){ vec2 p=v_uv*u_size; o=vec4((u_which>.5?next(p):was(p))*u_rest,u_rest); }`);
-  kit = { canvas, gl, full, down, up, last, page, sets: new Map(), made: new Map() };
+  kit = { canvas, gl, full, down, up, last, moved, page, sets: new Map(), made: new Map() };
   return kit;
 }
 
 /** Sizes the canvas and its buffers. `solid` also gives the scene depth and smooth edges. */
-export function fit(k, w, h, dpr, solid, loose) {
+export function fit(k, w, h, dpr, solid, loose, scale = 1) {
   const { gl, canvas } = k;
-  const W = Math.round(w * dpr);
-  const H = Math.round(h * dpr);
+  // what reaches the screen is always full size. only the work behind it may be smaller
+  const OW = Math.round(w * dpr);
+  const OH = Math.round(h * dpr);
+  const W = Math.round(w * dpr * scale);
+  const H = Math.round(h * dpr * scale);
   // a small picture may use a corner of a bigger canvas, so many of them can share it without resizing it each time
-  if (loose ? canvas.width < W || canvas.height < H : canvas.width !== W || canvas.height !== H) {
+  if (loose ? canvas.width < OW || canvas.height < OH : canvas.width !== OW || canvas.height !== OH) {
     const was = [canvas.width, canvas.height];
-    canvas.width = loose ? Math.max(W, was[0]) : W;
-    canvas.height = loose ? Math.max(H, was[1]) : H;
+    canvas.width = loose ? Math.max(OW, was[0]) : OW;
+    canvas.height = loose ? Math.max(OH, was[1]) : OH;
   }
   const key = `${W}x${H}`;
   let set = k.sets.get(key);
@@ -241,10 +249,11 @@ export function fit(k, w, h, dpr, solid, loose) {
     if (k.sets.size > 5) {
       const [old, s] = k.sets.entries().next().value;
       s.chain.forEach((t) => t.free());
+      for (const t of Object.values(s.side)) t.free();
       if (s.ms) gl.deleteFramebuffer(s.ms.fbo), s.ms.rb.forEach((r) => gl.deleteRenderbuffer(r));
       k.sets.delete(old);
     }
-    set = { chain: [target(gl, W, H)], ms: null };
+    set = { chain: [target(gl, W, H)], ms: null, side: {} };
     for (let i = 0, a = W, b = H; i < 6; i++) set.chain.push(target(gl, (a = Math.max(2, a >> 1)), (b = Math.max(2, b >> 1))));
   } else k.sets.delete(key);
   k.sets.set(key, set);
@@ -260,7 +269,7 @@ export function fit(k, w, h, dpr, solid, loose) {
     });
     set.ms = { fbo, rb };
   }
-  Object.assign(k, { W, H, w, h, dpr, chain: set.chain, ms: solid ? set.ms : null });
+  Object.assign(k, { W, H, OW, OH, w, h, dpr, chain: set.chain, side: set.side, ms: solid ? set.ms : null });
 }
 
 const screen = (k) => {
@@ -268,10 +277,10 @@ const screen = (k) => {
   k.gl.viewport(0, 0, k.W, k.H);
 };
 
-/** Draws into a smaller picture first, 1/2, 1/4, 1/8 of the size, and gives back its texture: a height map or a shadow. */
-export function aside(k, level, draw) {
+/** Draws into a smaller picture first, 1/2, 1/4, 1/8 of the size, and gives back its texture: a height map or a shadow. With a name the picture is kept until the frame is finished. */
+export function aside(k, level, draw, name) {
   const { gl } = k;
-  const t = k.chain[level];
+  const t = name ? (k.side[name] ||= target(gl, k.chain[level].w, k.chain[level].h)) : k.chain[level];
   gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
   gl.viewport(0, 0, t.w, t.h);
   gl.disable(gl.DEPTH_TEST);
@@ -305,12 +314,14 @@ export function blend(gl, how) {
 }
 
 /** Bloom, shake, colour split and flash, then onto the screen. */
-export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5], flash = [0, 0, 0] } = {}) {
+export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5], flash = [0, 0, 0], move = null } = {}) {
   const { gl, chain, full } = k;
   if (k.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, k.ms.fbo);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, chain[0].fbo);
     gl.blitFramebuffer(0, 0, k.W, k.H, 0, 0, k.W, k.H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    // the big picture has been used: without this a tiled gpu writes all of it out to memory for nothing
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
   }
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
@@ -335,7 +346,7 @@ export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5]
     gl.disable(gl.BLEND);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, k.W, k.H);
-  k.last({ u_a: chain[0].tex, u_b: chain[1].tex, u_bloom: bloom, u_shake: shake, u_split: split, u_from: from, u_flash: flash });
+  gl.viewport(0, 0, k.OW, k.OH);
+  (move ? k.moved : k.last)({ u_move: move, u_size: [k.w, k.h], u_a: chain[0].tex, u_b: chain[1].tex, u_bloom: bloom, u_shake: shake, u_split: split, u_from: from, u_flash: flash });
   full.draw();
 }

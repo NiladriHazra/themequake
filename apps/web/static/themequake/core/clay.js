@@ -92,6 +92,12 @@ export function pace(dt) {
   else fine.now = Math.min(fine.most, fine.now * 1.004);
 }
 
+// lays a picture down as it moved while the shutter was open: u_go is where it was, u_turn undoes how far it had turned
+const SWEEP = `${HEAD}uniform sampler2D u_a; uniform vec4 u_ink,u_turn; uniform vec2 u_used,u_step,u_mid,u_go; uniform float u_n; in vec2 v_px; out vec4 o;
+void main(){ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec4 c=vec4(0.); vec2 b=u_used-.5*u_step;
+  for(float i=0.;i<u_n;i++){ float s=(i+j)/u_n; mat2 T=mat2(mix(1.,u_turn.x,s),u_turn.y*s,u_turn.z*s,mix(1.,u_turn.w,s)); vec2 q=u_mid+T*(v_px-u_mid-u_go*s),k=(q-u_ink.xy)/(u_ink.zw-u_ink.xy); if(k.x<0.||k.y<0.||k.x>1.||k.y>1.) continue; k.y=1.-k.y; c+=texture(u_a,min(k*u_used,b)); }
+  o=c/u_n; }`;
+
 const ROUGH = 160;
 const rooms = new WeakMap();
 function room(gl) {
@@ -102,7 +108,9 @@ function room(gl) {
     const none = target(gl, 1, 1);
     rooms.set(gl, {
       none: none.tex,
+      count: 0,
       lay: program(gl, HEAD + V, LAY),
+      sweep: program(gl, HEAD + V, SWEEP),
       // grows when it has to and is shared by every model
       get(id, w, h) {
         const t = made[id];
@@ -133,7 +141,11 @@ export function sculpt(gl, model) {
   gl.bindVertexArray(null);
   const R = model.R || 1.3;
   const joints = new Float32Array(32);
-  return (base, { x, y, z = 0.3, size, yaw = 0, pitch = 0, roll = 0, j = [], alpha = 1, rim = [0, 0, 0], bg = [-1, 0, 0], shadow = 1, floor = 0, only } = {}) => {
+  const own = `m${all.count++} `;
+  const run = (ahead) => (base, { x, y, z = 0.3, size, yaw = 0, pitch = 0, roll = 0, j = [], alpha = 1, rim = [0, 0, 0], bg = [-1, 0, 0], shadow = 1, floor = 0, only, was, points } = {}) => {
+    const later = [];
+    const put0 = (f) => (ahead ? later.push(f) : f());
+    const tag = ahead ? own : "";
     const [w, h] = base.u_size;
     const dpr = base.u_px;
     const k = (size * 2) / h;
@@ -165,10 +177,33 @@ export function sculpt(gl, model) {
       gl.viewport(0, 0, Math.round(w * dpr), Math.round(h * dpr));
       return { t, W, H };
     };
-    const lay = ({ t, W, H }, q, crisp) => {
+    const lay = ({ t, W, H }, q, crisp, rub) => {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFunc(rub ? gl.ZERO : gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       all.lay({ ...base, u_a: t.tex, u_rect: q, u_fill: 0, u_used: [W / t.w, H / t.h], u_step: [1 / t.w, 1 / t.h], u_crisp: crisp });
+      quad();
+    };
+    // how the flat of the model moved over the page between two moments: a shift, and a turn to undo
+    const sweep = (o, n) => {
+      const c = [Math.cos(o.yaw), Math.sin(o.yaw), Math.cos(o.pitch), Math.sin(o.pitch), Math.cos(o.roll), Math.sin(o.roll)];
+      const on = 5 / (5 - o.z), g = (o.size * on) / (n.size * n.near0);
+      const oex = w / 2 + (o.x - w / 2) * on, oey = h / 2 + (o.y - h / 2) * on;
+      // columns on the page, y down
+      const A = [(c[4] * c[0] - c[5] * c[3] * c[1]) * g, -(c[5] * c[0] + c[4] * c[3] * c[1]) * g, -c[5] * c[2] * g, -c[4] * c[2] * g];
+      const B = [n.m[0][0], -n.m[0][1], n.m[1][0], -n.m[1][1]];
+      const d = A[0] * A[3] - A[1] * A[2];
+      if (Math.abs(d) < 0.05) return null;
+      const I = [A[3] / d, -A[1] / d, -A[2] / d, A[0] / d];
+      const turn = [B[0] * I[0] + B[2] * I[1], B[1] * I[0] + B[3] * I[1], B[0] * I[2] + B[2] * I[3], B[1] * I[2] + B[3] * I[3]];
+      const go = [oex - n.ex, oey - n.ey];
+      const far = Math.hypot(...go) + n.r * Math.hypot(turn[0] - 1, turn[1], turn[2], turn[3] - 1);
+      return far < 1.5 ? null : { go, turn, far, mid: [n.ex, n.ey] };
+    };
+    const smear = ({ t, W, H }, q, way, rub) => {
+      const f = Math.min(way.far, 400);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(rub ? gl.ZERO : gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      all.sweep({ ...base, u_a: t.tex, u_rect: cut([q[0] - f, q[1] - f, q[2] + f, q[3] + f]), u_ink: q, u_fill: 0, u_used: [W / t.w, H / t.h], u_step: [1 / t.w, 1 / t.h], u_mid: way.mid, u_go: way.go, u_turn: way.turn, u_n: Math.round(Math.min(24, Math.max(5, way.far / 4))) });
       quad();
     };
     gl.bindVertexArray(vao);
@@ -178,7 +213,8 @@ export function sculpt(gl, model) {
       if (q[2] - q[0] > 1 && q[3] - q[1] > 1) {
         // a shadow is soft, so a small one will do
         const dots = Math.min(dpr, Math.sqrt(26000 / ((q[2] - q[0]) * (q[3] - q[1]))));
-        lay(inside("shadow", q, [dots, dots], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: dots, u_mode: 1, u_alpha: alpha * shadow, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad())), q, 0);
+        const s = inside(tag + "shadow", q, [dots, dots], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: dots, u_mode: 1, u_alpha: alpha * shadow, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
+        put0((rub) => rub || lay(s, q, 0));
       }
     }
     if (only !== "shadow") {
@@ -186,19 +222,34 @@ export function sculpt(gl, model) {
       const [bw, bh] = [q[2] - q[0], q[3] - q[1]];
       if (bw > 1 && bh > 1) {
         const few = Math.min(ROUGH / Math.max(bw, bh), dpr / 4);
-        const first = inside("rough", q, [few, few], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: few, u_mode: -1, u_alpha: 1, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
+        const first = inside(tag + "rough", q, [few, few], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: few, u_mode: -1, u_alpha: 1, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
         // rough rows count from the bottom, page rows from the top
         const near1 = { u_rough: first.t.tex, u_fine: [q[0], q[3], first.W / bw, -first.H / bh], u_mode: 0, u_alpha: alpha };
-        const dots = Math.min(dpr, Math.sqrt(fine.now / (bw * bh)));
-        if (dots > dpr * 0.96) {
+        const dots = Math.min(dpr, Math.sqrt((points || fine.now) / (bw * bh)));
+        if (!ahead && dots > dpr * 0.96) {
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
           ink({ ...put, ...near1, u_fill: 0, u_rect: q });
           quad();
-        } else lay(inside("ink", q, [dots, dots], (rect) => (ink({ ...put, ...near1, u_fill: 1, u_rect: rect, u_px: dots }), quad())), q, 0.12);
+        } else {
+          const s = inside(tag + "ink", q, [dots, dots], (rect) => (ink({ ...put, ...near1, u_fill: 1, u_rect: rect, u_px: dots }), quad()));
+          const way = ahead && was && sweep(was, { ex, ey, near0: 5 / (5 - z), size, m, r });
+          put0((rub) => (way ? smear(s, q, way, rub) : lay(s, q, 0.12, rub)));
+        }
       }
     }
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND);
+    // with `rub` it takes away what is under it in place of covering it
+    return (rub = false) => {
+      gl.bindVertexArray(vao);
+      later.forEach((f) => f(rub));
+      gl.bindVertexArray(null);
+      gl.disable(gl.BLEND);
+    };
   };
+  const draw = run(false);
+  /** Does the heavy part now, before the page is being drawn, and gives back what puts it down. `was` is where it was when the shutter opened. */
+  draw.ahead = run(true);
+  return draw;
 }
