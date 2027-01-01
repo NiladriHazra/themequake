@@ -30,7 +30,7 @@
     <div class="file"><Icon name="file" size={16} /><span>{files[prefs.how]}</span><Copy {text} /></div>
     <Code {text} word={stage.e.code} icon={iconOf(stage.e.set)} />
     <div class="with">
-      <button onclick={(ev) => stage.show(stage.id, ev)} aria-label="Play {stage.e.name} on this page"><Cover id={stage.id} sizes="80px" /></button>
+      <button onclick={(ev) => stage.show(stage.id, ev)} aria-label="Play {stage.e.name} on this page"><Cover id={stage.id} /></button>
       <span>{stage.e.name}</span>
       <Button size="s" kind="bare" icon="tune" onclick={() => stage.tune(stage.id)}>Customize</Button>
       <Button size="s" kind="bare" icon="dice" onclick={swap} aria-label="Another one" />

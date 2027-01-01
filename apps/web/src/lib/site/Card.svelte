@@ -1,38 +1,38 @@
 <script lang="ts">
-  // one component: point at it for the film, click it to play it on this page, take the code or change it
-  import { onMount } from "svelte";
+  // one effect: its picture, its name, what happens, and what you can do with it. click the picture and it plays on this page
   import { code, flavours } from "$lib/code";
   import { sets, type Entry } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
   import Copy from "$lib/kit/Copy.svelte";
   import Icon from "$lib/kit/Icon.svelte";
+  import { iconOf } from "$lib/kinds";
   import { prefs } from "$lib/prefs.svelte";
   import Film from "$lib/site/Film.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  let { e, soon }: { e: Entry; soon: boolean } = $props();
+  let { e, soon, onset }: { e: Entry; soon: boolean; onset: (set: Entry["set"]) => void } = $props();
   const mine = $derived(stage.panel && stage.id === e.id);
   const kind = $derived(sets.find((s) => s.id === e.set)!.name);
   const how = $derived(flavours.find((f) => f.id === prefs.how)!.name);
-  let touch = $state(false);
-  onMount(() => void (touch = matchMedia("(hover: none)").matches));
   // getting an effect ready costs a moment, so only for a pointer that stays
   let wait = 0;
   const near = () => (wait = window.setTimeout(() => stage.near(e), 160));
   const off = () => clearTimeout(wait);
 </script>
 
-<article class:touch>
-  <button class="pic" class:mine aria-label="Play {e.name} on this page. {e.line}" onpointerenter={near} onpointerleave={off} onclick={(ev) => stage.show(e.id, ev)}>
+<article>
+  <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onclick={(ev) => stage.show(e.id, ev)}>
     <Film id={e.id} {soon} />
-    <span class="go"><Icon name="play" size={16} />Play</span>
+    <span class="go">Play it on this page</span>
   </button>
+  <h3 class="serif">{e.name}</h3>
+  <p>{e.line}</p>
   <div class="row">
-    <h3>{e.name}</h3>
-    <span class="kind">{kind}</span>
+    <button class="tag" onclick={() => onset(e.set)} aria-label="Show only {kind}"><Icon name={iconOf(e.set)} size={14} />{kind}</button>
+    <span class="tag">{e.fx.seconds.toFixed(1)} s</span>
     <div class="do">
       <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}" title="Customize" />
-      <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, prefs.how)} label="Code" size="s" name="Copy the {how} code for {e.name}" />
+      <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, prefs.how)} label="Copy code" size="s" name="Copy the {how} code for {e.name}" />
     </div>
   </div>
 </article>
@@ -43,67 +43,83 @@
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--soft);
     overflow: hidden;
-    transition: scale 0.4s var(--spring);
-  }
-  .pic:active {
-    scale: 0.985;
   }
   .mine {
     box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ring);
   }
   .go {
     position: absolute;
-    left: 10px;
-    bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 32px;
-    padding: 0 14px 0 9px;
-    border-radius: 99px;
-    background: #fff;
-    color: #0d0d0d;
-    font-weight: 550;
+    left: 12px;
+    bottom: 12px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: var(--lamp);
+    color: var(--on);
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 8px;
     transition: opacity 0.15s, translate 0.35s var(--spring);
+  }
+  .pic:is(:hover, :focus-visible) .go {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @media (hover: none) {
+    .go {
+      display: none;
+    }
+  }
+  h3 {
+    margin-top: 12px;
+    font-size: 34px;
+    line-height: 1.1;
+  }
+  p {
+    margin-top: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .row {
     display: flex;
     align-items: center;
-    height: 44px;
-    padding-left: 2px;
+    gap: 4px;
+    margin-top: 18px;
   }
-  h3 {
-    flex: 1;
-    font-size: 15px;
-    font-weight: 550;
+  .tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 5px;
+    background: var(--soft);
+    white-space: nowrap;
   }
-  .kind {
-    color: var(--muted);
+  button.tag {
+    padding-left: 8px;
+    transition: background-color 0.15s;
+  }
+  button.tag:hover {
+    background: var(--press);
   }
   .do {
     display: flex;
     gap: 2px;
+    margin: -4px 0 -4px auto;
   }
-  .pic:focus-visible .go {
-    opacity: 1;
-    translate: 0 0;
+  @media (max-width: 1100px) {
+    p {
+      white-space: normal;
+      text-wrap: pretty;
+    }
   }
-  /* with a mouse the kind gives way to what you can do. told by a class, because the picture of the page has no mouse to ask about */
-  article:not(.touch, :hover, :focus-within) .do {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  article:is(.touch, :hover, :focus-within) .kind {
-    display: none;
-  }
-  article:not(.touch) .pic:hover .go {
-    opacity: 1;
-    translate: 0 0;
+  @media (max-width: 760px) {
+    h3 {
+      font-size: 30px;
+    }
   }
 </style>

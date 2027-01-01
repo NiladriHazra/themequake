@@ -75,14 +75,15 @@ async function styles() {
   return css.text;
 }
 
+// only what is on screen. a picture for the other theme is hidden now, so its place is taken from what it sits in
+const here = (i, h) => {
+  const b = (i.getClientRects().length ? i : i.parentElement).getBoundingClientRect();
+  return b.bottom > 0 && b.top < h;
+};
+
 export async function warmCapture() {
   await document.fonts.ready;
-  // only what is on screen. a picture for the other theme is hidden now, so its place is taken from what it sits in
-  const here = (i) => {
-    const b = (i.getClientRects().length ? i : i.parentElement).getBoundingClientRect();
-    return b.bottom > 0 && b.top < innerHeight;
-  };
-  await Promise.all([styles(), ...[...document.images].filter(here).map((i) => dataUrl(i.currentSrc || i.src))]);
+  await Promise.all([styles(), ...[...document.images].filter((i) => here(i, innerHeight)).map((i) => dataUrl(i.currentSrc || i.src))]);
 }
 
 const SKIP = "script,noscript,link,iframe,object,embed,nextjs-portal,vite-error-overlay,[data-themequake]";
@@ -96,12 +97,11 @@ async function copy(h) {
     const c = twin[i];
     const tag = el.tagName;
     if (tag === "IMG") {
-      const b = el.getBoundingClientRect();
       c.removeAttribute("srcset");
       c.removeAttribute("loading");
-      if (b.bottom < 0 || b.top > h) {
-        c.style.width = `${b.width}px`;
-        c.style.height = `${b.height}px`;
+      if (!here(el, h)) {
+        const b = el.getBoundingClientRect();
+        if (b.width) (c.style.width = `${b.width}px`), (c.style.height = `${b.height}px`);
         c.removeAttribute("src");
       } else jobs.push(dataUrl(el.currentSrc || el.src).then((d) => d && c.setAttribute("src", d)));
     } else if (tag === "CANVAS" && !("themequake" in el.dataset)) {

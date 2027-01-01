@@ -1,54 +1,75 @@
 <script lang="ts">
-  // a cover with the real film under it. the film comes up while you point at the button it sits in, or always with `auto`
+  // an effect over a small page of its own. at rest it hangs in its best moment, and when it is its turn it goes on from
+  // exactly there, all the way round, and stops where it began
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
-  import Cover from "$lib/site/Cover.svelte";
   import { find } from "$lib/effects";
-  import moments from "$lib/moments.json";
+  import { done, hush, point, seen } from "$lib/reel";
+  import Cover from "$lib/site/Cover.svelte";
+  import { tiles } from "$lib/tiles";
   import { stage } from "$lib/stage.svelte";
 
-  let { id, soon = false, auto = false }: { id: string; soon?: boolean; auto?: boolean } = $props();
+  let { id, soon = false }: { id: string; soon?: boolean } = $props();
   let film: HTMLVideoElement;
-  let seen = $state(false);
-  let over = $state(false);
-  let quiet = $state(true);
-  // the cover stays until the film really moves, so its empty first frame is never seen
+  // the picture stays until the film really moves, so an empty first frame is never seen
   let live = $state(false);
-  const on = $derived(!quiet && seen && (auto || over) && !stage.running && !stage.held);
+  let over = false;
+  let start = 0;
+  let round = false;
 
-  onMount(() => {
-    quiet = calm();
-    const eye = new IntersectionObserver(([x]) => (seen = x!.isIntersecting), { rootMargin: "80px" });
-    eye.observe(film);
-    const host = film.closest("button");
-    // a finger has no hover: there the cover stays put and a tap plays the real thing
-    const look = () => (over = !!host?.matches(matchMedia("(hover: hover)").matches ? ":hover, :focus-visible" : ":focus-visible"));
-    const kinds = ["pointerenter", "pointerleave", "focus", "blur"];
-    kinds.forEach((k) => host?.addEventListener(k, look));
-    look();
-    return () => {
-      eye.disconnect();
-      kinds.forEach((k) => host?.removeEventListener(k, look));
-    };
-  });
-  $effect(() => {
-    if (on) film.play().catch(() => {});
-    else {
-      live = false;
-      film.pause();
-    }
-  });
-  // a film goes to night and back with a short rest after each, and starts at the very moment its cover was taken
   const REST = 0.45;
   function begin() {
-    const dark = document.documentElement.classList.contains("dark");
     const half = film.duration / 2;
-    film.currentTime = (dark ? half : 0) + ((moments as Record<string, number[]>)[id]?.[+dark] ?? find(id)!.best) * (half - REST);
+    start = (stage.x > 0.5 ? half : 0) + find(id)!.best * (half - REST);
+    film.currentTime = start;
   }
+  const self = {
+    play() {
+      round = false;
+      if (film.readyState > 0) begin();
+      film.play().catch(() => {});
+    },
+    stop() {
+      live = false;
+      film.pause();
+    },
+  };
+  // back at the moment of the picture: rest there, unless someone is still pointing at it
+  function look() {
+    const t = film.currentTime;
+    if (Math.abs(t - start) > 0.4) round = true;
+    else if (round && !over && t >= start) {
+      self.stop();
+      done(self);
+    }
+  }
+
+  // no film: the picture is enough, and the others get its turn
+  let gone = false;
+  const lost = () => ((gone = true), seen(self, false));
+
+  onMount(() => {
+    if (calm()) return;
+    const eye = new IntersectionObserver(([x]) => seen(self, !gone && x!.intersectionRatio > 0.6), { threshold: [0, 0.6, 0.61] });
+    eye.observe(film);
+    const host = film.closest("button");
+    // a finger has no hover. there they only take turns, and a tap plays the real thing
+    const aim = (ev: Event) => ((over = ev.type === "pointerenter"), point(self, over));
+    const mouse = matchMedia("(hover: hover)").matches;
+    if (mouse) for (const k of ["pointerenter", "pointerleave"]) host?.addEventListener(k, aim);
+    return () => {
+      eye.disconnect();
+      seen(self, false);
+      if (over) point(self, false);
+      for (const k of ["pointerenter", "pointerleave"]) host?.removeEventListener(k, aim);
+    };
+  });
+  const busy = $derived(stage.running || stage.held);
+  $effect(() => hush(busy));
 </script>
 
 <Cover {id} {soon} />
-<video bind:this={film} class:live onplaying={() => (live = on)} src="/films/{id}.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<video bind:this={film} class:live onplaying={() => (live = true)} ontimeupdate={look} src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
   video {
@@ -58,7 +79,7 @@
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity 0.25s;
   }
   .live {
     opacity: 1;

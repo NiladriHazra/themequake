@@ -1,15 +1,11 @@
 <script lang="ts">
-  import moments from "$lib/moments.json";
-  // the poster of an effect: its name, half way through being done in by it. one for the light page, one for the dark
-  let { id, soon = false, sizes = "(max-width: 700px) 100vw, (max-width: 1060px) 50vw, 400px" }: { id: string; soon?: boolean; sizes?: string } = $props();
-  // a new effect has no poster at first: the best frame of its film stands in
-  const drawn = $derived(id in moments);
-  const small = $derived(drawn ? "/covers/960" : "/films");
-  const set = (name: string) => (drawn ? `/covers/960/${name}.webp 960w, /covers/${name}.webp 1920w` : undefined);
+  // the best moment of an effect, over its own small page: one on the way to night, one on the way to day
+  import { tiles } from "$lib/tiles";
+  let { id, soon = false }: { id: string; soon?: boolean } = $props();
 </script>
 
-<img class="day" src="{small}/{id}.webp" srcset={set(id)} {sizes} alt="" width="1920" height="1080" loading={soon ? "eager" : "lazy"} decoding="async" />
-<img class="night" src="{small}/{id}-night.webp" srcset={set(`${id}-night`)} {sizes} alt="" width="1920" height="1080" loading="lazy" decoding="async" />
+<img class="day" src="{tiles}{id}.webp" alt="" width="1280" height="720" loading={soon ? "eager" : "lazy"} decoding="async" />
+<img class="night" src="{tiles}{id}-night.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
 
 <style>
   img {

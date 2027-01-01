@@ -40,7 +40,7 @@ const made = await build({
   publicDir: false,
   plugins: [near, packed, svelte({ configFile: false, preprocess: vitePreprocess() })],
   resolve: {
-    alias: { $lib: `${web}src/lib`, $themequake: `${web}static/themequake`, "$app/state": here("shims/state.js"), "$app/navigation": here("shims/navigation.js") },
+    alias: { "$lib/tiles": here("shims/tiles.js"), $lib: `${web}src/lib`, $themequake: `${web}static/themequake`, "$app/state": here("shims/state.js"), "$app/navigation": here("shims/navigation.js") },
   },
   build: { write: false, assetsInlineLimit: 0, cssCodeSplit: false, modulePreload: false, rollupOptions: { output: { codeSplitting: false } } },
 });
