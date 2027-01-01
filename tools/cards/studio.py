@@ -289,6 +289,7 @@ def origami(dark):
     I, J = np.meshgrid(range(nx + 1), range(ny + 1), indexing='ij'); cell = [(i, j) for i in range(nx) for j in range(ny)]; F = np.arange(len(cell) * 4).reshape(-1, 4)
     o = thing('sheet', np.zeros((len(F) * 4, 3)), F, m, smooth=False, night=np.zeros(len(F) * 4)); k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = .012; k.offset = 0
     def put(t):
+        look(4, 0, 5.8 * (1 + .13 * float(1 - ss(0, .36, t) + ss(.62, 1, t))), (0, 0, .12))          # flat it is larger, so you stand a little further back
         fold = ss(0, .42, t) * (1 - ss(.58, 1, t)); th = fold * math.radians(56); ct = math.cos(th) * math.tan(g); H_ = a * math.sin(th) * math.sin(g); S_ = b * ct / math.sqrt(1 + ct * ct); L = a * math.sqrt(1 - (math.sin(th) * math.sin(g)) ** 2); V = b / math.sqrt(1 + ct * ct)
         P = np.stack([I * S_, J * L + (I % 2) * V, (J % 2) * H_], -1); P = P - [P[..., 0].mean(), P[..., 1].mean(), 0]; co, ni = [], []
         for i, j in cell:
