@@ -2,10 +2,14 @@
 // the browser does that beside the page. asking the card anything before it has finished does, so nobody else may be at it meanwhile
 const waiting = [];
 let busy = false, timer = 0, moved = -1e9, held = () => false;
+// a page that stood still cannot tell that it is being scrolled: the news comes with the next pictures. so time alone is not rest,
+// some pictures have to have come on time as well. `calm` counts those, `seen` counts all of them, for machines that are never on time
+let calm = 0, seen = 0, need = 5, last = 0, frame = 0;
 if (typeof window !== "undefined") {
   // someone can be on the way down before any of this has loaded
-  if (scrollY > 0) moved = performance.now();
-  addEventListener("scroll", () => (moved = performance.now()), { passive: true, capture: true });
+  const move = () => ((moved = performance.now()), (calm = seen = 0), (need = 5));
+  if (scrollY > 0) move();
+  addEventListener("scroll", move, { passive: true, capture: true });
 }
 
 /** While this says yes, only what somebody is waiting for goes on. */
@@ -20,13 +24,22 @@ export function rush(tag) {
   for (const w of waiting) if (w.tag === tag) w.rank = 0;
   pump();
 }
+function look(now) {
+  frame = 0;
+  if (last && ++seen) calm = now - last < 50 ? calm + 1 : 0;
+  last = now;
+  pump();
+}
 function pump() {
   if (busy || !waiting.length) return;
   const first = waiting.reduce((a, b) => (b.rank < a.rank ? b : a));
   const left = 500 - (performance.now() - moved);
   clearTimeout(timer);
-  if (first.rank > 0 && (left > 0 || held())) return void (timer = setTimeout(pump, Math.max(left, 100)));
+  if (first.rank > 0 && (left > 0 || held())) return void ((last = 0), (timer = setTimeout(pump, Math.max(left, 100))));
+  if (first.rank > 0 && calm < need && seen < 20) return void (frame ||= requestAnimationFrame(look));
   waiting.splice(waiting.indexOf(first), 1);
   busy = true;
+  // what comes next waits for two more, in case somebody began to scroll during this one
+  (calm = seen = last = 0), (need = 2);
   Promise.resolve().then(first.job).then(first.ok, first.no).finally(() => setTimeout(() => ((busy = false), pump()), 0));
 }
