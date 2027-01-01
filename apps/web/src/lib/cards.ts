@@ -5,4 +5,8 @@ export const cards: Record<string, { at: number; film: boolean }> = {
   tide: { at: 0.24, film: false },
   "page-turner": { at: 0.36, film: false },
   kintsugi: { at: 0.5, film: false },
+  origami: { at: 0.36, film: false },
+  "power-cycle": { at: 0.3, film: false },
+  aperture: { at: 0.18, film: false },
+  zip: { at: 0.34, film: false },
 };

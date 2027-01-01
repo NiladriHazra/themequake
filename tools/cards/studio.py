@@ -1,7 +1,7 @@
 # the room the cards are photographed in: one made thing on a quiet wall, one big soft lamp from the upper left.
 # studio.py <hammer.npz> <out dir> <card> <w> <samples> <half:t> [<half:t> ...]
 #   half 0 goes from light to dark and half 1 goes back. t runs from 0 to 1
-import math, sys, time
+import math, os, sys, time
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
@@ -86,10 +86,11 @@ def look(tilt=0., turn=0., wide=6.2, at=(0, 0, 0)):
     d = wide * 100 / 36; a, b = math.radians(tilt), math.radians(turn); v = Vector((math.sin(b), -math.sin(a) * math.cos(b), math.cos(a) * math.cos(b))) * d
     EYE.location = Vector(at) + v; z = v.normalized(); x = Vector((0, 1, 0)).cross(z).normalized(); EYE.rotation_euler = Matrix((x, z.cross(x), z)).transposed().to_euler()
 WALL = mat('wall', rough=.92); _w = bpy.data.meshes.new('wall'); _w.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)]); _w.materials.append(WALL); bpy.context.collection.objects.link(bpy.data.objects.new('wall', _w))
+GLIDE = []          # what goes from one colour to another along with the light
 def light(n, day, night):
     """n: 0 is day, 1 is night. the lamp goes down and the wall is another wall by then"""
     KEY.energy = mix(1750, 1150, n); STRIP.energy = mix(90, 430, n); LOW.energy = mix(36, 40, n); AIR.inputs[1].default_value = float(mix(.66, .17, n))
-    body(WALL).inputs['Base Color'].default_value = rgba(mix(lin(day), lin(night), n))
+    for m, a, b in [(WALL, day, night)] + GLIDE: body(m).inputs['Base Color'].default_value = rgba(mix(lin(a), lin(b), n))
 
 CREAM, COAL = '#f4efe4', '#24262b'
 def clay(name, c): return mat(name, c, .34, coat=.55, coat_rough=.12)
@@ -139,12 +140,12 @@ def cells(hit, poly, rng):
     return done
 def hammerfall(dark):
     S_ = .92; look(0, 0, 6.2, (.02, -.12, 0)); poly = outline(3.1, 2.1, .2); hit = np.array((-.42, .24)); rng = np.random.default_rng(11); top, under = (COAL, CREAM) if dark else (CREAM, COAL)
-    plate('under', poly * .985, .0, .10, clay('under', under), .025); skin = clay('top', top); parts = []
+    low = plate('under', poly * .985, .0, .13, clay('under', under), .025); skin = clay('top', top); parts = []
     for q in cells(hit, poly, rng):
         c = q.mean(0); o = plate('piece', c + (q - c) * .996, .115, .245, skin, .007, c, 2); d = c - hit; r = float(np.hypot(*d)); parts.append((o, c, d / max(r, .05), r, rng.normal(size=3), rng.random()))
     whole = plate('whole', poly, .115, .245, skin, .025); h = hammer(); h.scale = (S_,) * 3
     def put(t):
-        hitting = .30; u = t - hitting; whole.hide_render = u >= 0
+        up = float(ss(.84, 1, t)); low.scale = (mix(1, 1 / .985, up),) * 2 + (1,); low.location.z = -.03 + .145 * up; hitting = .30; u = t - hitting; whole.hide_render = u >= 0
         for o, c, d, r, spin, luck in parts:
             o.hide_render = u < 0
             a = max(0., u - r * .035); near = math.exp(-(r / .62) ** 2); s = 1 - math.exp(-a * 26)
@@ -206,7 +207,7 @@ def tide(dark):
     look(24, 0, 5.6, (0, 0, .12)); w, h, r = 2.5, 2.5, 1.249; X, Y, F = sheet(w, h, r, 560, 520)
     # a shallow dish of glazed clay round it
     pr = np.array([(0, .0), (1.05, .0), (1.20, .03), (1.34, .16), (1.415, .33), (1.405, .375), (1.365, .38), (1.335, .34), (1.285, .20), (1.24, .12), (0, .10)]); q = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]; u = np.linspace(0, q[-1], 240); pr = np.stack([np.convolve(np.pad(np.interp(u, q, pr[:, j]), 6, 'edge'), np.ones(13) / 13, 'valid') for j in (0, 1)], -1); pr[[0, -1], 0] = 0
-    an = np.linspace(0, math.tau, 300, endpoint=False); ii = np.arange(240 * 300).reshape(240, 300); pot = mat('pot', COAL if dark else CREAM, .3, coat=.6, coat_rough=.1); bump(pot, noise(pot, 9, 3), .12, .02)
+    an = np.linspace(0, math.tau, 300, endpoint=False); ii = np.arange(240 * 300).reshape(240, 300); pot = mat('pot', CREAM, .3, coat=.6, coat_rough=.1); GLIDE.append((pot, CREAM, COAL)); bump(pot, noise(pot, 9, 3), .12, .02)
     thing('dish', np.stack([np.outer(pr[:, 0], np.cos(an)), np.outer(pr[:, 0], np.sin(an)), np.repeat(pr[:, 1:], 300, 1)], -1).reshape(-1, 3), np.stack([ii[:-1], np.roll(ii[:-1], -1, 1), np.roll(ii[1:], -1, 1), ii[1:]], -1).reshape(-1, 4), pot); rng = np.random.default_rng(3); rim = lambda e: np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1))
     qx, qy = np.abs(X) - w / 2 + r, np.abs(Y) - h / 2 + r; inside = -(np.minimum(np.maximum(qx, qy), 0) + np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - r)
     lines = np.sin((Y * 1.0 + .10 * np.sin(X * 1.7 + .6) + .05 * np.sin(X * 3.9 + Y * 2)) * 46) * .5 + .5; ground = .20 - .07 * ss(.25, 0, inside) + .014 * lines ** 1.6 * ss(.05, .16, inside)
@@ -298,7 +299,7 @@ def zipper(dark):
     def cloth(n, c, sc): m = mat(n, c, .85, **{'Sheen Weight': .35, 'Sheen Roughness': .4}); z = noise(m, sc, 5); bump(m, z, .9, .014); return m
     lin_ = cloth('lining', under, 90); felt = cloth('felt', top, 130); brass = mat('brass', '#d0a45c', .2, 1); hot = mat('pull', '#e2622b', .45, coat=.3); tape = cloth('tape', '#3a3c42' if dark else '#d9cfbb', 200)
     def edge(x, y): qx, qy = np.abs(x) - w / 2 + r, np.abs(y) - h / 2 + r; return -(np.minimum(np.maximum(qx, qy), 0) + np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - r)
-    thing('lining', np.stack([X * .985, Y * .985, .17 * rim(edge(X, Y) / .30)], -1), F, lin_)
+    low = thing('lining', np.stack([X, Y, .17 * rim(edge(X, Y) / .30)], -1), F, lin_)
     halves = []; u = np.linspace(0, 1, 110)
     for s_ in (-1, 1):
         v = np.linspace(-1, 1, ny); y = v * h / 2; over = np.maximum(np.abs(y) - (h / 2 - r), 0); half = w / 2 - r + np.sqrt(np.maximum(r * r - over * over, 0)); i = np.arange(110 * ny).reshape(ny, 110); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
@@ -310,7 +311,17 @@ def zipper(dark):
     stop = part('stop', outline(.15, .05, .015), .22, .30, brass, .012, (0, -h / 2 + .15))
     pull = bpy.data.objects.new('pull', None); bpy.context.collection.objects.link(pull)
     for o in (part('body', np.array([(-.13, .15), (-.085, -.15), (.085, -.15), (.13, .15), (.05, .17), (-.05, .17)])[::-1], .03, .12, brass, .025), part('bridge', outline(.06, .20, .029), .12, .165, brass, .02), part('tab', outline(.13, .46, .06), .145, .175, hot, .012, (0, -.30))): o.parent = pull
+    late = bpy.data.objects.new('late', None); bpy.context.collection.objects.link(late); ty = np.array([-h / 2 + .16, h / 2 - .045]); tape2 = cloth('tape2', '#d9cfbb' if dark else '#3a3c42', 200)
+    for s_ in (-1, 1):
+        o = thing('tape', [(s_ * x, y, .232 + z) for y in ty for x, z in ((0, 0), (.035, .004), (.075, .002), (.10, -.02))], np.array([(i, i + 1, i + 5, i + 4) for i in range(3)])[:, ::s_], tape2); o.parent = late
+    for j in range(N):
+        for s_ in (-1, 1): o = part('tooth', outline(.085, .036, .012), 0, .055, brass, .010, seg=2); o.location = (s_ * .012, h / 2 - .15 - (j + (.5 if s_ > 0 else 0)) * pitch, .235); o.parent = late; o.hide_render = False
+    for z, o in ((0, part('stop', outline(.15, .05, .015), .22, .30, brass, .012, (0, -h / 2 + .15))), (.215, plate('body', np.array([(-.13, .15), (-.085, -.15), (.085, -.15), (.13, .15), (.05, .17), (-.05, .17)])[::-1], .03, .12, brass, .025)), (.215, part('bridge', outline(.06, .20, .029), .12, .165, brass, .02)), (.215, part('tab', outline(.13, .46, .06), .145, .175, hot, .012, (0, -.30)))):
+        if z: o.location = (o.location.x, o.location.y + h / 2 - .12, z)
+        o.parent = late
     def put(t):
+        up = float(ss(.84, 1, t)); low.scale = (mix(.985, 1, up),) * 2 + (1,); low.location.z = .06 * up; late.location.z = -.16 * (1 - up)
+        for c in late.children: c.hide_render = up <= 0
         sy = mix(h / 2 - .12, -h / 2 + .10, ss(.0, .62, t)); off = ss(.60, 1, t)
         gap = lambda y: np.where(y > sy, .58 * np.maximum(y - sy, 0) ** 1.22 / (1.0) ** 1.22 * .62, 0) + off * 2.9
         lift = lambda y, x: .0
@@ -341,5 +352,8 @@ if __name__ == '__main__':
         half, t = shot.split(':'); half, t = int(half), float(t)
         if made != half:
             for o in [o for o in bpy.data.objects if o.type in ('MESH', 'EMPTY') and o.name != 'wall']: bpy.data.objects.remove(o)
+            GLIDE.clear()
             put, walls = cards[CARD](bool(half)); made = half
-        put(t); k = ss(*DIM[CARD], t); light(float(1 - k if half else k), *walls); go = time.time(); S.render.filepath = f'{OUT}/{CARD}-{half}-{t:.4f}.png'; bpy.ops.render.render(write_still=True); develop(S.render.filepath); print(CARD, shot, f'{time.time() - go:.1f}s', flush=True)
+        S.render.filepath = f'{OUT}/{CARD}-{half}-{t:.4f}.png'
+        if os.environ.get('KEEP') and os.path.exists(S.render.filepath): continue
+        put(t); k = ss(*DIM[CARD], t); light(float(1 - k if half else k), *walls); go = time.time(); bpy.ops.render.render(write_still=True); develop(S.render.filepath); print(CARD, shot, f'{time.time() - go:.1f}s', flush=True)
