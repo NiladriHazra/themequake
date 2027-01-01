@@ -1,6 +1,6 @@
 <script lang="ts">
   // where an effect is made your own: every effect on the left, the real thing running in the middle, every setting on the right
-  import { onMount, tick } from "svelte";
+  import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import type { Control } from "$themequake/index.js";
   import { isDark, paint, root, still } from "$themequake/core/page.js";
@@ -9,7 +9,7 @@
   import Code from "$lib/kit/Code.svelte";
   import Copy from "$lib/kit/Copy.svelte";
   import Icon from "$lib/kit/Icon.svelte";
-  import Logo from "$lib/kit/Logo.svelte";
+  import Seg from "$lib/kit/Seg.svelte";
   import Tools from "$lib/kit/Tools.svelte";
   import { iconOf } from "$lib/kinds";
   import { prefs } from "$lib/prefs.svelte";
@@ -47,6 +47,12 @@
   const tall = $derived(Math.floor(h * scale));
   const how = $derived(flavours.find((f) => f.id === prefs.how)!.name);
   const text = $derived(code(ed.e, ed.opts, ed.from, prefs.how));
+
+  const screens = [{ id: "desktop" as const, name: "Desktop" }, { id: "phone" as const, name: "Phone" }];
+  const tabs = [{ id: "design" as const, name: "Settings" }, { id: "code" as const, name: "Code" }];
+  type Place = "button" | "centre" | "mine";
+  const places: { id: Place; name: string }[] = [{ id: "button", name: "Button" }, { id: "centre", name: "Centre" }];
+  const middle = $derived(ed.from?.[0] === 0.5 && ed.from[1] === 0.5);
 
   type Group = { name: string; rows: [string, Control][] };
   // an effect that has not sorted its settings yet gets them by kind
@@ -100,7 +106,9 @@
     } catch {}
   }
 
-  function put() {
+  // the name in the bar opens and closes the list: beside the page where there is room, over it where there is not
+  function turn() {
+    if (matchMedia("(max-width: 1180px)").matches) return void (list = !list);
     fold = !fold;
     try {
       localStorage.setItem("studio-list", fold ? "away" : "");
@@ -151,45 +159,36 @@
     else if (ev.key === "l") ed.loop = !ed.loop;
     else if (ev.key === "f") bare = !bare;
   }
-  async function open() {
-    list = !list;
-    await tick();
-  }
 </script>
 
 <svelte:window onkeydown={keys} />
 
+{#snippet tries()}
+  <Seg calm label="Page it is tried on" items={pages} value={ed.page} onset={(p) => ed.show(p, ed.device)} />
+  <Seg calm label="Screen" items={screens} value={ed.device} onset={(d) => ed.show(ed.page, d)}>
+    {#snippet face(i)}<span class="icon" title={i.name}><Icon name={i.id === "phone" ? "phone" : "screen"} size={18} /><b>{i.name}</b></span>{/snippet}
+  </Seg>
+{/snippet}
+
 <div class="studio" class:bare class:fold class:sheet>
   <header>
     <div class="left">
-      <a class="home" href="/#components" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={18} /><Logo size={18} /><span>All effects</span></a>
+      <a class="back" href="/#components" aria-label="Back to all effects" title="Back to all effects" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={18} /></a>
+      <button class="pick" onclick={turn} aria-expanded={list || !fold} title="Show or hide the list of effects"><h1>{ed.e.name}</h1><Icon name="down" size={16} /></button>
     </div>
-    <div class="name">
-      <button class="pick" onclick={open} aria-expanded={list} aria-label="{ed.e.name}. Choose another effect"><h1 class="serif">{ed.e.name}</h1><Icon name="down" size={18} /></button>
-      <p>{ed.e.line}</p>
-    </div>
+    <div class="view">{@render tries()}</div>
     <div class="right">
       <Button kind="bare" size="s" icon="undo" aria-label="Undo" title="Undo" disabled={!ed.past.length} onclick={() => ed.back(-1)} />
       <Button kind="bare" size="s" icon="redo" aria-label="Redo" title="Redo" disabled={!ed.ahead.length} onclick={() => ed.back(1)} />
       <Button kind="bare" size="s" icon={dark ? "sun" : "moon"} aria-label={dark ? "Light editor" : "Dark editor"} title={dark ? "Light editor" : "Dark editor"} onclick={swap} />
+      <span class="copy"><Copy {text} label="Copy {how} code" kind="main" size="s" after={() => (tab = "code")} /></span>
     </div>
   </header>
 
-  <nav class:list aria-label="Effects"><Rail {ed} onpick={() => (list = false)} /></nav>
+  <nav class="card" class:list aria-label="Effects"><Rail {ed} onpick={() => (list = false)} /></nav>
   {#if list}<button class="veil" aria-label="Close the list" onclick={() => (list = false)}></button>{/if}
 
   <main>
-    <div class="view">
-      <button class="side" aria-expanded={!fold} aria-label={fold ? "Show the list of effects" : "Hide the list of effects"} title={fold ? "Show the list of effects" : "Hide the list of effects"} onclick={put}><Icon name="list" size={18} /></button>
-      <div class="pages" role="radiogroup" aria-label="Page it is tried on">
-        {#each pages as p (p.id)}<button role="radio" aria-checked={p.id === ed.page} onclick={() => ed.show(p.id, ed.device)}>{p.name}</button>{/each}
-      </div>
-      <div class="pages" role="radiogroup" aria-label="Screen">
-        <button role="radio" aria-checked={ed.device === "desktop"} aria-label="Desktop" title="Desktop" onclick={() => ed.show(ed.page, "desktop")}><Icon name="screen" size={18} /></button>
-        <button role="radio" aria-checked={ed.device === "phone"} aria-label="Phone" title="Phone" onclick={() => ed.show(ed.page, "phone")}><Icon name="phone" size={18} /></button>
-      </div>
-      <button class="big" aria-pressed={bare} title="Only the picture  (F)" aria-label="Only the picture" onclick={() => (bare = !bare)}><Icon name="grow" size={18} /></button>
-    </div>
     <div class="room" bind:this={box}>
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div class="frame" class:ready={ed.ready || ed.broken} class:moving style:width="{wide}px" style:height="{tall}px" onclick={(ev) => !(ev.target as Element).closest(".spot") && ed.toggle()}>
@@ -200,25 +199,22 @@
       </div>
       {#if ed.broken}<p class="broken" role="status">This browser cannot draw the effect here. The settings and the code still work.</p>{/if}
     </div>
-    <div class="dock"><Time {ed} /></div>
+    <div class="card dock"><Time {ed} {bare} onbare={() => (bare = !bare)} /></div>
   </main>
 
-  <aside aria-label="Settings of {ed.e.name}">
+  <aside class="card" aria-label="Settings of {ed.e.name}">
     <button class="pull" aria-label={sheet ? "Fold the settings away" : "Open the settings"} onpointerdown={(ev) => (grip = ev.clientY)} onpointerup={lift} onkeydown={(ev) => ev.key === "Enter" && (sheet = !sheet)}></button>
     <div class="closed">
       <Button size="m" icon="tune" onclick={() => (sheet = true)}>Settings{ed.changed ? `, ${ed.changed} changed` : ""}</Button>
       <Copy {text} label="Copy {how} code" kind="main" size="m" />
     </div>
     <div class="lead">
-    <button class="tiny" onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"}><Icon name={ed.playing ? "pause" : "play"} size={18} /></button>
-    <div class="tabs" role="tablist">
-      <i style:translate="{tab === 'code' ? 100 : 0}% 0"></i>
-      <button role="tab" aria-selected={tab === "design"} onclick={() => (tab = "design")}>Design</button>
-      <button role="tab" aria-selected={tab === "code"} onclick={() => (tab = "code")}>Code</button>
-    </div>
+      <button class="tiny" onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"}><Icon name={ed.playing ? "pause" : "play"} size={18} /></button>
+      <Seg calm wide label="Panel" items={tabs} value={tab} onset={(t) => (tab = t)} />
     </div>
     {#if tab === "design"}
       <div class="body" onscroll={quiet}>
+        <p class="line">{ed.e.line}</p>
         <section>
           <div class="head"><h2>Looks</h2><button class="small" onclick={() => ed.dice()}><Icon name="dice" size={16} />Surprise me</button></div>
           <Looks {ed} />
@@ -226,124 +222,151 @@
         {#each groups as g (ed.id + g.name)}
           <section>
             <div class="head"><h2>{g.name}</h2>{#if touched(g)}<button class="small" onclick={() => ed.reset(g.rows.map(([k]) => k))}>Reset</button>{/if}</div>
-            <div class="rows">{#each g.rows as [key, c] (key)}<Row {ed} name={key} {c} onhint={aim} />{/each}</div>
+            {#each g.rows as [key, c] (key)}<Row {ed} name={key} {c} onhint={aim} />{/each}
           </section>
         {/each}
         <section>
           <div class="head"><h2>Timing and place</h2>{#if ed.opts.speed !== 1 || ed.from}<button class="small" onclick={() => (ed.reset(["speed"]), ed.put(null))}>Reset</button>{/if}</div>
-          <div class="rows">
-            <Row {ed} name="speed" c={SPEED} onhint={aim} />
-            <div class="from">
-              <span>Starts from</span>
-              <div>
-                <button aria-pressed={!ed.from} onclick={() => ed.put(null)}>Button</button>
-                <button aria-pressed={ed.from?.[0] === 0.5 && ed.from[1] === 0.5} onclick={() => ed.put([0.5, 0.5])}>Centre</button>
-                {#if ed.from && !(ed.from[0] === 0.5 && ed.from[1] === 0.5)}<button aria-pressed="true">{Math.round(ed.from[0] * 100)}, {Math.round(ed.from[1] * 100)}</button>{/if}
-              </div>
-            </div>
+          <Row {ed} name="speed" c={SPEED} onhint={aim} />
+          <div class="from">
+            <span>Starts from</span>
+            <Seg calm label="Starts from" items={ed.from && !middle ? [...places, { id: "mine", name: ed.from.map((v) => Math.round(v * 100)).join(", ") }] : places} value={!ed.from ? "button" : middle ? "centre" : "mine"} onset={(v) => v !== "mine" && ed.put(v === "centre" ? [0.5, 0.5] : null)} />
           </div>
         </section>
       </div>
     {:else}
       <div class="body code">
-        <p class="file"><Icon name="file" size={16} />{files[prefs.how]}</p>
+        <div class="tools"><Tools wide calm /></div>
+        <p class="file"><Icon name="file" size={16} />{files[prefs.how]}<span>{ed.changed ? `${ed.changed} changed` : "As it was made"}</span></p>
         <Code {text} word={ed.e.code} icon={iconOf(ed.e.set)} />
       </div>
+      <footer><Copy {text} label="Copy {how} code" kind="main" size="m" /></footer>
     {/if}
-    <footer class:late={tab === "design"}>
-      <Tools small wide />
-      <Copy {text} label={`Copy ${how} code${ed.changed ? `, ${ed.changed} changed` : ""}`} kind="main" size="m" />
-    </footer>
   </aside>
   {#if hint && ed.ready}<Hint {ed} {...hint} />{/if}
 </div>
 
 <style>
   .studio {
-    --panel: var(--ground);
+    --table: color-mix(in oklab, var(--soft) 80%, var(--press) 20%);
+    --card: #fcfbf7;
+    --panel: var(--card);
+    --gap: 8px;
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: 60px minmax(0, 1fr) / 232px minmax(0, 1fr) 340px;
+    grid-template: 52px minmax(0, 1fr) / 232px minmax(0, 1fr) 336px;
     grid-template-areas: "top top top" "rail main side";
-    background: var(--ground);
+    gap: 0 var(--gap);
+    padding: 0 var(--gap) var(--gap);
+    background: var(--table);
     overflow: hidden;
     transition: grid-template-columns 0.45s var(--ease), grid-template-rows 0.45s var(--ease);
   }
+  :global(.dark) .studio {
+    --table: #11110f;
+    --card: #1d1d19;
+  }
+  .card {
+    border-radius: 14px;
+    background: var(--card);
+  }
   .pull,
   .closed,
-  .tiny {
+  .tiny,
+  .veil,
+  footer {
     display: none;
   }
   header {
     grid-area: top;
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    box-shadow: 0 1px var(--line);
+    gap: 16px;
     z-index: 2;
   }
-  .home {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    height: 36px;
-    margin-left: 12px;
-    padding: 0 12px 0 9px;
-    border-radius: 8px;
-    transition: background-color 0.15s;
+  header :global(.calm) {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
   }
-  .home:hover {
-    background: var(--soft);
-  }
-  .name {
+  .left,
+  .view,
+  .right {
     display: flex;
-    align-items: baseline;
-    gap: 16px;
+    align-items: center;
     min-width: 0;
-    padding: 0 24px;
-    white-space: nowrap;
   }
-  .name h1 {
-    font-size: 27px;
-    line-height: 1.1;
+  .left {
+    gap: 2px;
   }
-  .name p {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--muted);
+  .view {
+    gap: 8px;
   }
+  .right {
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .right :global(.bare:hover) {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  }
+  .copy {
+    display: contents;
+  }
+  .copy :global(button) {
+    margin-left: 8px;
+    border-radius: 8px;
+  }
+  .back,
   .pick {
     display: flex;
     align-items: center;
-    gap: 6px;
-    pointer-events: none;
+    height: 32px;
+    border-radius: 8px;
+    transition: background-color 0.15s;
+  }
+  .back {
+    width: 34px;
+    justify-content: center;
+  }
+  .pick {
+    gap: 5px;
+    min-width: 0;
+    padding: 0 8px 0 10px;
+  }
+  .back:hover,
+  .pick:hover {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
   }
   .pick :global(svg) {
-    display: none;
+    flex: none;
+    color: var(--muted);
+    transition: rotate 0.35s var(--ease);
   }
-  .right {
-    display: flex;
-    justify-content: flex-end;
-    gap: 2px;
-    padding-right: 12px;
+  .pick[aria-expanded="true"] :global(svg) {
+    rotate: 180deg;
+  }
+  h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .icon b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   nav {
     grid-area: rail;
     min-height: 0;
     overflow: hidden;
     transition: visibility 0.45s;
-    box-shadow: 1px 0 var(--line);
   }
   nav > :global(*) {
     width: 232px;
-  }
-  .veil {
-    display: none;
-  }
-  .view .side {
-    margin-left: -7px;
   }
   main {
     grid-area: main;
@@ -351,42 +374,6 @@
     flex-direction: column;
     min-height: 0;
     min-width: 0;
-    background: color-mix(in oklab, var(--soft) 42%, var(--ground));
-  }
-  .view {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    padding: 12px 24px 0;
-  }
-  .pages {
-    display: flex;
-    gap: 2px;
-  }
-  .pages + .pages {
-    margin-left: auto;
-  }
-  .view button {
-    display: grid;
-    place-items: center;
-    height: 30px;
-    min-width: 32px;
-    padding: 0 10px;
-    border-radius: 7px;
-    color: var(--muted);
-    transition: color 0.15s, background-color 0.15s;
-  }
-  .view button:has(:global(svg)) {
-    padding: 0 7px;
-  }
-  .view button:hover {
-    color: var(--ink);
-  }
-  .view [aria-checked="true"],
-  .view [aria-pressed="true"] {
-    background: var(--press);
-    color: var(--ink);
   }
   .room {
     position: relative;
@@ -394,7 +381,7 @@
     min-height: 0;
     display: grid;
     place-items: center;
-    margin: 12px 24px 22px;
+    margin: 12px 20px 24px;
   }
   .frame {
     position: absolute;
@@ -491,45 +478,18 @@
   }
   .dock {
     flex: none;
-    padding: 14px 24px 12px;
-    background: var(--ground);
-    box-shadow: 0 -1px var(--line);
+    padding: 10px 16px 12px;
   }
   aside {
     grid-area: side;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    box-shadow: -1px 0 var(--line);
+    overflow: hidden;
   }
-  .tabs {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .lead {
     flex: none;
-    margin: 12px 16px 4px;
-    padding: 3px;
-    border-radius: 9px;
-    background: var(--soft);
-  }
-  .tabs i {
-    position: absolute;
-    inset: 3px auto 3px 3px;
-    width: calc(50% - 3px);
-    border-radius: 7px;
-    background: var(--ground);
-    box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000001a;
-    transition: translate 0.4s var(--spring);
-  }
-  .tabs button {
-    position: relative;
-    height: 30px;
-    color: var(--muted);
-    transition: color 0.15s;
-  }
-  .tabs [aria-selected="true"],
-  .tabs button:hover {
-    color: var(--ink);
+    padding: 12px 16px 6px;
   }
   .body {
     flex: 1;
@@ -537,13 +497,15 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    padding: 0 16px 24px;
+    padding: 6px 16px 28px;
   }
-  section {
-    padding: 14px 0 16px;
+  .line {
+    margin: 4px 0 20px;
+    color: var(--muted);
+    text-wrap: pretty;
   }
   section + section {
-    border-top: 1px solid var(--line);
+    margin-top: 26px;
   }
   .head {
     display: flex;
@@ -571,39 +533,21 @@
     background: var(--soft);
     color: var(--ink);
   }
-  .rows {
-    display: grid;
-    gap: 2px;
-  }
   .from {
     display: flex;
     align-items: center;
     justify-content: space-between;
     height: 36px;
   }
-  .from div {
-    display: flex;
-    padding: 2px;
-    border-radius: 8px;
-    background: var(--soft);
-  }
-  .from button {
-    height: 26px;
-    padding: 0 11px;
-    border-radius: 6px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .from button:hover {
-    color: var(--ink);
-  }
-  .from [aria-pressed="true"] {
-    background: var(--ground);
-    color: var(--ink);
-    box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000001a;
-  }
   .code {
-    padding-top: 12px;
+    padding-top: 6px;
+  }
+  .tools :global(label) {
+    padding: 0 5px;
+    font-size: 11.5px;
+  }
+  .tools :global(.tool) {
+    gap: 5px;
   }
   .code :global(pre) {
     font-size: 11.5px;
@@ -617,18 +561,14 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 12px;
+    margin: 18px 0 12px;
+  }
+  .file span {
+    margin-left: auto;
     color: var(--muted);
   }
-  footer {
-    display: grid;
-    gap: 8px;
-    flex: none;
-    padding: 10px 16px 16px;
-    box-shadow: 0 -1px var(--line);
-  }
   .fold:not(.bare) {
-    grid-template-columns: 0 minmax(0, 1fr) 340px;
+    grid-template-columns: 0 minmax(0, 1fr) 336px;
   }
   .fold nav {
     visibility: hidden;
@@ -641,73 +581,107 @@
   }
   @media (max-width: 1180px) {
     .studio:not(.bare) {
-      grid-template-columns: 0 minmax(0, 1fr) 316px;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      grid-template-areas: "top top" "main side";
     }
-    header {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+    .studio.bare {
+      grid-template-columns: minmax(0, 1fr) 0;
+      grid-template-areas: "top top" "main side";
     }
     nav {
       position: fixed;
       z-index: 20;
-      inset: 60px auto 0 0;
+      inset: 52px auto 8px 8px;
       width: min(300px, 86vw);
-      background: var(--ground);
       box-shadow: var(--float);
       visibility: hidden;
-      translate: -100% 0;
+      translate: -108% 0;
       transition: translate 0.4s var(--ease), visibility 0.4s;
+    }
+    nav.list {
+      visibility: visible !important;
+      translate: 0 0;
     }
     nav > :global(*) {
       width: auto;
-    }
-    .view .side {
-      display: none;
-    }
-    nav.list {
-      visibility: visible;
-      translate: 0 0;
     }
     .veil {
       display: block;
       position: fixed;
       z-index: 19;
-      inset: 60px 0 0;
+      inset: 0;
       background: #0000004d;
       cursor: default;
     }
-    .pick {
-      pointer-events: auto;
+    .pick[aria-expanded="true"] :global(svg) {
+      rotate: none;
     }
-    .pick :global(svg) {
-      display: block;
+    .room {
+      margin: 8px 12px 16px;
     }
   }
   @media (max-width: 760px) {
     .studio,
     .studio:not(.bare) {
-      grid-template: 52px minmax(0, 1fr) calc(76px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
+      --gap: 0px;
+      grid-template: 96px minmax(0, 1fr) calc(78px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
       grid-template-areas: "top" "main" "side";
     }
     .studio.sheet {
       grid-template-rows: 52px minmax(0, 1fr) 48dvh;
     }
     .studio.bare {
-      grid-template-rows: 52px minmax(0, 1fr) 0px;
+      grid-template: 96px minmax(0, 1fr) 0px / minmax(0, 1fr);
+      grid-template-areas: "top" "main" "side";
+    }
+    header {
+      grid-template: 52px 44px / minmax(0, 1fr) auto;
+      gap: 0;
+      padding: 0 8px;
+    }
+    .view {
+      grid-area: 2 / 1 / 3 / 3;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .right {
+      grid-area: 1 / 2;
+    }
+    .copy {
+      display: none;
     }
     .sheet :is(.view, .dock) {
       display: none;
+    }
+    .back,
+    .pick {
+      height: 40px;
+    }
+    h1 {
+      font-size: 15px;
+    }
+    .room {
+      margin: 6px 12px 12px;
+    }
+    .dock {
+      margin: 0 8px 8px;
+      padding: 8px 12px 10px;
+    }
+    aside.card {
+      border-radius: 16px 16px 0 0;
+      z-index: 1;
     }
     .pull {
       display: block;
       position: relative;
       flex: none;
-      height: 20px;
+      height: 22px;
       touch-action: none;
     }
     .pull::before {
       content: "";
       position: absolute;
-      top: 7px;
+      top: 8px;
       left: calc(50% - 18px);
       width: 36px;
       height: 4px;
@@ -721,81 +695,32 @@
       padding: 0 12px;
     }
     .studio:not(.sheet) aside > :not(.pull, .closed),
-    .sheet .closed,
-    .late {
+    .sheet .closed {
       display: none;
     }
     .lead {
       display: grid;
-      grid-template-columns: 44px minmax(0, 1fr);
+      grid-template-columns: 40px minmax(0, 1fr);
       gap: 10px;
-      padding: 0 16px 4px;
+      padding: 0 16px 8px;
     }
     .tiny {
       display: grid;
       place-items: center;
-      height: 44px;
+      height: 40px;
       border-radius: 50%;
-      background: var(--act);
-      color: var(--act-on);
+      background: var(--ink);
+      color: var(--card);
     }
-    .lead .tabs {
-      margin: 0;
-    }
-    .tabs button {
-      height: 38px;
-    }
-    .home {
-      margin-left: 6px;
-    }
-    .home span,
-    .name p {
-      display: none;
-    }
-    .name {
-      padding: 0 6px;
-    }
-    .name h1 {
-      font-size: 23px;
-    }
-    nav,
-    .veil {
-      top: 52px;
-    }
-    .right {
-      padding-right: 6px;
-    }
-    .view {
-      padding: 6px 12px 0;
-    }
-    .room {
-      margin: 8px 12px 10px;
-    }
-    .dock {
-      padding: 8px 14px 10px;
-    }
-    aside {
-      border-radius: 16px 16px 0 0;
-      background: var(--ground);
-      box-shadow: 0 -1px var(--line), 0 -12px 30px -18px #0005;
-      overflow: hidden;
-      z-index: 1;
-    }
-    .body {
-      padding-bottom: 12px;
-    }
-    footer {
-      grid-template-columns: auto minmax(0, 1fr);
-      padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    .sheet footer {
+      display: grid;
+      padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
     }
   }
   @media (pointer: coarse) {
     .from {
       height: 48px;
       font-size: 14px;
-    }
-    .from button {
-      height: 34px;
     }
   }
 </style>

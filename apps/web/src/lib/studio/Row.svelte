@@ -2,6 +2,7 @@
   // one setting, as whatever it is: a slider, a colour, a choice, or a number to shuffle
   import type { Control, Setting } from "$themequake/index.js";
   import Icon from "$lib/kit/Icon.svelte";
+  import Seg from "$lib/kit/Seg.svelte";
   import Slider from "$lib/kit/Slider.svelte";
   import Tint from "$lib/kit/Tint.svelte";
   import type { Editor } from "./editor.svelte";
@@ -34,12 +35,9 @@
   {#if c.type === "color"}
     <Tint label={c.label} value={String(value)} made={String(c.value)} hint={c.hint} onset={set} onhold={hold} />
   {:else if c.type === "choice"}
-    <div class="choice" role="radiogroup" aria-label={c.label}>
+    <div class="choice">
       <span data-word>{c.label}</span>
-      <div class="two" style:--n={c.choices!.length} style:--i={c.choices!.indexOf(String(value))}>
-        <i></i>
-        {#each c.choices! as v (v)}<button role="radio" aria-checked={v === value} onclick={() => touch(v)}>{v}</button>{/each}
-      </div>
+      <Seg calm label={c.label} items={c.choices!.map((v) => ({ id: v, name: v[0]!.toUpperCase() + v.slice(1) }))} value={String(value)} onset={touch} />
     </div>
   {:else if c.type === "seed"}
     <div class="seed"><span data-word>{c.label}</span><em class:mine={value !== c.value}>No. {value}</em><button onclick={shuffle} aria-label="{c.label}, number {value}. Shuffle"><i style:rotate="{spins * 180}deg"><Icon name="loop" size={16} /></i>Shuffle</button></div>
@@ -64,36 +62,6 @@
   .choice span,
   .seed span {
     flex: 1;
-  }
-  .two {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(var(--n), 1fr);
-    height: 30px;
-    padding: 2px;
-    border-radius: 8px;
-    background: var(--soft);
-  }
-  .two i {
-    position: absolute;
-    inset: 2px auto 2px 2px;
-    width: calc((100% - 4px) / var(--n));
-    border-radius: 6px;
-    background: var(--ground);
-    box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000001a;
-    translate: calc(100% * var(--i)) 0;
-    transition: translate 0.4s var(--spring);
-  }
-  .two button {
-    position: relative;
-    padding: 0 16px;
-    color: var(--muted);
-    text-transform: capitalize;
-    transition: color 0.15s;
-  }
-  .two button:hover,
-  .two [aria-checked="true"] {
-    color: var(--ink);
   }
   .seed em {
     margin-right: 12px;
@@ -126,7 +94,6 @@
       height: 48px;
       font-size: 14px;
     }
-    .two,
     .seed button {
       height: 38px;
     }

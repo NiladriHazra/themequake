@@ -73,8 +73,6 @@
   }
   .code {
     margin-top: 10px;
-    padding-top: 9px;
-    border-top: 1px solid var(--line);
   }
   p {
     margin-top: 4px;
