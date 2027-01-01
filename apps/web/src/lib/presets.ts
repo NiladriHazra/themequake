@@ -262,7 +262,7 @@ export const presets: Record<string, Preset[]> = {
   ],
   foil: [
     { name: "Trading card", set: { size: 0.6, colour: 1.6 } },
-    { name: "Just silver", set: { colour: 0.35, tilt: 1.4 } },
+    { name: "Just silver", set: { colour: 0.35, spread: 1.4 } },
   ],
   pour: [
     { name: "Mint", set: { tint: "#7fe0c0" } },
