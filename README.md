@@ -2,7 +2,7 @@
 
 **Dark mode, but something happens to your page.**
 
-80 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+89 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
 
 ![A few of the effects playing](docs/themequake.webp)
 
@@ -58,22 +58,27 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/webspinner.js"><img src="apps/web/static/films/webspinner.webp" alt="Webspinner" /></a><br /><b>Webspinner</b><br />A jumping spider webs your page, wraps it up like a fly, and leaves with it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hairline.js"><img src="apps/web/static/films/hairline.webp" alt="Hairline" /></a><br /><b>Hairline</b><br />One thin line of light crosses the page, and the theme has changed behind it.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/ringfall.js"><img src="apps/web/static/films/ringfall.webp" alt="Ringfall" /></a><br /><b>Ringfall</b><br />The page breaks into the rings of a planet, goes round once and closes up again.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/zipper.js"><img src="apps/web/static/films/zipper.webp" alt="Zipper" /></a><br /><b>Zipper</b><br />A zip runs down the middle of the page and it falls open on the other theme.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/ringfall.js"><img src="apps/web/static/films/ringfall.webp" alt="Ringfall" /></a><br /><b>Ringfall</b><br />The page breaks into the rings of a planet, goes round once and closes up again.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/skyline.js"><img src="apps/web/static/films/skyline.webp" alt="Skyline" /></a><br /><b>Skyline</b><br />The page becomes a city at dusk, and its windows light up one by one.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/tide.js"><img src="apps/web/static/films/tide.webp" alt="Tide" /></a><br /><b>Tide</b><br />A wave slides up the page like a beach and leaves the new theme wet behind it.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/window-light.js"><img src="apps/web/static/films/window-light.webp" alt="Window Light" /></a><br /><b>Window Light</b><br />The light from a window crosses the page as if a whole day passed.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/window-light.js"><img src="apps/web/static/films/window-light.webp" alt="Window Light" /></a><br /><b>Window Light</b><br />The light from a window crosses the page as if a whole day passed.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hammerfall.js"><img src="apps/web/static/films/hammerfall.webp" alt="Hammerfall" /></a><br /><b>Hammerfall</b><br />A storm hammer hits the glass and your page comes down in pieces.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/contour.js"><img src="apps/web/static/films/contour.webp" alt="Contour" /></a><br /><b>Contour</b><br />Sheets of cut paper rise like a map, and the top one is the other theme.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sundown.js"><img src="apps/web/static/films/sundown.webp" alt="Sundown" /></a><br /><b>Sundown</b><br />The sun sinks through the page in rings of colour and pulls the night down after it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/clockwork.js"><img src="apps/web/static/films/clockwork.webp" alt="Clockwork" /></a><br /><b>Clockwork</b><br />Interlocking gears cut from the page turn until the other theme clicks into place.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/mercury.js"><img src="apps/web/static/films/mercury.webp" alt="Mercury" /></a><br /><b>Mercury</b><br />Liquid metal runs over the page, opens up and drains away in beads.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/mercury.js"><img src="apps/web/static/films/mercury.webp" alt="Mercury" /></a><br /><b>Mercury</b><br />Liquid metal runs over the page, opens up and drains away in beads.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/foil.js"><img src="apps/web/static/films/foil.webp" alt="Foil" /></a><br /><b>Foil</b><br />The page tilts like holographic foil, and the sheen carries the change across.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/bubblegum.js"><img src="apps/web/static/films/bubblegum.webp" alt="Bubblegum" /></a><br /><b>Bubblegum</b><br />A pink bubble swells out of the button, wobbles, and pops. Night was inside it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/fireflies.js"><img src="apps/web/static/films/fireflies.webp" alt="Fireflies" /></a><br /><b>Fireflies</b><br />Dusk falls, fireflies come out, and each one lights up a little of the other theme.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/tectonic.js"><img src="apps/web/static/films/tectonic.webp" alt="Tectonic" /></a><br /><b>Tectonic</b><br />The page cracks into plates that drift apart over the light underneath.</td>
@@ -83,22 +88,27 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/marbling.js"><img src="apps/web/static/films/marbling.webp" alt="Marbling" /></a><br /><b>Marbling</b><br />A comb pulls the page into marbled paper, then the pattern runs back into place.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pin-screen.js"><img src="apps/web/static/films/pin-screen.webp" alt="Pin Screen" /></a><br /><b>Pin Screen</b><br />Thousands of metal pins push through the page, catch the light, and sink under the other one.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pour.js"><img src="apps/web/static/films/pour.webp" alt="Pour" /></a><br /><b>Pour</b><br />The new theme fills the page from below, with a surface that sloshes and settles.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/caustics.js"><img src="apps/web/static/films/caustics.webp" alt="Caustics" /></a><br /><b>Caustics</b><br />Clear water covers the page, light ripples across it, and it drains to the other theme.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pour.js"><img src="apps/web/static/films/pour.webp" alt="Pour" /></a><br /><b>Pour</b><br />The new theme fills the page from below, with a surface that sloshes and settles.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/event-horizon.js"><img src="apps/web/static/films/event-horizon.webp" alt="Event Horizon" /></a><br /><b>Event Horizon</b><br />A black hole swallows your page, shuts, and spits the other one back out.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/page-turner.js"><img src="apps/web/static/films/page-turner.webp" alt="Page Turner" /></a><br /><b>Page Turner</b><br />The page curls over like the page of a book. Night is the next chapter.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/carousel.js"><img src="apps/web/static/films/carousel.webp" alt="Carousel" /></a><br /><b>Carousel</b><br />A slide projector clicks, goes dark for a beat, and drops the next slide in.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/carousel.js"><img src="apps/web/static/films/carousel.webp" alt="Carousel" /></a><br /><b>Carousel</b><br />A slide projector clicks, goes dark for a beat, and drops the next slide in.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/day-line.js"><img src="apps/web/static/films/day-line.webp" alt="Day Line" /></a><br /><b>Day Line</b><br />The page curves into a planet, and the line between day and night rolls across it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/thermal.js"><img src="apps/web/static/films/thermal.webp" alt="Thermal" /></a><br /><b>Thermal</b><br />The page through a heat camera: it warms up from the button and cools into the other theme.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sheet.js"><img src="apps/web/static/films/sheet.webp" alt="Sheet" /></a><br /><b>Sheet</b><br />The old page steps back and dims while the new one comes up over it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/block-drop.js"><img src="apps/web/static/films/block-drop.webp" alt="Block Drop" /></a><br /><b>Block Drop</b><br />Blocks fall, turn and lock together until the stack is the other page.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/nebula.js"><img src="apps/web/static/films/nebula.webp" alt="Nebula" /></a><br /><b>Nebula</b><br />The page loosens into glowing dust, drifts, and gathers into the other one.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/nebula.js"><img src="apps/web/static/films/nebula.webp" alt="Nebula" /></a><br /><b>Nebula</b><br />The page loosens into glowing dust, drifts, and gathers into the other one.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/neon.js"><img src="apps/web/static/films/neon.webp" alt="Neon" /></a><br /><b>Neon</b><br />The outlines of the page light up as neon tubes, flicker once and hold.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/thunderhead.js"><img src="apps/web/static/films/thunderhead.webp" alt="Thunderhead" /></a><br /><b>Thunderhead</b><br />Clouds close over the page, and one flash of lightning shows the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/lava-lamp.js"><img src="apps/web/static/films/lava-lamp.webp" alt="Lava Lamp" /></a><br /><b>Lava Lamp</b><br />Warm blobs float up through the page, run together, and leave the other theme.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/symbiote.js"><img src="apps/web/static/films/symbiote.webp" alt="Symbiote" /></a><br /><b>Symbiote</b><br />Black goo swallows your page. Two eyes open in it, and look at you.</td>
@@ -108,22 +118,27 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/iris.js"><img src="apps/web/static/films/iris.webp" alt="Iris" /></a><br /><b>Iris</b><br />A clean circle opens from the button. Quick enough to use every day.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/blind.js"><img src="apps/web/static/films/blind.webp" alt="Swing Shift" /></a><br /><b>Swing Shift</b><br />A chimp grabs the bar and rides the blind down. Three good yanks and it is night.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-snow.js"><img src="apps/web/static/films/first-snow.webp" alt="First Snow" /></a><br /><b>First Snow</b><br />Snow settles over the page until it is white, then one gust clears it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/letterpress.js"><img src="apps/web/static/films/letterpress.webp" alt="Letterpress" /></a><br /><b>Letterpress</b><br />The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-snow.js"><img src="apps/web/static/films/first-snow.webp" alt="First Snow" /></a><br /><b>First Snow</b><br />Snow settles over the page until it is white, then one gust clears it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/fluted-glass.js"><img src="apps/web/static/films/fluted-glass.webp" alt="Fluted Glass" /></a><br /><b>Fluted Glass</b><br />A heavy pane of ribbed glass slides across and bends one theme into the other.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/aperture.js"><img src="apps/web/static/films/aperture.webp" alt="Aperture" /></a><br /><b>Aperture</b><br />Camera blades close over the page and open on the other one.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-glass.js"><img src="apps/web/static/films/liquid-glass.webp" alt="Liquid Glass" /></a><br /><b>Liquid Glass</b><br />A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-glass.js"><img src="apps/web/static/films/liquid-glass.webp" alt="Liquid Glass" /></a><br /><b>Liquid Glass</b><br />A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/power-cycle.js"><img src="apps/web/static/films/power-cycle.webp" alt="Power Cycle" /></a><br /><b>Power Cycle</b><br />The screen shrinks to a line, then a dot, then switches back on.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/radar.js"><img src="apps/web/static/films/radar.webp" alt="Radar" /></a><br /><b>Radar</b><br />One sweep of a radar beam, and everything it passes glows and turns.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/iron-filings.js"><img src="apps/web/static/films/iron-filings.webp" alt="Iron Filings" /></a><br /><b>Iron Filings</b><br />The page turns to filings that swing along a magnet’s field and settle again.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/diff.js"><img src="apps/web/static/films/diff.webp" alt="Diff" /></a><br /><b>Diff</b><br />Old lines go red and slide out, and new lines come in green.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-bloom.js"><img src="apps/web/static/films/first-bloom.webp" alt="First Bloom" /></a><br /><b>First Bloom</b><br />Flowers open all over the page, one after another, and night is at the heart of each.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/first-bloom.js"><img src="apps/web/static/films/first-bloom.webp" alt="First Bloom" /></a><br /><b>First Bloom</b><br />Flowers open all over the page, one after another, and night is at the heart of each.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/tone.js"><img src="apps/web/static/films/tone.webp" alt="Tone" /></a><br /><b>Tone</b><br />The page settles to one quiet tone and rises again in the other theme.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sentinel.js"><img src="apps/web/static/films/sentinel.webp" alt="Sentinel" /></a><br /><b>Sentinel</b><br />A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/corridor.js"><img src="apps/web/static/films/corridor.webp" alt="Corridor" /></a><br /><b>Corridor</b><br />A page hangs inside the page, and another inside that. You fly through to the last one.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/joyride.js"><img src="apps/web/static/films/joyride.webp" alt="Joyride" /></a><br /><b>Joyride</b><br />A little yellow coupe drifts across the page, and night pours out of the tyre smoke.</td>
