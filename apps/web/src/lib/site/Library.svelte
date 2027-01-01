@@ -7,12 +7,14 @@
   import Kinds from "$lib/site/Kinds.svelte";
   import Find from "$lib/site/Find.svelte";
   import Card from "$lib/site/Card.svelte";
+  import Reel from "$lib/site/Reel.svelte";
   import { stage } from "$lib/stage.svelte";
 
   const all = effects;
   const nameOf = (id: string) => sets.find((s) => s.id === id)!.name;
   const text = new Map(all.map((e) => [e.id, `${e.name} ${e.line} ${nameOf(e.set)}`.toLowerCase()]));
 
+  const LEAD = 11;
   let kind = $state<SetId>("all");
   let box: HTMLElement;
 
@@ -47,6 +49,9 @@
     await tick();
     if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "instant" });
   }
+  // the strongest are leafed through sideways, and the rest follows underneath. looking for something shows a plain list
+  const open = $derived(kind === "all" && !words.length);
+  const rest = $derived(open ? list.slice(LEAD) : list);
   const clear = () => ((prefs.find = ""), (kind = "all"));
   // what you look for is in all of them
   $effect(() => {
@@ -60,9 +65,10 @@
     <Kinds value={kind} onset={pick} />
     <div class="find"><Find /></div>
   </div>
+  {#if open}<Reel best={all.slice(0, LEAD)} />{/if}
   {#if list.length}
     <ul>
-      {#each list as e, i (e.id)}<li><Card {e} soon={i < 2} onset={pick} /></li>{/each}
+      {#each rest as e, i (e.id)}<li><Card {e} soon={!open && i < 2} onset={pick} /></li>{/each}
     </ul>
   {:else}
     <div class="none" role="status">

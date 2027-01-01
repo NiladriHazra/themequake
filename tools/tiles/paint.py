@@ -47,6 +47,7 @@ def rockets():
     save('power-cycle-day.png',q); save('power-cycle-day-front.png',q,m)
 
 # a world for any object: a sky, clouds behind it, the object in paint, clouds in front
+mix=lambda a,b,k:a+(b-a)*k
 hx=lambda h:np.array([int(h[i:i+2],16)/255 for i in (1,3,5)],np.float32)
 def ramp(x,stops):
     k=np.linspace(0,1,len(stops)); c=np.array([hx(s) for s in stops]); return np.dstack([np.interp(x,k,c[:,i]) for i in range(3)]).astype(np.float32)
@@ -61,7 +62,7 @@ def kuwahara(p,r):
             else: k=v<best; best=np.where(k,v,best); out=np.where(k[...,None],c,out)
     return out
 raw=np.asarray(Image.open(f'{SRC}/c.png').convert('RGB').crop((2150,40,3240,653)).resize((W,H),Image.LANCZOS),np.float32)/255@L
-strokes=(raw/G(raw,40)-1)          # the brushwork of an empty sky
+strokes=np.clip(raw/G(raw,14)-1,-.16,.16)*.8          # the brushwork of an empty sky
 def cloud(x,y,w,h,flip=False,size=(1,1),key=(.20,.40),mid=False):
     i=Image.open(f'{SRC}/b.png').convert('RGB').crop((x,y,x+w,y+h)).resize((int(W*size[0]),int(H*size[1])),Image.LANCZOS)
     if flip:i=i.transpose(Image.FLIP_LEFT_RIGHT)
@@ -80,9 +81,8 @@ def thing(f,h,cx,bottom,fabric=None,lift=1,wide=.9):
     if fabric: cloth=soft(ss(.30,.50,l)*(1-ss(.30,.48,sat)),3)[...,None]
     p=p*(1-cloth)+ramp(np.clip(l*lift,0,1),fabric)*cloth if fabric else p*lift
     fill=p.copy(); k=G(m,8)[...,None]; fill=np.where(m[...,None]>.5,p,np.dstack([G(p[...,i]*m,8) for i in range(3)])/np.maximum(k,1e-3))
-    p=kuwahara(fill,3); p=p*(1+strokes[...,None]*.45)
+    p=mix(fill,kuwahara(fill,3),.7); p=p*(1+strokes[...,None]*.45)
     return p,m
-mix=lambda a,b,k:a+(b-a)*k
 hexed=lambda c:'#'+''.join(f'{int(round(float(v)*255)):02x}' for v in np.clip(c,0,1))
 def grey(k,x,y,w,h,size):
     return np.asarray(Image.open(f'{SRC}/{k}.png').convert('RGB').crop((x,y,x+w,y+h)).resize(size,Image.LANCZOS),np.float32)/255@L
@@ -92,7 +92,9 @@ def palette(p,day):
     if day:
         deep=c*hx('#d8ccd8')
         return dict(sky=[deep,c,mix(c,r,.62)],far=[mix(c,deep,.3),mix(c,r,.62),mix(r,w,.45)],near=[c*hx('#c4b0c4'),mix(c,r,.58),mix(r,w,.5),w],light=mix(r,w,.35),glow=.5)
-    return dict(sky=[c*.62,c,mix(c,r,.34)],far=[c*.9,mix(c,r,.34),mix(c,r,.72)],near=[c*.7,mix(c,r,.42),r,mix(r,hx('#ffe9c8'),.6)],light=r,glow=.38)
+    # a cold light gets a warm one under it, like the smoke of a launch at night
+    e=hx(p.get('ember','#ff8a5c')); e=e if r[2]>r[0] else r
+    return dict(sky=[c*.62,c,mix(c,mix(r,e,.35),.36)],far=[c*.9,mix(c,r,.36),mix(mix(c,r,.6),e,.45)],near=[c*.7,mix(mix(c,r,.45),e,.12),mix(r,e,.78),mix(e,hx('#ffe9c8'),.62)],light=mix(r,hx('#fff0dc'),.25),glow=.34)
 def lay(base,m,col,a):
     k=a[...,None]; base[:]=base*(1-k)+col*k; m[:]=1-(1-m)*(1-a)
 def waves(seed,y0,C,sun):
@@ -137,7 +139,7 @@ def world(p,day):
     for col,b in hs[2:3]: lay(front,m,col,b) if p.get('sunk') else None
     if kind in('clouds','plume'):
         put(front,m,cloud(*big,flip,(.60,.52)),(.47 if flip else -.05,.62),C['near']); put(front,m,cloud(*big,not flip,(.62,.56)),(-.05 if flip else .47,.60),C['near'])
-        put(front,m,cloud(200,1100,1500,1140,flip,(.66,.52),mid=True),(.17,.66 if kind=='clouds' else .74),C['near'])
+        put(front,m,cloud(200,1100,1500,1140,flip,(.66,.52),mid=True),(.17,.66 if kind=='clouds' else .86),C['near'])
     elif kind=='sea':
         col,_=waves(seed+5,.60,C,sun[0]); y=p.get('water',.84); lay(front,m,col,ss(-.012,.018,yy-y-.012*np.sin(xx*38+seed)-.008*np.sin(xx*91)+strokes*.02))
     elif kind=='hills':

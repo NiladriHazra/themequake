@@ -9,7 +9,7 @@
   import { tiles } from "$lib/tiles";
   import { stage } from "$lib/stage.svelte";
 
-  let { id, soon = false }: { id: string; soon?: boolean } = $props();
+  let { id, soon = false, turn = true }: { id: string; soon?: boolean; /** It may play when it is on screen. */ turn?: boolean } = $props();
   let film: HTMLVideoElement;
   // over the picture only while it shows the very same frame or has gone on from there, so the two never mix
   let live = $state(false);
@@ -70,14 +70,20 @@
   // no film: the picture is enough, and the others get its turn
   let gone = false;
   const lost = () => ((gone = true), seen(self, false));
+  let inside = $state(false);
+  $effect(() => seen(self, inside && turn));
 
   onMount(() => {
     if (calm()) return;
-    const eye = new IntersectionObserver(([x]) => seen(self, !gone && x!.intersectionRatio > 0.6), { threshold: [0, 0.6, 0.61] });
+    const eye = new IntersectionObserver(([x]) => (inside = !gone && x!.intersectionRatio > 0.6), { threshold: [0, 0.6, 0.61] });
     eye.observe(film);
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
-    const aim = (ev: Event) => ((over = ev.type === "pointerenter"), point(self, over));
+    const aim = (ev: Event) => {
+      if (ev.type === "pointerenter" ? !turn : !over) return;
+      over = ev.type === "pointerenter";
+      point(self, over);
+    };
     const mouse = matchMedia("(hover: hover)").matches;
     if (mouse) for (const k of ["pointerenter", "pointerleave"]) host?.addEventListener(k, aim);
     return () => {
