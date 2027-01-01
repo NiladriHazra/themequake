@@ -23,13 +23,13 @@ float ch; float sm(vec2 p){ return vn(p)*.72+vn(p*1.9+5.)*.28; }
 float far(vec2 q){ vec4 f=texture(u_field,vec2(q.x,u_size.y-q.y)/u_size); float a=mix(f.x,f.z,ss(3.,26.,f.x)*.9),b=mix(f.y,f.w,ss(3.,26.,f.y)*.9); return mix(a,b,ch); }
 float hard(vec2 q){ vec4 f=texture(u_field,vec2(q.x,u_size.y-q.y)/u_size); return mix(f.x,f.y,ch); }
 void main(){ start(); vec2 P=v_uv*u_size; float U=u_unit; ch=ss(.40,.60,t); 
-  float env=io(t/.15)*io((1.-t)/.17); float d0=far(P); 
+  float env=io(t/.15)*io((1.-t)/.36); float d0=far(P); 
   // the paint is wet: the further from a letter, the more it has run
   vec2 n=P/(210.*U); vec2 w=vec2(sm(n+vec2(T*.22,3.)),sm(n+vec2(8.,-T*.19)))-.5; vec2 w2=vec2(sm(n*.8+w*1.9+T*.10),sm(n*.8+w*1.9+vec2(5.,2.)-T*.09))-.5; float run=ss(4.,150.,d0/U)*u_flow; float d=far(P+(w*120.+w2*170.)*U*run); d=mix(d0,d,ss(0.,30.,d0/U)); d+=(w2.x*80.+w.y*34.)*U*run; d=max(d,0.);
   float K=.26*u_size.y; float g1=io((t-.03)/.47)*.985,g2=io((1.-t-.02)/.46)*.985; float R1=K*g1/(1.-g1),R2=K*g2/(1.-g2); float R=min(R1,R2)+ (t<=0.||t>=1.?-9.:0.); 
   vec3 page=t<.5?Was(toU(P)):Next(toU(P)); vec3 c=page; float px=1./u_px; 
   // rings
-  float bw=30.*U*u_band; float x=(d-T*46.*U)/bw; x+=.30*sin(x*1.9+w2.x*5.); vec2 gx=vec2(dFdx(x),dFdy(x)); float G=max(length(gx)*u_px,.35/bw); float i=floor(x),f=fract(x); vec3 a=paint(i*3.+700.),b=mate(i*3.+700.); float grain=vn(P*1.9)*.6+vn(P*.75)*.4; vec3 ring=mix(a,b,ss(.15,1.,f+.30*(grain-.5))); ring*=1.+.13*(ss(.0,.3,f)-1.)*1.; 
+  float bw=30.*U*u_band; float x=(d-T*104.*U)/bw; x+=.30*sin(x*1.9+w2.x*5.); vec2 gx=vec2(dFdx(x),dFdy(x)); float G=max(length(gx)*u_px,.35/bw); float i=floor(x),f=fract(x); vec3 a=paint(i*3.+700.),b=mate(i*3.+700.); float grain=vn(P*1.9)*.6+vn(P*.75)*.4; vec3 ring=mix(a,b,ss(.15,1.,f+.30*(grain-.5))); ring*=1.+.13*(ss(.0,.3,f)-1.)*1.; 
   float pen=(1.25+.9*vn(P/(26.*U)))*U; float edge=min(f,1.-f)/G; ring=mix(u_line,ring,ss(pen-.6*px,pen+.6*px,edge)); 
   // old poster ink: thin in places, and never quite flat
   ring*=1.-.10*(fbm(P/(7.*U))-.5)-.05*grain; ring=mix(ring,vec3(.96,.88,.72),.16*ss(.66,.80,fbm(P/(3.1*U)+9.))); 
