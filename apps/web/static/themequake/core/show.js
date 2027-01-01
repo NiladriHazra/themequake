@@ -28,19 +28,27 @@ export function beats(p) {
 }
 
 /**
- * How big the picture is worked out, next to the screen. It is found out once, before anything plays, by timing the real thing on this machine.
- * It only steps down while an effect runs, and only when several frames in a row came late, so nothing is seen to change.
+ * How big the picture is worked out, next to the screen. A first look at this machine is taken before anything plays.
+ * It steps down when several of the last frames came late, and back up after a run without trouble, but never again to a size that was too much.
  */
 const STEPS = [1, 0.86, 0.74, 0.62, 0.5];
-export const work = { step: 0, known: false, ms: 0 };
+export const work = { step: 0, known: false, ms: 0, most: 0 };
 const late = [];
+let trouble = 0;
 function watch(dt) {
-  late.push(dt > 0.0215 ? 1 : 0);
+  const slow = dt > 0.0215 ? 1 : 0;
+  trouble += slow;
+  late.push(slow);
   if (late.length > 10) late.shift();
   if (late.reduce((a, b) => a + b, 0) < 4) return;
   late.length = 0;
   work.step = Math.min(STEPS.length - 1, work.step + 1);
+  work.most = Math.max(work.most, work.step);
 }
+const rested = () => {
+  if (trouble < 4 && work.step > work.most) work.step--;
+  late.length = trouble = 0;
+};
 
 let shots = null;
 // scenes set up before anybody asks, so a click has nothing to wait for
@@ -154,31 +162,24 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     if (two && !work.known) time();
     return at;
   };
-  // draws the busiest moments at full size and waits for the graphics card each time. a frame may take just over half of what there is
+  // draws the busiest moment at full size and waits for the graphics card each time. a card at rest is slow to wake, so only the best of many counts
   const time = () => {
-    const dot = new Uint8Array(4);
-    const cost = () => {
-      let worst = 0;
-      for (const t of fx.busy || [0.25, 0.4, 0.55]) {
-        let best = 1e9;
-        for (let i = 0; i < 3; i++) {
-          const from = performance.now();
-          at(t, t * fx.seconds, 0.003);
-          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
-          best = Math.min(best, performance.now() - from);
-        }
-        worst = Math.max(worst, best);
-      }
-      return worst;
-    };
-    for (work.step = 0; ; work.step++) {
-      work.ms = cost();
-      if (work.ms < 9.5 || work.step === STEPS.length - 1) break;
-      // no use trying a size that can't be enough
-      while (work.step < STEPS.length - 2 && work.ms * (STEPS[work.step + 1] / STEPS[work.step]) ** 2 > 13) work.step++;
+    const dot = new Uint8Array(4), began = performance.now(), busy = fx.busy ?? 0.5;
+    work.ms = 1e9;
+    for (let i = 0; i < 12 && performance.now() - began < 180; i++) {
+      const from = performance.now();
+      work.step = 0;
+      at(busy, busy * fx.seconds, 0.003);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+      work.ms = Math.min(work.ms, performance.now() - from);
     }
+    while (work.step < STEPS.length - 1 && work.ms * STEPS[work.step] ** 2 > 11) work.step++;
     work.known = true;
+    // the next size down is made ready as well: making it in the middle of a run would be the stutter it is there to prevent
+    const mine = work.step;
+    for (const s of [Math.min(STEPS.length - 1, mine + 1), mine]) (work.step = s), at(busy, busy * fx.seconds, 0.003);
   };
+  at.sized = two;
   at.free = () => made.forEach((m) => m.free());
   return at;
 }
@@ -226,7 +227,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
           // a slow frame stretches the moment instead of skipping it
           const dt = last === null ? 0 : sat((time - last) / 1000, 0, 0.034);
           last = time;
-          if (sec > 0.1) pace(dt), watch(dt);
+          if (sec > 0.1) pace(dt), draw.sized && watch(dt);
           sec += dt;
           const step = (dt * me.dir * site.speed) / length;
           t = sat(t + step);
@@ -245,6 +246,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } finally {
     now = null;
+    rested();
     away();
     later(300);
   }

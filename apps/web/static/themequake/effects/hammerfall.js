@@ -87,7 +87,7 @@ export default define({
     shake: { label: "Shake", min: 0, max: 2, step: 0.05, value: 1 },
   },
   make: (gl) => ({ back: quad(gl, back), air: quad(gl, BOLT + air), glass: solid(gl, V, F), way: solid(gl, `\n#define WAY${V}`, "in vec2 v_way; void main(){ o=vec4(v_way,0.,1.); }"), cloud: quad(gl, cloud), glow: quad(gl, glow), crumb: program(gl, HEAD + SPARKS, HEAD + crumb), hammer: sculpt(gl, hammer) }),
-  busy: [0.24, 0.42, 0.55],
+  busy: 0.55,
   scene({ k: kit, gl, tools, full, core, mesh, w, h, ox, oy, unit, opts }) {
     const mx = Math.min(w * 0.3, h * 0.34);
     const hit = [sat(ox, mx, w - mx), sat(oy, h * 0.34, h * 0.66)];
