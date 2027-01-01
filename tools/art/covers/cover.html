@@ -83,9 +83,9 @@
         const mid = EDGE + tall[0] * k + GAP / 2;
         document.body.insertAdjacentHTML("beforeend", `<div class="note" style="top:${OUT + mid - 14}px"><svg viewBox="0 0 52 28" width="52" height="28"><path fill="currentColor" fill-rule="evenodd" d="M14 0h24a14 14 0 0 1 0 28h-24a14 14 0 0 1 0-28zM${dark ? 28.5 : 4.5} 14a9.5 9.5 0 0 0 19 0a9.5 9.5 0 0 0-19 0z"/></svg><span>${say}</span></div>`);
       };
-      window.take = async (id, dark, { opts = {}, from = "center", bloom = 1 }) => {
-        const { default: fx } = await import(`/themequake/effects/${id}.js`);
-        const made = fx(opts), play = made.fx.scene;
+      window.take = async (id, dark, { fx, opts = {}, from = "center", bloom = 1 }) => {
+        const { default: effect } = await import(`/themequake/effects/${fx || id}.js`);
+        const made = effect(opts), play = made.fx.scene;
         // a still has no use for the jolt of a hit, which only smears it
         made.fx = { ...made.fx, scene: (c) => { const draw = play(c); return (...a) => { const o = draw(...a) || {}; return { ...o, bloom: (o.bloom || 0) * bloom, shake: undefined, split: undefined }; }; } };
         window.at = await hold(made, { toDark: !dark, from });
