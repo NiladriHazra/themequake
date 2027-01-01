@@ -107,16 +107,19 @@ export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
     await Promise.race([Promise.all(few.map((one) => one.done)), turn(() => build(gl, few), rank, tag)]);
   }
 }
-// nothing is asked before the card has finished everything: an answer from a busy card takes as long as all it still has to do, and the page waits with it
+// three steps that never overlap: build, ask, draw. an answer from a card that is building or drawing takes as long as all it still
+// has to do, and the page waits with it. even choosing a program to draw with is a question the first time
 async function build(gl, list) {
   const todo = list.filter((one) => !one.read());
   for (const one of todo) one.start();
   gl.flush();
   const ext = gl.getExtension("KHR_parallel_shader_compile");
-  for (let left = todo; left.length && !gl.isContextLost(); await rest(4)) left = left.filter((one) => (ext && !one.linked(ext)) || dot(gl, one.start()));
+  for (const one of todo) while (ext && !one.read() && !gl.isContextLost() && !one.linked(ext)) await rest(12);
   await through(gl, false, 5000);
-  if (gl.isContextLost()) return;
-  for (const one of todo) one.read() || one.ask();
+  for (const one of todo) if (!one.read() && !gl.isContextLost()) one.ask(), await rest(0);
+  for (const one of todo) if (!gl.isContextLost()) dot(gl, one.start());
+  await through(gl, false, 5000);
+  for (const one of todo) one.tell();
 }
 
 // one dot of a picture nobody sees. everything that draws sets its own viewport. a graphics card only gets a shader ready for real when it draws with it
@@ -201,14 +204,13 @@ export function program(gl, vs, fs) {
       const u = gl.getActiveUniform(p, i);
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
-    tell();
   };
-  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR), read: () => !!info };
+  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR), read: () => !!info, tell: () => tell() };
   if (!making.has(gl)) making.set(gl, new Set());
   making.get(gl).add(me);
   unused.add(me);
   return (values) => {
-    if (!info) ask();
+    if (!info) ask(), tell();
     unused.delete(me);
     gl.useProgram(p);
     let unit = 0;
