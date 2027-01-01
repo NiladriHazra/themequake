@@ -1,5 +1,6 @@
 <script lang="ts">
   // every effect with its picture, so you see what you will get. point at one and it plays
+  import { cards } from "$lib/cards";
   import { effects, sets } from "$lib/effects";
   import Icon from "$lib/kit/Icon.svelte";
   import { tiles } from "$lib/tiles";
@@ -22,7 +23,7 @@
     {#each list as e (e.id)}
       <li>
         <button aria-current={e.id === ed.id || undefined} title={e.line} {@attach start} onpointerenter={(ev) => ev.pointerType === "mouse" && aim(e.id)} onpointerleave={() => aim("")} onclick={() => (ed.load(e.id), onpick?.())}>
-          <span><img src="{tiles}{e.id}.webp" alt="" loading="lazy" decoding="async" />{#if over === e.id}<video src="{tiles}{e.id}.mp4" autoplay muted loop playsinline></video>{/if}</span>
+          <span><img src="{tiles}{e.id}.webp" alt="" loading="lazy" decoding="async" />{#if over === e.id && cards[e.id]?.film !== false}<video src="{tiles}{e.id}.mp4" autoplay muted loop playsinline></video>{/if}</span>
           <em>{e.name}<small>{sets.find((s) => s.id === e.set)?.name}</small></em>
         </button>
       </li>

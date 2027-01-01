@@ -3,6 +3,7 @@
   // exactly there, all the way round, and stops where it began
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
+  import { cards } from "$lib/cards";
   import { find } from "$lib/effects";
   import { done, hush, point, seen } from "$lib/reel";
   import Cover from "$lib/site/Cover.svelte";
@@ -26,7 +27,7 @@
     new Promise<unknown>((ok) => {
       const e = find(id)!;
       const move = Math.round(e.fx.seconds * FPS);
-      start = (Math.round(e.best * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
+      start = (Math.round((cards[id]?.at ?? e.best) * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
       film.addEventListener("seeked", ok, { once: true });
       film.currentTime = start;
     });
@@ -68,14 +69,16 @@
   }
 
   // no film: the picture is enough, and the others get its turn
-  let gone = false;
+  // svelte-ignore state_referenced_locally
+  let gone = cards[id]?.film === false;
   const lost = () => ((gone = true), seen(self, false));
   let inside = $state(false);
   $effect(() => seen(self, inside && turn));
 
   onMount(() => {
     if (calm()) return;
-    const eye = new IntersectionObserver(([x]) => (inside = !gone && x!.intersectionRatio > 0.6), { threshold: [0, 0.6, 0.61] });
+    const e = find(id)!;
+    const eye = new IntersectionObserver(([x]) => (stage.sight(self, x!.intersectionRatio > 0.6 ? e : null), (inside = !gone && x!.intersectionRatio > 0.6)), { threshold: [0, 0.6, 0.61] });
     eye.observe(film);
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
@@ -88,6 +91,7 @@
     if (mouse) for (const k of ["pointerenter", "pointerleave"]) host?.addEventListener(k, aim);
     return () => {
       eye.disconnect();
+      stage.sight(self, null);
       seen(self, false);
       if (over) point(self, false);
       for (const k of ["pointerenter", "pointerleave"]) host?.removeEventListener(k, aim);
@@ -98,7 +102,8 @@
 </script>
 
 <Cover {id} {soon} />
-<video bind:this={film} class:live src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<!-- left out of the picture an effect starts from: what is under it is what the page comes back to -->
+<video data-themequake bind:this={film} class:live src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
   video {

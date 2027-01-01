@@ -4,8 +4,8 @@
   let { id, soon = false }: { id: string; soon?: boolean } = $props();
 </script>
 
-<img class="day" src="{tiles}{id}.webp" alt="" width="1280" height="720" loading={soon ? "eager" : "lazy"} decoding="async" />
-<img class="night" src="{tiles}{id}-night.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+<img class="day" src="{tiles}{id}.webp" alt="" width="1440" height="960" loading={soon ? "eager" : "lazy"} decoding="async" />
+<img class="night" src="{tiles}{id}-night.webp" alt="" width="1440" height="960" loading="lazy" decoding="async" />
 
 <style>
   img {

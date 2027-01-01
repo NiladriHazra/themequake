@@ -30,6 +30,8 @@
     border-radius: 8px;
     overflow: hidden;
     color: #24231f;
+    /* the words on the switches are part of the object, not of the page */
+    font-family: ui-sans-serif, system-ui, sans-serif;
     background: radial-gradient(90% 90% at 24% 0%, #ffffff5c, #fff0) var(--day);
     transition: background-color 0.45s var(--ease), color 0.3s;
   }
@@ -42,15 +44,16 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    opacity: 0;
+    /* the card goes dark exactly as far as the switch on it has */
+    opacity: var(--switch-night, 0);
     background: radial-gradient(90% 90% at 24% 0%, #ffffff12, #fff0) var(--night);
-    transition: opacity 0.45s var(--ease);
   }
   .tile:global(.dark) {
     color: #f1efe5;
   }
-  .tile:global(.dark)::before {
-    opacity: 1;
+  .tile:global(.dark)::before,
+  .tile:global(.dark) .late {
+    opacity: var(--switch-night, 1);
   }
   .pic {
     position: absolute;
@@ -60,20 +63,19 @@
   }
   .late {
     background-image: url("/page/switches/night.webp");
-    opacity: 0;
-    transition: opacity 0.6s var(--ease);
+    opacity: var(--switch-night, 0);
   }
-  .tile:global(.dark) .late {
-    opacity: 1;
-  }
-  /* glass is nothing without something behind it */
-  .photo :global(fieldset) {
+  /* the groove is a layer of its own, so that the drop can bend what shows through it */
+  .photo :global(fieldset)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     border-radius: 99px;
-    background: #f4efe67a;
-    backdrop-filter: blur(18px) saturate(1.5);
-    transition: background-color 0.45s;
+    pointer-events: none;
+    background: #f4efe66b;
+    backdrop-filter: blur(2px) saturate(1.25);
   }
-  .photo:global(.dark) :global(fieldset) {
+  .photo:global(.dark) :global(fieldset)::before {
     background: #0b162a80;
   }
   h3 {

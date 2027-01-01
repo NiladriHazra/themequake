@@ -107,8 +107,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Dreamy", set: { blur: 2.2, breath: 2.4, speed: 0.7 } },
   ],
   "page-turner": [
-    { name: "Old atlas", set: { one: "#2f6f6a", two: "#e9d9b0", curl: 1.5, pattern: 1 } },
-    { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
+    { name: "Old atlas", set: { sheets: 2, one: "#2f6f6a", two: "#e9d9b0", curl: 1.5, pattern: 1 } },
+    { name: "Flat colour", set: { sheets: 2, one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
   ],
   origami: [
     { name: "Big folds", set: { folds: 6, wave: 0.3 } },

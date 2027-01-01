@@ -14,6 +14,8 @@ export interface Control {
   ends?: [string, string];
   /** When a still says too little: the two pictures play from this moment to that one. */
   move?: [number, number];
+  /** Only shown once these are at least this much, because it would change nothing before. */
+  needs?: Record<string, number>;
   /** What the number counts, said after it. "%" shows 0.35 as 35. Left out, a value of 1 is a multiple. */
   unit?: string;
   min?: number;
@@ -78,7 +80,7 @@ export interface Pictures {
   w: number;
   h: number;
   dpr: number;
-  words: Box[];
+  words: Box[] | (() => Box[]);
 }
 export interface Film {
   (t: number, seconds?: number, shutter?: number): void;
@@ -104,6 +106,8 @@ export interface Hand {
 }
 /** An effect in your hand: drag it, stop it half way, change its settings while the page hangs there, then let it finish or fall back. */
 export function hand(effect: Made, options: { flip: (dark: boolean) => void; onmove?: (t: number, toDark: boolean, held: boolean) => void }): Hand;
+/** Gets these effects ready in quiet moments, first to last, so their first play starts at once. A new list takes the place of the old one. */
+export function early(effects: Made[]): void;
 export function shoot(force?: boolean): Promise<Pictures>;
 export function playing(): boolean;
 export function isDark(): boolean;

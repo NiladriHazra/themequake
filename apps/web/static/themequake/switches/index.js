@@ -67,10 +67,13 @@ class ThemeSwitch extends (globalThis.HTMLElement ?? Object) {
   #made = null;
   #flat = false;
   #theme = theme;
+  #part = null;
   // within="#card" changes that part of the page and nothing else
   #follow() {
     const at = this.getAttribute("within");
     const el = at && (this.closest(at) || document.querySelector(at));
+    // what belongs to the switch can follow its light: --switch-night goes from 0 to 1 as it does
+    this.#part = el || null;
     this.#theme = el ? part(el) : theme;
   }
   // one key for the whole page, but never while somebody is typing
@@ -90,7 +93,7 @@ class ThemeSwitch extends (globalThis.HTMLElement ?? Object) {
     const look = made || draw[asked] ? asked : isMade(asked) ? (isThree(asked) ? "three" : "plain") : "button";
     const say = { label: this.getAttribute("label") || ((/three|menu/.test(look) || isThree(look)) ? "Theme" : "Dark mode"), light: this.getAttribute("light") || "Light", dark: this.getAttribute("dark") || "Dark", system: this.getAttribute("system") || "System" };
     this.innerHTML = made ? markup(look, `tq-switch-${++count}`, say) : draw[look](`tq-switch-${++count}`, say, this.hasAttribute("names"));
-    if (made) this.#made = make(this.firstElementChild, look, say, (v) => this.#theme.set(v === true ? "dark" : v === false ? "light" : v, this.firstElementChild), () => ((this.#flat = true), this.#build(), this.#show()));
+    if (made) this.#made = make(this.firstElementChild, look, say, (v) => this.#theme.set(v === true ? "dark" : v === false ? "light" : v, this.firstElementChild), () => ((this.#flat = true), this.#part?.style.removeProperty("--switch-night"), this.#build(), this.#show()), this.#part && ((v) => this.#part.style.setProperty("--switch-night", v.toFixed(3))));
     const button = this.querySelector("button");
     if (look === "three" || (made && isThree(look))) {
       const set = this.querySelector("fieldset");

@@ -58,6 +58,8 @@
   const groups = $derived.by(() => {
     const out: Group[] = [];
     for (const [key, c] of Object.entries(ed.e.fx.controls)) {
+      // it would change nothing yet
+      if (Object.entries(c.needs ?? {}).some(([k, least]) => Number(ed.opts[k]) < least)) continue;
       const name = c.group ?? (c.type === "color" ? "Colour" : "Shape");
       const g = out.find((o) => o.name === name);
       g ? g.rows.push([key, c]) : out.push({ name, rows: [[key, c]] });
