@@ -226,7 +226,7 @@ export function sculpt(gl, model) {
         // rough rows count from the bottom, page rows from the top
         const near1 = { u_rough: first.t.tex, u_fine: [q[0], q[3], first.W / bw, -first.H / bh], u_mode: 0, u_alpha: alpha };
         // hair is by far the dearest thing here and soft anyway: fewer points for it leave the rest of the page sharp
-        const most = model.hair ? 0.75 + 0.5 * (base.scale || 1) : dpr;
+        const most = model.hair ? 0.55 + 0.5 * (base.scale || 1) : dpr;
         const dots = Math.min(dpr, most, Math.sqrt((points || fine.now) / (bw * bh)));
         if (!ahead && dots > dpr * 0.96) {
           gl.enable(gl.BLEND);
