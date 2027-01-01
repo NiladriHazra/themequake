@@ -42,6 +42,7 @@ import kaleidoscope from "$themequake/effects/kaleidoscope.js";
 import kintsugi from "$themequake/effects/kintsugi.js";
 import lavaLamp from "$themequake/effects/lava-lamp.js";
 import letterpress from "$themequake/effects/letterpress.js";
+import liftoff from "$themequake/effects/liftoff.js";
 import liquidEclipse from "$themequake/effects/liquid-eclipse.js";
 import liquidGlass from "$themequake/effects/liquid-glass.js";
 import louvre from "$themequake/effects/louvre.js";
@@ -126,6 +127,7 @@ const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
 export const effects: Entry[] = [
   row(webspinner, "webspinner", "animals", 0.61),
   row(hairline, "hairline", "everyday", 0.5),
+  row(liftoff, "liftoff", "space", 0.52),
   row(poster, "poster", "print", 0.3),
   row(zipper, "zipper", "things", 0.33),
   row(ringfall, "ringfall", "space", 0.5),

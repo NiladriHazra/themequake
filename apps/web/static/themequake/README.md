@@ -89,6 +89,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Iris | `iris.js` | A clean circle opens from the button. Quick enough to use every day. |
 | Joyride | `joyride.js` | A little yellow coupe drifts across the page, and night pours out of the tyre smoke. |
 | Deadweight | `deadweight.js` | Twenty kilos of iron lands on the page. Everything on it falls off. |
+| Liftoff | `liftoff.js` | A rocket climbs through the page, and its painted smoke clears on the other theme. |
 | Tide | `tide.js` | A wave slides up the page like a beach and leaves the new theme wet behind it. |
 | Moonhop | `moonhop.js` | A rabbit crosses on your own words. Night opens under every landing. |
 | Fluted Glass | `fluted-glass.js` | A heavy pane of ribbed glass slides across and bends one theme into the other. |

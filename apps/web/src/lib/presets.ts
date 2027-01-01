@@ -360,4 +360,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Pink paper", set: { paper: "#ff9db5" } },
     { name: "Stiff card", set: { bend: 0.15, grain: 0.4 } },
   ],
+  liftoff: [
+    { name: "Blue flame", set: { plume: "#5f8dff", fire: "#ffb05c" } },
+    { name: "Thick paint", set: { brush: 1.8, smoke: 1.3 } },
+  ],
 };
