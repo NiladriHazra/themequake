@@ -16,12 +16,12 @@
   const how = $derived(flavours.find((f) => f.id === prefs.how)!.name);
   // getting an effect ready costs a moment, so only for a pointer that stays
   let wait = 0;
-  const near = () => (wait = window.setTimeout(() => stage.near(e), 160));
+  const near = () => (wait = window.setTimeout(() => stage.near(e), 80));
   const off = () => clearTimeout(wait);
 </script>
 
 <article>
-  <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onclick={(ev) => stage.show(e.id, ev)}>
+  <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onfocus={near} onblur={off} onclick={(ev) => stage.show(e.id, ev)}>
     <Film id={e.id} {soon} />
   </button>
   <h3 class="serif">{e.name}</h3>

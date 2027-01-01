@@ -1,9 +1,9 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
-import { capture, warmCapture } from "./capture.js";
-import { away, begin, blend, end, fit, mesh, picture, sat, ss, stage } from "./gl.js";
+import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
+import { away, begin, blend, compiled, end, fit, mesh, picture, sat, ss, stage, through } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
-import { surfaces, words } from "./words.js";
+import { small, surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
 import { fetchCast } from "./cast.js";
 
@@ -75,25 +75,59 @@ let shots = null;
 // scenes set up before anybody asks, so a click has nothing to wait for
 const ready = new Map();
 let busy = null;
+// the pictures in hand are of the page as it is now
+const fresh = () => !busy && shots?.key === view().key && !stale() && unchanged(prints);
 /** Takes both pictures of the page now, unless it still has them. */
 export function shoot(force) {
   const v = view();
   if (!force && shots?.key === v.key) return Promise.resolve(shots);
   // a picture being taken of a page that has since changed is no use: wait for it, then look again
-  if (busy) return force && stale ? busy.then(() => shoot(true)) : busy;
+  if (busy) return force && stale() ? busy.then(() => shoot(true)) : busy;
   return (busy = (async () => {
     const k = stage();
-    stale = false;
-    const pics = await capture(v.w, v.h, v.dpr);
+    const pics = await capture(v.w, v.h, v.dpr, () => ((dirty = false), touched.clear()));
+    seen = pics.seen;
+    prints = pics.prints;
+    await breathe();
+    const tex = [];
+    for (const [i, p] of pics.entries()) tex.push(picture(k.gl, p, shots?.tex[i])), await breathe();
+    const look = small(pics, v.w, v.h);
+    let list = null;
     for (const p of ready.values()) p.then((d) => d.free(), () => {});
     ready.clear();
-    shots = { ...v, tex: pics.map((p, i) => picture(k.gl, p, shots?.tex[i])), words: surfaces(words(v.w, v.h), pics, v.w, v.h), rgb: [ground(false).rgb, ground(true).rgb] };
+    shots = { ...v, tex, words: () => (list ||= surfaces(words(v.w, v.h), look, v.w, v.h)), rgb: [ground(false).rgb, ground(true).rgb] };
     return shots;
   })().finally(() => (busy = null)));
 }
 
 // something on the page is not what it was when the picture was taken
-let stale = false;
+let dirty = false, seen = null, prints = [];
+const touched = new Set();
+// only what was in the picture or would be in it now counts. it is looked up when somebody asks, not at every change
+function stale() {
+  if (!dirty && touched.size) {
+    for (const el of touched) {
+      const b = el.getBoundingClientRect();
+      if (b.bottom > 0 && b.top < innerHeight && (b.width || b.height)) {
+        dirty = true;
+        break;
+      }
+    }
+    touched.clear();
+  }
+  return dirty;
+}
+function note(all) {
+  if (dirty || now) return;
+  for (const m of all) {
+    const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    // it is left out from now on, or no longer
+    const turned = m.attributeName === "data-themequake";
+    if (!el || (!turned && el.closest("[data-themequake]")) || [...m.addedNodes, ...m.removedNodes].some((n) => n.dataset?.themequake !== undefined)) continue;
+    if (!seen || seen.has(el) || touched.size > 300) return void ((dirty = true), touched.clear());
+    touched.add(el);
+  }
+}
 let next = null;
 let timer = 0;
 // a page that is being scrolled is left alone: no picture of it, nothing set up. that waits until a hand moves over it again
@@ -108,12 +142,43 @@ const later = (ms = 220) => {
     ahead(origin(null));
   }, { timeout: 900 }), ms);
 };
-const ahead = (from, force) => shoot(force).then((p) => prepare(next.fx, next.opts, p, from, !isDark())).then((d) => d.warm(() => !idle() || d.dead)).then((d) => idle() && !d.dead && d.steady()).catch(() => {});
+const ahead = (from) => shoot(!fresh()).then((p) => prepare(next.fx, next.opts, p, from, !isDark())).then((d) => d.warm(() => !idle() || d.dead)).then((d) => idle() && !d.dead && d.steady()).catch(() => {});
+
+// effects somebody may press soon, got ready one at a time in quiet moments: files, shaders, and a few moments drawn on a page the size of a stamp
+let line = [], walking = false, rolled = 0;
+const quiet = () => !now && !busy && !document.hidden && performance.now() - rolled > 400;
+/** Gets these effects ready in quiet moments, first to last. A new list takes the place of the old one. */
+export function early(list) {
+  listen();
+  // the one on the button always comes first
+  line = [next, ...list].filter((e) => e && !stage().hot.has(e.fx.id));
+  if (!walking) (walking = true), walk().finally(() => (walking = false));
+}
+async function walk() {
+  while (line.length) {
+    while (!quiet()) await new Promise((r) => setTimeout(r, 200));
+    const e = line.shift();
+    if (!e || stage().hot.has(e.fx.id)) continue;
+    try {
+      const k = stage();
+      k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
+      const d = await scene(e.fx, e.opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true });
+      if (quiet()) await d.warm(() => !quiet(), false);
+      d.free();
+      if (!k.hot.has(e.fx.id) && !line.length) line.push(e);
+    } catch (err) {
+      // it says what is wrong when it is played
+      stage().hot.add(e.fx.id);
+    }
+    await new Promise((r) => setTimeout(r, 60));
+  }
+}
 let listening = false;
 function listen() {
   if (listening) return;
   listening = true;
   addEventListener("scroll", () => {
+    rolled = performance.now();
     if (now) return now.cut();
     hands = wanted = false;
     clearTimeout(timer);
@@ -125,15 +190,14 @@ function listen() {
     hands = true;
     if (wanted) later(120);
   }, { passive: true });
-  addEventListener("input", (e) => e.target.closest?.("[data-themequake]") || (stale = true), true);
+  addEventListener("input", (e) => e.target.closest?.("[data-themequake]") || (dirty = true), true);
   // looked at again only when a hand comes near the button, so a busy page costs nothing
-  new MutationObserver((all) => {
-    if (!now && all.some((m) => !(m.target.closest?.("[data-themequake]") || [...m.addedNodes, ...m.removedNodes].some((n) => n.dataset?.themequake !== undefined)))) stale = true;
-  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+  watcher.note = note;
+  (watcher.eye = new MutationObserver(note)).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   const near = (e) => {
-    if (now || !next || (!stale && shots?.key === view().key)) return;
+    if (now || !next) return;
     const el = pressed(e.target);
-    if (el) (hands = true), ahead(origin(el), true);
+    if (el && !fresh()) (hands = true), ahead(origin(el));
   };
   addEventListener("pointerover", near, { passive: true });
   addEventListener("focusin", near);
@@ -144,24 +208,6 @@ const program = (k, fx) => {
   return k.made.get(fx.id);
 };
 
-// waits for the graphics card to finish without holding up the page, and says how long that took
-function through(gl, exact) {
-  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
-  gl.flush();
-  return new Promise((done) => {
-    const look = () => {
-      const ms = performance.now() - from;
-      if (ms < 400 && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
-      gl.deleteSync(sync);
-      pipe?.port1.close();
-      done(ms);
-    };
-    const again = () => (pipe ? pipe.port2.postMessage(0) : setTimeout(look, 4));
-    if (pipe) pipe.port1.onmessage = look;
-    again();
-  });
-}
-
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
 export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {
   const k = stage();
@@ -169,14 +215,16 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const { gl } = k;
   const unit = sat(Math.min(h, w * 1.2) / 900, 0.12, 1.5);
   const tools = program(k, fx);
+  await compiled(gl);
   const night = fx.mirror ? true : toDark;
   // a mirrored effect always tells the story of the dark, and light is that story run backwards
   const from = night ? 0 : 1;
   const base = { u_size: [w, h], u_o: origin, u_unit: unit, u_px: dpr, u_old: tex[from], u_new: tex[1 - from], u_ink: rgb[from], u_ground: rgb[1 - from], u_dark: night ? 1 : 0 };
   const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - origin[0], y - origin[1])));
   const made = [];
-  const ctx = { k, gl, tools, w, h, dpr, unit, ox: origin[0], oy: origin[1], reach, night, opts, words, core: open, full: k.full, mesh: (...a) => (made.push(mesh(gl, ...a)), made.at(-1)) };
+  const ctx = { k, gl, tools, w, h, dpr, unit, ox: origin[0], oy: origin[1], reach, night, opts, get words() { return typeof words === "function" ? words() : words; }, core: open, full: k.full, mesh: (...a) => (made.push(mesh(gl, ...a)), made.at(-1)) };
   const film = fx.scene(ctx);
+  await compiled(gl);
   // an effect in two halves does its small pictures first, so the big one is opened once and never left half way
   const draw = typeof film === "function" ? film : film.draw;
   const mine = work(fx.id);
@@ -217,14 +265,16 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     c.drawImage(k.canvas, 0, k.canvas.height - H, W, H, 0, 0, W, H);
   };
   /** Runs a few moments very small, so the first real frame has nothing left to get ready. A little at a time, and it ends when `stop` says so. */
-  at.warm = async (stop = () => false) => {
-    for (const t of [0.02, 0.35, 0.75]) {
-      if (stop() || at.hot) return at;
+  at.warm = async (stop = () => false, timed = true) => {
+    for (const t of [0.02, 0.2, 0.35, 0.55, 0.75]) {
+      if (stop()) return at;
+      if (at.hot) break;
       end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
       await through(gl);
     }
     at.hot = true;
-    if (!mine.known) await time(stop);
+    k.hot.add(fx.id);
+    if (timed && !mine.known) await time(stop);
     return at;
   };
   // draws the busiest moment at full size and sees how long the graphics card takes. a card at rest is slow to wake, so only the best of many counts
@@ -259,6 +309,8 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   };
   // the size may have changed since this was made: its pictures are best made before the click
   at.steady = () => (at(0.001, 0), at);
+  // never played here before and nobody saw it coming: what the graphics card has to prepare is better waited for than stumbled over half way
+  at.first = (stop) => (k.hot.has(fx.id) ? at : at.warm(stop, false));
   at.free = () => ((at.dead = true), made.forEach((m) => m.free()));
   return at;
 }
@@ -292,9 +344,10 @@ async function run(fx, opts, { toDark, origin, flip }) {
   now = me;
   try {
     const v = view();
-    const pics = shots?.key === v.key && !stale ? shots : await shoot(true);
+    const pics = fresh() ? shots : await shoot(true);
     if (me.over) return flip();
     const draw = await prepare(fx, opts, pics, origin, toDark);
+    await draw.first(() => me.over);
     const k = stage();
     const length = fx.seconds / (opts.speed || 1);
     await new Promise((done, fail) => {
@@ -334,7 +387,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
 
 /** Holds one moment of an effect over the page: for a test or a poster. Call the result with t, or with nothing to let go. */
 export async function hold(effect, { toDark = !isDark(), from } = {}) {
-  const pics = await shoot(stale);
+  const pics = await shoot(stale());
   const draw = await scene(effect.fx, effect.opts, { ...pics, origin: origin(null, from), toDark });
   const k = stage();
   return (t, sec = t * effect.fx.seconds, shut = 0) => {
@@ -361,11 +414,12 @@ export function hand(effect, { flip, onmove = () => {} } = {}) {
     mine.cut = () => drop(mine, mine.dir > 0);
     now = me = mine;
     const build = async () => {
-      mine.pics ||= await (shots?.key === view().key && !stale ? shots : shoot(true));
+      mine.pics ||= await (fresh() ? shots : shoot(true));
       while (!mine.free && mine.built !== version) {
         const v = version;
         const m = made;
         const draw = await prepare(m.fx, m.opts, mine.pics, mine.at, toDark);
+        await draw.first(() => mine.free);
         Object.assign(mine, { draw, made: m, built: v });
       }
     };
@@ -483,6 +537,7 @@ export function define(fx) {
         await Promise.all([fx.rust && loadCore(), warmCapture(), ...(fx.cast || []).map(fetchCast)]);
         program(stage(), fx);
         later(60);
+        early(line);
       },
       play: (click) => run(fx, opts, click),
       turn: () => !!now && ((now.dir *= -1), true),
