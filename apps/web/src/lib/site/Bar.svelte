@@ -22,10 +22,12 @@
     <Stars />
     {@render children?.()}
     {#if small && !stage.panel}
-      <div class="switch" title="On the switch: {stage.e.name}"><span>{stage.e.name}</span><Sky /></div>
+      <div class="switch" title="On the switch: {stage.e.name}"><span>{stage.e.name}</span><i></i></div>
     {/if}
   </div>
 </header>
+<!-- outside the header, so it stays in front of the page while the page is being taken apart -->
+{#if small && !stage.panel}<div class="float" data-themequake><Sky /></div>{/if}
 
 <style>
   header {
@@ -76,6 +78,24 @@
     white-space: nowrap;
     animation: in 0.45s var(--spring);
   }
+  .switch i {
+    width: 99px;
+    height: 48px;
+  }
+  .float {
+    position: fixed;
+    z-index: 2147483100;
+    top: 0;
+    right: var(--edge);
+    display: flex;
+    align-items: center;
+    height: var(--bar-h);
+    pointer-events: none;
+    animation: in 0.45s var(--spring);
+  }
+  .float > :global(*) {
+    pointer-events: auto;
+  }
   @keyframes in {
     from {
       translate: 24px 0;
@@ -105,7 +125,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .switch {
+    .switch,
+    .float {
       animation: none;
     }
   }

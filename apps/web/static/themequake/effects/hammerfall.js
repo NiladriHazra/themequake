@@ -1,4 +1,4 @@
-import { BOLT, HEAD, blend, hex, program, quad, rng, sat, solid, ss } from "../core/gl.js";
+import { BOLT, HEAD, aside, blend, hex, program, quad, sat, solid, ss } from "../core/gl.js";
 import { sculpt } from "../core/clay.js";
 import { define } from "../core/show.js";
 import { SPARKS, seeds } from "../core/trail.js";
@@ -10,29 +10,48 @@ const TAU = Math.PI * 2;
 const air = `uniform vec3 u_tint; uniform vec2 u_hit,u_tip; uniform float u_k,u_bolts;
 void main(){ vec2 p=toU(v_uv*u_size),tip=toU(u_tip); float A=u_size.x/u_size.y,b=0.,when=ss(.07,.2,u_t)*(1.-ss(.3,.56,u_t));
   if(when<=0.) discard;
-  for(int i=0;i<12;i++){ float f=float(i); if(f>=u_bolts) break; float s=floor(u_sec*17.+f*.37)+f*13.; if(u_k<0.&&hash(s)>.42) continue;
-    vec2 sky=vec2((hash(s+f)-.5)*2.6*A,1.2),m=mix(sky,tip,.45); b+=bolt(p,sky,tip,s)*(.5+.9*hash(s+2.)); b+=.4*bolt(p,m,m+vec2(hash(s+4.)-.5,-.5)*.9,s+3.); }
+  for(int i=0;i<12;i++){ float f=float(i); if(f>=u_bolts) break; float w=u_sec*12.+f*.37,s=floor(w)+f*13.,on=ss(0.,.18,fract(w))*(1.-ss(.35,1.,fract(w)))*1.35; if(u_k<0.&&hash(s)>.42) continue;
+    vec2 sky=vec2((hash(s+f)-.5)*2.6*A,1.2),m=mix(sky,tip,.45); b+=on*bolt(p,sky,tip,s)*(.5+.9*hash(s+2.)); b+=on*.4*bolt(p,m,m+vec2(hash(s+4.)-.5,-.5)*.9,s+3.); }
   b=min(b*when,3.5); vec3 c=mix(u_tint,vec3(1.),sat(b*.5))*(b*b*1.5+b*.22); o=vec4(c,0.); }`;
 
-const back = `uniform vec3 u_tint; uniform vec2 u_hit; uniform float u_k,u_storm;
+const cloud = `void main(){ o=vec4(fbm(toU(v_uv*u_size)*1.4+vec2(u_sec*.35,-u_sec*.1)),0.,0.,1.); }`;
+// puts a smaller picture back as light
+const glow = `uniform sampler2D u_a; void main(){ vec4 c=texture(u_a,vec2(v_uv.x,1.-v_uv.y)); o=vec4(c.rgb,0.); }`;
+
+const back = `uniform vec3 u_tint; uniform vec2 u_hit; uniform float u_k,u_storm; uniform sampler2D u_cloud;
 void main(){ vec2 p=v_uv*u_size; vec3 c;
-  if(u_k<=0.){ float s=ss(0.,.26,u_t)*u_storm,cl=fbm(toU(p)*1.4+vec2(u_sec*.35,-u_sec*.1)); c=was(p)*(1.-s*(.12+.42*cl)); c+=u_tint*step(.7,vn(vec2(floor(u_sec*17.),2.)))*s*.3*(1.-cl); }
+  if(u_k<=0.){ float s=ss(0.,.26,u_t)*u_storm,cl=texture(u_cloud,vec2(v_uv.x,1.-v_uv.y)).r; c=was(p)*(1.-s*(.12+.42*cl)); c+=u_tint*ss(.5,.9,vn(vec2(u_sec*6.,2.)))*s*.3*(1.-cl); }
   else { vec2 d=p-u_hit; float r=length(d)/u_size.y,w=(r-u_k*2.6)*9.,ring=exp(-w*w)*exp(-u_k*4.);
     c=next(p-d/max(length(d),1.)*ring*34.*u_unit)*(1.-.5*exp(-u_k*4.)); c+=u_tint*ring*.55+u_tint*exp(-u_k*6.)*(.05/(r+.04)); }
   o=vec4(c,1.); }`;
 
 const V = `
 layout(location=0) in vec2 a_p; layout(location=1) in vec2 a_m; layout(location=2) in vec3 a_k; layout(location=3) in vec2 a_n;
-uniform vec2 u_hit; uniform float u_k,u_force,u_spin,u_thick,u_cast; out vec2 v_p; out vec3 v_n,v_w; out vec3 v_e;
-void main(){ vec2 d=a_m-u_hit; float H=u_size.y,R=length(d)/H,r1=a_k.z,r2=fract(r1*57.),r3=fract(r1*311.),r4=fract(r1*1733.);
+uniform vec2 u_hit; uniform float u_k,u_force,u_spin,u_thick,u_cast; 
+#ifdef WAY
+uniform float u_was; out vec2 v_way;
+#else
+out vec2 v_p; out vec3 v_n,v_w; out vec3 v_e;
+#endif
+vec3 w,nn; float qq;
+void fly(float k){ vec2 d=a_m-u_hit; float H=u_size.y,R=length(d)/H,r1=a_k.z,r2=fract(r1*57.),r3=fract(r1*311.),r4=fract(r1*1733.);
   // the cracks run first, the glass hangs for a blink, and then it all lets go
-  float q=max(u_k-.13-.075*R-.05*r1,0.)*1.7; vec2 dir=d/max(length(d),1.); float push=(1.-exp(-q*4.2))*.36*u_force/(.42+R);
+  float q=max(k-.13-.075*R-.05*r1,0.); q*=1.7*q/(q+.06); vec2 dir=d/max(length(d),1.); float push=(1.-exp(-q*4.2))*.36*u_force/(.42+R);
   // it opens at once and then everything is pulled down
   vec3 at=vec3(a_m+dir*(.26+.3*r2)*push*H+vec2(0.,1.9*q*q*H),(.32+1.1*r3*r3+.05)*push*H*1.1);
   vec3 ax=normalize(vec3(-dir.y,dir.x,(r4-.5)*1.5)+1e-3); float an=q*(.9+3.4*r2)*u_force*u_spin*(r3>.25?1.:-1.); mat3 M=spin(ax,an);
   float z=a_k.x>.5?0.:a_k.x<-.5?-u_thick:(a_k.y>0.?0.:-u_thick); vec3 l=vec3((a_p-a_m)*(1.-.004*ss(0.,.05,q)),z*ss(0.,.03,q));
-  vec3 n=a_k.x>.5?vec3(0,0,1):a_k.x<-.5?vec3(0,0,-1):vec3(a_n,0.); vec3 w=at+M*l; v_n=M*n; v_p=a_p; v_w=w; v_e=vec3(a_k.x,a_k.x==0.?0.:a_k.y,q);
-  if(u_cast>.5) w=vec3(w.xy+vec2(.18,.42)*w.z,0.); gl_Position=cam(w); }`;
+  nn=M*(a_k.x>.5?vec3(0,0,1):a_k.x<-.5?vec3(0,0,-1):vec3(a_n,0.)); w=at+M*l; qq=q; }
+vec2 flat_(vec3 p){ float F=u_size.y*1.5; return u_size*.5+(p.xy-u_size*.5)*F/max(F-p.z,F*.02); }
+void main(){
+#ifdef WAY
+  // the same piece at two moments. it is stretched along its way, so the smear reaches as far as the piece did
+  fly(u_was); vec2 a=flat_(w); fly(u_k); vec2 b=flat_(w),m=b-a; float L=length(m),most=u_size.y*.09; m*=min(1.,most/max(L,1e-3)); v_way=m;
+  vec2 out_=(a_p-a_m); gl_Position=cam(w); if(qq<=0.) v_way=vec2(0.); gl_Position.xy+=(dot(out_,m)>0.?.5:-.5)*m/(u_size*.5)*vec2(1.,-1.)*gl_Position.w;
+#else
+  fly(u_k); v_n=nn; v_p=a_p; v_w=w; v_e=vec3(a_k.x,a_k.x==0.?0.:a_k.y,qq); if(u_cast>.5) w=vec3(w.xy+vec2(.18,.42)*w.z,0.); gl_Position=cam(w);
+#endif
+}`;
 const F = `in vec2 v_p; in vec3 v_n,v_w; in vec3 v_e; uniform vec3 u_tint; uniform float u_k,u_cast,u_storm; uniform vec2 u_hit;
 vec3 sky(vec3 r){ float a=ss(.15,.4,-r.y)*(1.-ss(.55,.75,-r.y)),b=ss(.55,.7,r.x)*(1.-ss(.8,.9,r.x))*ss(-.6,.4,-r.y); return vec3(.8,.9,1.)*a*.9+vec3(1.)*b*.7; }
 void main(){ if(u_cast>.5){ o=vec4(1.); return; } if(v_e.z<=0.&&v_e.x<.5) discard;
@@ -67,57 +86,84 @@ export default define({
     storm: { label: "Storm", min: 0, max: 1.4, step: 0.05, value: 1 },
     shake: { label: "Shake", min: 0, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ back: quad(gl, back), air: quad(gl, BOLT + air), glass: solid(gl, V, F), crumb: program(gl, HEAD + SPARKS, HEAD + crumb), hammer: sculpt(gl, hammer) }),
-  scene({ gl, tools, full, core, mesh, w, h, ox, oy, unit, opts }) {
+  make: (gl) => ({ back: quad(gl, back), air: quad(gl, BOLT + air), glass: solid(gl, V, F), way: solid(gl, `\n#define WAY${V}`, "in vec2 v_way; void main(){ o=vec4(v_way,0.,1.); }"), cloud: quad(gl, cloud), glow: quad(gl, glow), crumb: program(gl, HEAD + SPARKS, HEAD + crumb), hammer: sculpt(gl, hammer) }),
+  busy: 0.55,
+  scene({ k: kit, gl, tools, full, core, mesh, w, h, ox, oy, unit, opts }) {
     const mx = Math.min(w * 0.3, h * 0.34);
     const hit = [sat(ox, mx, w - mx), sat(oy, h * 0.34, h * 0.66)];
     const glass = mesh([2, 2, 3, 2]).fill(core().shatter(7, hit[0], hit[1], w, h, Math.round(opts.pieces), 0.95));
     const crumbs = mesh([4], { each: true }).fill(seeds(260, 9));
-    const r = rng(3);
-    const jolt = [...Array(64)].map(() => r() - 0.5);
     const asp = w / h;
     const H = [((hit[0] - w / 2) / h) * 2, -((hit[1] - h / 2) / h) * 2];
     const small = Math.min(1, asp / 1.1);
     const size = Math.min(h * 0.34, w * 0.46);
-    return (t, sec, base) => {
+    const tint = hex(opts.lightning);
+    // where the hammer is at any moment, and how it is turned
+    const swing = (t) => {
       const k = (t - HIT) * 2.7;
       const a = sat((t - 0.03) / (HIT - 0.03));
-      const back = ss(0.40, 0.585, t);
+      const back = ss(0.335, 0.585, t);
       const e = a * a * (1.6 - 0.6 * a);
       const at = [asp * 1.1 + 0.5, 1.5, 1.3].map((v, i) => v + ([H[0], H[1], 0.4][i] - v) * e);
       [-asp * 0.7 - 1.2, 2.6, 1.2].forEach((v, i) => (at[i] += (v - at[i]) * back * back));
-      if (k > 0) at[2] += 0.1 * Math.exp(-k * 9) * Math.sin(k * 40);
+      if (k > 0) at[2] += 0.2 * Math.exp(-k * 6) * Math.sin(k * 17);
+      const [yaw, pitch, roll] = [-1.12 + back * 0.7, 0.34, 0.72 - (1 - a) * opts.spin * TAU - back * opts.spin * 5 - (k > 0 ? 0.13 * Math.exp(-k * 5) * Math.sin(k * 15) : 0)];
+      // it turns about its head, not the middle of the handle
+      const arm = 0.55 * size;
       const near = 5 / (5 - at[2]);
-      const u = { ...base, u_tint: hex(opts.lightning), u_hit: hit, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 11 * unit, u_cast: 0 };
-      gl.disable(gl.DEPTH_TEST);
-      tools.back(u);
-      full.draw();
-      if (k > 0 && t < 0.97) {
-        gl.enable(gl.DEPTH_TEST);
-        tools.glass(u);
-        glass.draw();
-        gl.disable(gl.DEPTH_TEST);
-        blend(gl, "over");
-        for (const [at, late] of [[hit, 0], [hit, 0.13]]) {
-          tools.crumb({ ...u, u_at: at, u_k: (k - late) * 1.2, u_throw: late ? 2.6 : 1.1, u_fall: 3, u_big: late ? 4.5 : 3, u_life: 0.95, u_push: [0, -0.25] });
-          crumbs.draw();
+      return {
+        k,
+        tip: k < 0 ? [w / 2 + (at[0] * near * h) / 2, h / 2 - (at[1] * near * h) / 2] : hit,
+        pose: { x: w / 2 + (at[0] * h) / 2 + Math.sin(roll) * Math.cos(pitch) * arm, y: h / 2 - (at[1] * h) / 2 + Math.cos(roll) * Math.cos(pitch) * arm, z: at[2] - Math.sin(pitch) * ((arm * 2) / h), size, yaw, pitch, roll },
+      };
+    };
+    let put = null, cloud = null, bolts = null, move = null, u = null, now = null;
+    return {
+      // everything soft or small is worked out first, at the size it needs
+      before(t, sec, base) {
+        now = swing(t);
+        const { k, tip, pose } = now;
+        const moving = base.ago !== t;
+        u = { ...base, u_tint: tint, u_hit: hit, u_tip: tip, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 11 * unit, u_cast: 0 };
+        cloud = k <= 0 ? aside(kit, 3, () => (tools.cloud(u), full.draw()), "cloud") : null;
+        bolts = t > 0.07 && t < 0.56 && opts.bolts > 0 ? aside(kit, base.u_px > 1.2 ? 1 : 0, () => (tools.air(u), full.draw()), "bolts") : null;
+        put = null;
+        if (t > 0.03 && t < 0.72) {
+          const charge = ss(0.1, HIT, t) * Math.exp(-Math.max(k, 0) * 2.4);
+          put = tools.hammer.ahead(base, { ...pose, j: [charge], rim: tint.map((v) => v * (0.12 + 1.1 * charge)), was: moving ? swing(base.ago).pose : null, points: 9e5 * base.scale ** 2 });
         }
-        blend(gl, "off");
-      }
-      if (t > 0.03 && t < 0.72) {
-        const [yaw, pitch, roll] = [-1.12 + back * 0.7, 0.34, 0.72 - (1 - a) * opts.spin * TAU - back * opts.spin * 5];
-        // it turns about its head, not the middle of the handle
-        const arm = 0.55 * size;
-        const charge = ss(0.1, HIT, t) * Math.exp(-Math.max(k, 0) * 2.4);
-        tools.hammer(base, { x: w / 2 + (at[0] * h) / 2 + Math.sin(roll) * Math.cos(pitch) * arm, y: h / 2 - (at[1] * h) / 2 + Math.cos(roll) * Math.cos(pitch) * arm, z: at[2] - Math.sin(pitch) * ((arm * 2) / h), size, yaw, pitch, roll, j: [charge], rim: hex(opts.lightning).map((v) => v * (0.12 + 1.1 * charge)) });
-      }
-      blend(gl, "add");
-      tools.air({ ...u, u_tip: k < 0 ? [w / 2 + (at[0] * near * h) / 2, h / 2 - (at[1] * near * h) / 2] : hit });
-      full.draw();
-      const s = k > 0 ? Math.exp(-k * 5) * 0.022 * opts.shake * small : 0;
-      const i = Math.floor(sec * 60) % 60;
-      const f = k > 0 ? Math.exp(-k * 45) * 0.45 : 0;
-      return { bloom: 0.75, shake: [jolt[i] * s, jolt[i + 3] * s], split: k > 0 ? 0.02 * Math.exp(-k * 5) : 0, from: [hit[0] / w, hit[1] / h], flash: [f, f, f] };
+        // the glass is smeared along its way, but not where the hammer is in front of it
+        move = moving && k > 0.1 && t < 0.97 ? aside(kit, 2, () => (tools.way({ ...u, u_was: (base.ago - HIT) * 2.7 }), glass.draw(), put?.(true)), "move") : null;
+      },
+      draw(t) {
+        const { k } = now;
+        gl.disable(gl.DEPTH_TEST);
+        tools.back({ ...u, u_cloud: cloud || undefined });
+        full.draw();
+        if (k > 0 && t < 0.97) {
+          gl.enable(gl.DEPTH_TEST);
+          tools.glass(u);
+          glass.draw();
+          gl.disable(gl.DEPTH_TEST);
+          blend(gl, "over");
+          for (const [at, late] of [[hit, 0], [hit, 0.13]]) {
+            tools.crumb({ ...u, u_at: at, u_k: (k - late) * 1.2, u_throw: late ? 2.6 : 1.1, u_fall: 3, u_big: late ? 4.5 : 3, u_life: 0.95, u_push: [0, -0.25] });
+            crumbs.draw();
+          }
+          blend(gl, "off");
+        }
+        put?.();
+        if (bolts) {
+          blend(gl, "add");
+          tools.glow({ ...u, u_a: bolts });
+          full.draw();
+        }
+        // the blow lands over two frames, not in none
+        const up = k > 0 ? 1 - Math.exp(-k * 150) : 0;
+        const s = k > 0 ? up * Math.exp(-k * 5) * 0.022 * opts.shake * small : 0;
+        const f = up * Math.exp(-Math.max(k, 0) * 45) * 0.45;
+        return { move, bloom: 0.75, shake: [Math.sin(k * 71) * s * 0.42, Math.cos(k * 57) * s * 0.34], split: up * 0.02 * Math.exp(-Math.max(k, 0) * 5), from: [hit[0] / w, hit[1] / h], flash: [f, f, f] };
+      },
     };
   },
 });

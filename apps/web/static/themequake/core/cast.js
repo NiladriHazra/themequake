@@ -360,7 +360,7 @@ export function actor(gl, name, look = {}) {
       mats.forEach((m, i) => m.glass || each(m, i));
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (fur) for (let s = 1, n = fur.shells || 18; s <= n; s++) mats.forEach((m, i) => m.glass || m.bald || each(m, i, { u_shell: s / n }));
+      if (fur) for (let s = 1, n = Math.max(12, Math.round((fur.shells || 18) * Math.min(1, 0.1 + (base.scale || 1)))); s <= n; s++) mats.forEach((m, i) => m.glass || m.bald || each(m, i, { u_shell: s / n }));
       gl.depthMask(false);
       mats.forEach((m, i) => m.glass && each(m, i));
       gl.depthMask(true);
@@ -368,7 +368,8 @@ export function actor(gl, name, look = {}) {
       gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fbo);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.flat.fbo);
-      gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
       gl.disable(gl.DEPTH_TEST);
       back();
       lay(t.flat.tex, q, [W / t.w, H / t.h]);

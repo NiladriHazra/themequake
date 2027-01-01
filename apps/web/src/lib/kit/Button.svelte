@@ -11,7 +11,7 @@
     children?: Snippet;
   };
   let { kind = "soft", size = "m", icon, on, children, href, class: extra = "", ...rest }: Props = $props();
-  const look = $derived(["b", kind, size, (!children || rest["aria-label"]?.startsWith("Copy the code")) && "only", on && "on", extra].filter(Boolean).join(" "));
+  const look = $derived(["b", kind, size, !children && "only", on && "on", extra].filter(Boolean).join(" "));
 </script>
 
 {#if href}

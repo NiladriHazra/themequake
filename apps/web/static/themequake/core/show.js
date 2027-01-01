@@ -27,6 +27,30 @@ export function beats(p) {
   };
 }
 
+/**
+ * How big the picture is worked out, next to the screen. A first look at this machine is taken before anything plays.
+ * It steps down when several of the last frames came late, and back up after a run without trouble, but never again to a size that was too much.
+ */
+const STEPS = [1, 0.86, 0.74, 0.62, 0.5];
+const sizes = new Map();
+/** What is known about how heavy an effect is here. */
+export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0 }), sizes.get(id));
+function watch(me, dt) {
+  const slow = dt > 0.0215 ? 1 : 0;
+  me.trouble = (me.trouble || 0) + slow;
+  (me.late ||= []).push(slow);
+  if (me.late.length > 10) me.late.shift();
+  if (me.late.reduce((a, b) => a + b, 0) < 4) return;
+  me.late.length = 0;
+  me.step = Math.min(STEPS.length - 1, me.step + 1);
+  me.most = Math.max(me.most, me.step);
+}
+const rested = (me) => {
+  if ((me.trouble || 0) < 4 && me.step > me.most) me.step--;
+  me.trouble = 0;
+  me.late = [];
+};
+
 let shots = null;
 // scenes set up before anybody asks, so a click has nothing to wait for
 const ready = new Map();
@@ -54,7 +78,7 @@ let next = null;
 let timer = 0;
 const later = (ms = 220) => {
   clearTimeout(timer);
-  timer = setTimeout(() => !now && !document.hidden && (window.requestIdleCallback || ((f) => f()))(() => !now && shoot().then((p) => next && prepare(next.fx, next.opts, p, origin(null), !isDark())).catch(() => {}), { timeout: 900 }), ms);
+  timer = setTimeout(() => !now && !document.hidden && (window.requestIdleCallback || ((f) => f()))(() => !now && shoot().then((p) => next && prepare(next.fx, next.opts, p, origin(null), !isDark())).then((d) => d && !now && d.steady()).catch(() => {}), { timeout: 900 }), ms);
 };
 let listening = false;
 function listen() {
@@ -93,26 +117,38 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - origin[0], y - origin[1])));
   const made = [];
   const ctx = { k, gl, tools, w, h, dpr, unit, ox: origin[0], oy: origin[1], reach, night, opts, words, core: open, full: k.full, mesh: (...a) => (made.push(mesh(gl, ...a)), made.at(-1)) };
-  const draw = fx.scene(ctx);
+  const film = fx.scene(ctx);
+  // an effect in two halves does its small pictures first, so the big one is opened once and never left half way
+  const draw = typeof film === "function" ? film : film.draw;
+  const mine = work(fx.id);
   const told = (fx.beats &&= Array.isArray(fx.beats) ? beats(fx.beats) : fx.beats) || ((t) => t * (fx.ends || 1));
-  const at = (t, sec = t * fx.seconds) => {
-    const moment = told(fx.mirror && !toDark ? 1 - t : t);
-    fit(k, w, h, dpr, fx.solid, loose);
+  const paint = (t, sec, size, scale, shut) => {
+    const way = (x) => told(fx.mirror && !toDark ? 1 - x : x);
+    const moment = way(t);
+    const now = { ...base, u_px: size * scale, scale, u_t: moment, u_sec: sec, ago: shut ? way(sat(t - shut)) : moment };
+    fit(k, w, h, size, fx.solid, loose || size !== dpr, scale);
+    film.before?.(moment, sec, now);
     begin(k);
-    const look = draw(moment, sec, { ...base, u_t: moment, u_sec: sec }) || {};
+    return draw(moment, sec, now) || {};
+  };
+  // shut is how much of the film goes by while the shutter is open. 0 is a sharp still
+  const at = (t, sec = t * fx.seconds, shut = 0) => {
+    const look = paint(t, sec, dpr, loose ? 1 : STEPS[mine.step], shut);
     // it always grows out of the real page and settles into the real one, to the pixel
     const gone = ss(0.955, 0.998, t), rest = Math.max(1 - ss(0, 0.02, t), gone);
     if (rest > 0) {
-      gl.disable(gl.DEPTH_TEST);
-      blend(gl, "over");
-      k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
-      k.full.draw();
-      gl.disable(gl.BLEND);
       if (look.bloom) look.bloom *= 1 - rest;
       if (look.split) look.split *= 1 - rest;
       if (look.shake) look.shake = look.shake.map((v) => v * (1 - rest));
     }
     end(k, look);
+    // the page goes on last, straight onto the screen, so it is sharp however small the rest was worked out
+    if (rest > 0) {
+      blend(gl, "over");
+      k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
+      k.full.draw();
+      gl.disable(gl.BLEND);
+    }
   };
   /** Copies what was just drawn onto a 2d canvas. Call it straight after drawing. */
   at.onto = (c) => {
@@ -123,14 +159,33 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   };
   /** Runs a few moments very small, so the first real frame has nothing left to get ready. */
   at.warm = () => {
-    for (const t of [0.02, 0.35, 0.75]) {
-      const moment = told(t);
-      fit(k, w, h, 0.12, fx.solid, true);
-      begin(k);
-      end(k, draw(moment, t * fx.seconds, { ...base, u_px: 0.12, u_t: moment, u_sec: t * fx.seconds }) || {});
-    }
+    for (const t of [0.02, 0.35, 0.75]) end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
+    if (!mine.known) time();
     return at;
   };
+  // draws the busiest moment at full size and waits for the graphics card each time. a card at rest is slow to wake, so only the best of many counts
+  const time = () => {
+    const dot = new Uint8Array(4), busy = fx.busy ?? 0.5;
+    mine.ms = 1e9;
+    mine.step = 0;
+    // the first two get the card going and do not count
+    let began = 0;
+    for (let i = -2; i < 12 && (i < 4 || performance.now() - began < 110); i++) {
+      if (!i) began = performance.now();
+      const from = performance.now();
+      at(busy, busy * fx.seconds, 0.003);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+      if (i >= 0) mine.ms = Math.min(mine.ms, performance.now() - from);
+    }
+    // a card at rest looks slower than it is, so this never starts below three quarters. the run itself knows better
+    while (mine.step < 2 && mine.ms * STEPS[mine.step] ** 2 > 14) mine.step++;
+    mine.known = true;
+    // the next size down is made ready as well: making it in the middle of a run would be the stutter it is there to prevent
+    const step = mine.step;
+    for (const s of [Math.min(STEPS.length - 1, step + 1), step]) (mine.step = s), at(busy, busy * fx.seconds, 0.003);
+  };
+  // the size may have changed since this was made: its pictures are best made before the click
+  at.steady = () => (at(0.001, 0), at);
   at.free = () => made.forEach((m) => m.free());
   return at;
 }
@@ -140,8 +195,10 @@ let now = null;
 export const playing = () => !!now;
 
 function cover(k, w, h) {
+  if (k.canvas.isConnected && k.at === `${w}|${h}`) return;
+  k.at = `${w}|${h}`;
   k.canvas.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:2147483000;pointer-events:none`;
-  if (!k.canvas.isConnected) document.body.append(k.canvas);
+  document.body.append(k.canvas);
 }
 
 function prepare(fx, opts, pics, origin, toDark) {
@@ -176,11 +233,13 @@ async function run(fx, opts, { toDark, origin, flip }) {
           // a slow frame stretches the moment instead of skipping it
           const dt = last === null ? 0 : sat((time - last) / 1000, 0, 0.034);
           last = time;
-          if (sec > 0.1) pace(dt);
+          if (sec > 0.1) pace(dt), watch(work(fx.id), dt);
           sec += dt;
-          t = sat(t + (dt * me.dir * site.speed) / length);
+          const step = (dt * me.dir * site.speed) / length;
+          t = sat(t + step);
           if (me.over || t >= 1 || (me.dir < 0 && t <= 0)) return done();
-          draw(t, sec);
+          // the shutter is open for half of a frame, as in a film camera
+          draw(t, sec, step / 2);
           cover(k, v.w, v.h);
           me.id = requestAnimationFrame(tick);
         } catch (e) {
@@ -193,6 +252,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } finally {
     now = null;
+    rested(work(fx.id));
     away();
     later(300);
   }
@@ -203,9 +263,9 @@ export async function hold(effect, { toDark = !isDark(), from } = {}) {
   const pics = await shoot(stale);
   const draw = await scene(effect.fx, effect.opts, { ...pics, origin: origin(null, from), toDark });
   const k = stage();
-  return (t, sec = t * effect.fx.seconds) => {
+  return (t, sec = t * effect.fx.seconds, shut = 0) => {
     if (t === undefined) return k.canvas.remove();
-    draw(t, sec);
+    draw(t, sec, shut);
     cover(k, pics.w, pics.h);
   };
 }

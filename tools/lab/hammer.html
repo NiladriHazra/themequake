@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hammer before and after</title>
+<meta name="claude:search" content="A side by side test of the Hammerfall theme switch. Press Before or After and a storm hammer shatters the page into the other theme, with a count of late frames. A bold blue and orange poster page; also a smoothness comparison or frame rate demo.">
+<style>
+@font-face{font-family:News;src:url(fonts/newsreader-latin-opsz-normal.woff2)}
+@font-face{font-family:Azeret;font-weight:100 900;src:url(fonts/azeret-mono-latin-wght-normal.woff2)}
+html{--bg:#f4f1e8;--ink:#16181d;--a:#2f4fe0;--b:#ef7449;--c:#f6cb5a;--on:#fff;color-scheme:light}
+html.dark{--bg:#12141a;--ink:#f1efe6;--a:#22348f;--b:#c9532c;--c:#d9a92f;--on:#f6f4ec;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Azeret,ui-monospace,monospace;display:grid;grid-template-rows:1fr auto;overflow:hidden}
+main{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:12px;padding:12px;min-height:0}
+main>*{border-radius:18px;padding:clamp(16px,2.4vw,36px);overflow:hidden;position:relative}
+.big{grid-row:span 2;background:var(--a);color:var(--on);display:flex;flex-direction:column;justify-content:space-between}
+h1{font:400 clamp(44px,9.2vw,150px)/.9 News,Georgia,serif;letter-spacing:-.035em;margin:0}
+.big p{max-width:34ch;margin:0}
+.sun{background:var(--c);color:#16181d}.sun svg{position:absolute;right:-6%;bottom:-38%;width:min(56%,46vh)}
+.half{background:var(--b);color:#16181d;display:flex;flex-direction:column;justify-content:flex-end}
+h2{font:400 clamp(28px,3.6vw,58px)/1 News,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.half p,.sun p{margin:0;max-width:30ch}
+nav{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:4px 12px max(14px,env(safe-area-inset-bottom))}
+button{font:600 17px Azeret,ui-monospace,monospace;height:56px;padding:0 28px;border-radius:28px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+#after{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+label{display:flex;gap:10px;align-items:center;height:44px;cursor:pointer}input{width:20px;height:20px;accent-color:var(--a)}
+output{flex:1 1 260px;font-size:14px;line-height:1.45}
+@media(max-width:640px){main{grid-template-columns:1fr;grid-template-rows:1.5fr 1fr 1fr}.big{grid-row:auto}.sun svg{width:38%}button{padding:0 14px;flex:1}label{white-space:nowrap}}
+</style></head><body>
+<main><section class="big"><h1>Hit the page</h1><p>Press Before, then After. The same hammer, drawn two ways.</p></section>
+<section class="sun"><h2>Day, then night</h2><p>Each hit switches the theme.</p><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#ef7449"/><circle cx="100" cy="100" r="62" fill="#f4f1e8"/><circle cx="100" cy="100" r="30" fill="#2f4fe0"/></svg></section>
+<section class="half"><h2>Watch the spin</h2><p>The hammer's turn and the falling glass show the difference best.</p></section></main>
+<nav><button id="before">Before</button><button id="after">After</button><label><input type="checkbox" id="slow">Slow motion</label><output id="out">Getting both versions ready</output></nav>
+<script type="module">
+import { themequake as oldQ } from "./old/index.js";
+import oldHammer from "./old/effects/hammerfall.js";
+import { themequake as newQ } from "./new/index.js";
+import newHammer from "./new/effects/hammerfall.js";
+import { stage as oldStage } from "./old/core/gl.js";
+import { stage as newStage } from "./new/core/gl.js";
+import * as oldShow from "./old/core/show.js";
+import * as newShow from "./new/core/show.js";
+const $ = (i) => document.getElementById(i), out = $("out"), root = document.documentElement;
+const night = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+root.classList.toggle("dark", night);
+const mk = (q, fx) => (slow) => q(null, { effect: fx, from: [0.5, 0.5], speed: slow ? 0.25 : 1, flip: (d) => root.classList.toggle("dark", d) });
+const kinds = { before: mk(oldQ, oldHammer), after: mk(newQ, newHammer) };
+const last = {};
+let busy = false, beat = 16.7;
+const say = () => (out.textContent = Object.entries(last).map(([k, v]) => `${k === "before" ? "Before" : "After"}: ${v.late} of ${v.n} frames late, slowest ${v.worst} ms`).join(". ") || "Ready");
+window.play = async (kind, slow = $("slow").checked) => {
+  if (busy) return; busy = true;
+  const s = kinds[kind](slow), gaps = []; let prev = 0, on = true, shown = false;
+  const tick = (t) => { if (document.querySelector("canvas[data-themequake]")) { if (prev) gaps.push(t - prev); prev = t; } if (on) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  try { await s.play(); } finally { on = false; s.destroy(); busy = false; }
+  const sorted = [...gaps].sort((a, b) => a - b);
+  last[kind] = { n: gaps.length, late: gaps.filter((g) => g > beat * 1.5).length, worst: Math.round(sorted.at(-1) || 0) };
+  say(); return { ...last[kind], beat, gaps: gaps.map((g) => +g.toFixed(1)), work: { ...(kind === "after" ? newShow.work("hammerfall") : {}) } };
+};
+// how long the graphics card needs for one frame, waited for each time
+window.cost = async (kind, ts = [0.1, 0.24, 0.3, 0.42, 0.55, 0.7], dark = !root.classList.contains("dark")) => {
+  const [show, fx, stage] = kind === "before" ? [oldShow, oldHammer, oldStage] : [newShow, newHammer, newStage];
+  const draw = await show.hold(fx(), { from: [0.5, 0.5], toDark: dark }), gl = stage().gl, px = new Uint8Array(4), r = {};
+  for (const t of ts) { const all = []; for (let i = 0; i < 12; i++) { const a = performance.now(); draw(t); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); all.push(performance.now() - a); } r[t] = +all.sort((a, b) => a - b)[4].toFixed(1); }
+  draw(); return r;
+};
+Object.assign(window, { newShow, oldShow, newHammer, oldHammer });
+for (const k of ["before", "after"]) $(k).onclick = () => play(k).catch((e) => (out.textContent = `It could not run here: ${e.message}`));
+// how often this screen refreshes, looked at while nothing is going on
+const rest = () => new Promise((r) => { const g = []; let p = 0; const f = (t) => { if (p) g.push(t - p); p = t; g.length < 40 ? requestAnimationFrame(f) : r((beat = g.sort((a, b) => a - b)[20])); }; requestAnimationFrame(f); });
+Promise.all([rest(), oldHammer().warm(), newHammer().warm()]).then(() => (say(), (window.ready = true)), (e) => (out.textContent = `It could not run here: ${e.message}`));
+</script></body></html>
+<script type="module">
+// every effect by name, as it was or as it is: await late("hyperjump", "new")
+const sides = {};
+window.late = async (id, side = "new", times = 2) => {
+  const { themequake } = await import(`./${side}/index.js`), fx = (await import(`./${side}/effects/${id}.js`)).default, show = (sides[side] ||= await import(`./${side}/core/show.js`));
+  const s = themequake(null, { effect: fx, from: [0.5, 0.5], flip: (d) => document.documentElement.classList.toggle("dark", d) }), out = [];
+  await fx().warm(); await new Promise((r) => setTimeout(r, 600));
+  for (let n = 0; n < times; n++) {
+    const g = []; let p = 0, on = true;
+    const f = (t) => { if (document.querySelector("canvas[data-themequake]")) { if (p) g.push(t - p); p = t; } if (on) requestAnimationFrame(f); };
+    requestAnimationFrame(f); await s.play(); on = false;
+    const w = side === "new" ? show.work(id) : null;
+    out.push(`${g.filter((x) => x > 25).length}/${g.length}/${Math.round(Math.max(...g))}${w ? ` size ${w.step} ms ${w.ms.toFixed(1)}` : ""}`);
+  }
+  s.destroy(); return out;
+};
+</script>
