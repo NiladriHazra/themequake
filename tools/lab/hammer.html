@@ -56,7 +56,7 @@ window.play = async (kind, slow = $("slow").checked) => {
   try { await s.play(); } finally { on = false; s.destroy(); busy = false; }
   const sorted = [...gaps].sort((a, b) => a - b);
   last[kind] = { n: gaps.length, late: gaps.filter((g) => g > beat * 1.5).length, worst: Math.round(sorted.at(-1) || 0) };
-  say(); return { ...last[kind], beat, gaps: gaps.map((g) => +g.toFixed(1)), work: { ...newShow.work } };
+  say(); return { ...last[kind], beat, gaps: gaps.map((g) => +g.toFixed(1)), work: { ...(kind === "after" ? newShow.work("hammerfall") : {}) } };
 };
 // how long the graphics card needs for one frame, waited for each time
 window.cost = async (kind, ts = [0.1, 0.24, 0.3, 0.42, 0.55, 0.7], dark = !root.classList.contains("dark")) => {
@@ -71,3 +71,20 @@ for (const k of ["before", "after"]) $(k).onclick = () => play(k).catch((e) => (
 const rest = () => new Promise((r) => { const g = []; let p = 0; const f = (t) => { if (p) g.push(t - p); p = t; g.length < 40 ? requestAnimationFrame(f) : r((beat = g.sort((a, b) => a - b)[20])); }; requestAnimationFrame(f); });
 Promise.all([rest(), oldHammer().warm(), newHammer().warm()]).then(() => (say(), (window.ready = true)), (e) => (out.textContent = `It could not run here: ${e.message}`));
 </script></body></html>
+<script type="module">
+// every effect by name, as it was or as it is: await late("hyperjump", "new")
+const sides = {};
+window.late = async (id, side = "new", times = 2) => {
+  const { themequake } = await import(`./${side}/index.js`), fx = (await import(`./${side}/effects/${id}.js`)).default, show = (sides[side] ||= await import(`./${side}/core/show.js`));
+  const s = themequake(null, { effect: fx, from: [0.5, 0.5], flip: (d) => document.documentElement.classList.toggle("dark", d) }), out = [];
+  await fx().warm(); await new Promise((r) => setTimeout(r, 600));
+  for (let n = 0; n < times; n++) {
+    const g = []; let p = 0, on = true;
+    const f = (t) => { if (document.querySelector("canvas[data-themequake]")) { if (p) g.push(t - p); p = t; } if (on) requestAnimationFrame(f); };
+    requestAnimationFrame(f); await s.play(); on = false;
+    const w = side === "new" ? show.work(id) : null;
+    out.push(`${g.filter((x) => x > 25).length}/${g.length}/${Math.round(Math.max(...g))}${w ? ` size ${w.step} ms ${w.ms.toFixed(1)}` : ""}`);
+  }
+  s.destroy(); return out;
+};
+</script>

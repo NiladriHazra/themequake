@@ -214,9 +214,11 @@ export function stage() {
     vec2 uv=vec2(v_uv.x,1.-v_uv.y); vec3 c=vec3(0.);
     for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture(u_a,uv+vec2(x,y)*u_d).rgb*(x==0?2.:1.)*(y==0?2.:1.);
     o=vec4(c/16.*u_k,1.); }`));
-  const finish = (blur) => program(gl, FULL, FS(`uniform sampler2D u_a,u_b${blur ? ",u_move; uniform vec2 u_size" : ""}; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split; uniform vec3 u_flash; void main(){
+  const finish = (blur) => program(gl, FULL, FS(`uniform sampler2D u_a,u_b${blur ? ",u_move; uniform vec2 u_size" : ""}; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split,u_crisp; uniform vec3 u_flash; void main(){
     vec2 uv=clamp(v_uv+u_shake,vec2(.0005),vec2(.9995)); uv.y=1.-uv.y; vec3 c;
     ${blur ? SMEAR : ""}if(u_split>.00001){ vec2 g=min(uv,1.-uv),d=(v_uv-u_from)*vec2(1.,-1.)*u_split*smoothstep(0.,.05,min(g.x,g.y)); c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
+    // worked out smaller than the screen: a little sharper, and never past what is next to it
+    if(u_crisp>0.){ vec2 g=1./vec2(textureSize(u_a,0)); vec3 e=texture(u_a,uv+vec2(g.x,0.)).rgb,f=texture(u_a,uv-vec2(g.x,0.)).rgb,h=texture(u_a,uv+vec2(0.,g.y)).rgb,i=texture(u_a,uv-vec2(0.,g.y)).rgb; c=clamp(c+(c*4.-e-f-h-i)*u_crisp,min(c,min(min(e,f),min(h,i))),max(c,max(max(e,f),max(h,i)))); }
     c+=texture(u_b,uv).rgb*u_bloom+u_flash;
     // too bright goes the way film does: orange to yellow to white, never orange to pink
     float m=max(c.r,max(c.g,c.b)); if(m>1.){ vec3 k=min(mix(c/m,c,.6),1.); c=mix(k,vec3(1.),1.-1./(1.+max(m-1.6,0.)*.3)); }
@@ -347,6 +349,6 @@ export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5]
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, k.OW, k.OH);
-  (move ? k.moved : k.last)({ u_move: move, u_size: [k.w, k.h], u_a: chain[0].tex, u_b: chain[1].tex, u_bloom: bloom, u_shake: shake, u_split: split, u_from: from, u_flash: flash });
+  (move ? k.moved : k.last)({ u_move: move, u_size: [k.w, k.h], u_a: chain[0].tex, u_b: chain[1].tex, u_crisp: !move && !split && k.W < k.OW * 0.95 ? 0.16 : 0, u_bloom: bloom, u_shake: shake, u_split: split, u_from: from, u_flash: flash });
   full.draw();
 }

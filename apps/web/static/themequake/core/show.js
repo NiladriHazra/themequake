@@ -32,22 +32,23 @@ export function beats(p) {
  * It steps down when several of the last frames came late, and back up after a run without trouble, but never again to a size that was too much.
  */
 const STEPS = [1, 0.86, 0.74, 0.62, 0.5];
-export const work = { step: 0, known: false, ms: 0, most: 0 };
-const late = [];
-let trouble = 0;
-function watch(dt) {
+const sizes = new Map();
+/** What is known about how heavy an effect is here. */
+export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0 }), sizes.get(id));
+function watch(me, dt) {
   const slow = dt > 0.0215 ? 1 : 0;
-  trouble += slow;
-  late.push(slow);
-  if (late.length > 10) late.shift();
-  if (late.reduce((a, b) => a + b, 0) < 4) return;
-  late.length = 0;
-  work.step = Math.min(STEPS.length - 1, work.step + 1);
-  work.most = Math.max(work.most, work.step);
+  me.trouble = (me.trouble || 0) + slow;
+  (me.late ||= []).push(slow);
+  if (me.late.length > 10) me.late.shift();
+  if (me.late.reduce((a, b) => a + b, 0) < 4) return;
+  me.late.length = 0;
+  me.step = Math.min(STEPS.length - 1, me.step + 1);
+  me.most = Math.max(me.most, me.step);
 }
-const rested = () => {
-  if (trouble < 4 && work.step > work.most) work.step--;
-  late.length = trouble = 0;
+const rested = (me) => {
+  if ((me.trouble || 0) < 4 && me.step > me.most) me.step--;
+  me.trouble = 0;
+  me.late = [];
 };
 
 let shots = null;
@@ -118,8 +119,8 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const ctx = { k, gl, tools, w, h, dpr, unit, ox: origin[0], oy: origin[1], reach, night, opts, words, core: open, full: k.full, mesh: (...a) => (made.push(mesh(gl, ...a)), made.at(-1)) };
   const film = fx.scene(ctx);
   // an effect in two halves does its small pictures first, so the big one is opened once and never left half way
-  const two = typeof film !== "function";
-  const draw = two ? film.draw : film;
+  const draw = typeof film === "function" ? film : film.draw;
+  const mine = work(fx.id);
   const told = (fx.beats &&= Array.isArray(fx.beats) ? beats(fx.beats) : fx.beats) || ((t) => t * (fx.ends || 1));
   const paint = (t, sec, size, scale, shut) => {
     const way = (x) => told(fx.mirror && !toDark ? 1 - x : x);
@@ -132,7 +133,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   };
   // shut is how much of the film goes by while the shutter is open. 0 is a sharp still
   const at = (t, sec = t * fx.seconds, shut = 0) => {
-    const look = paint(t, sec, dpr, two && !loose ? STEPS[work.step] : 1, shut);
+    const look = paint(t, sec, dpr, loose ? 1 : STEPS[mine.step], shut);
     // it always grows out of the real page and settles into the real one, to the pixel
     const gone = ss(0.955, 0.998, t), rest = Math.max(1 - ss(0, 0.02, t), gone);
     if (rest > 0) {
@@ -159,27 +160,26 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   /** Runs a few moments very small, so the first real frame has nothing left to get ready. */
   at.warm = () => {
     for (const t of [0.02, 0.35, 0.75]) end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
-    if (two && !work.known) time();
+    if (!mine.known) time();
     return at;
   };
   // draws the busiest moment at full size and waits for the graphics card each time. a card at rest is slow to wake, so only the best of many counts
   const time = () => {
     const dot = new Uint8Array(4), began = performance.now(), busy = fx.busy ?? 0.5;
-    work.ms = 1e9;
-    for (let i = 0; i < 12 && performance.now() - began < 180; i++) {
+    mine.ms = 1e9;
+    mine.step = 0;
+    for (let i = 0; i < 12 && performance.now() - began < 120; i++) {
       const from = performance.now();
-      work.step = 0;
       at(busy, busy * fx.seconds, 0.003);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
-      work.ms = Math.min(work.ms, performance.now() - from);
+      mine.ms = Math.min(mine.ms, performance.now() - from);
     }
-    while (work.step < STEPS.length - 1 && work.ms * STEPS[work.step] ** 2 > 11) work.step++;
-    work.known = true;
+    while (mine.step < STEPS.length - 1 && mine.ms * STEPS[mine.step] ** 2 > 11) mine.step++;
+    mine.known = true;
     // the next size down is made ready as well: making it in the middle of a run would be the stutter it is there to prevent
-    const mine = work.step;
-    for (const s of [Math.min(STEPS.length - 1, mine + 1), mine]) (work.step = s), at(busy, busy * fx.seconds, 0.003);
+    const step = mine.step;
+    for (const s of [Math.min(STEPS.length - 1, step + 1), step]) (mine.step = s), at(busy, busy * fx.seconds, 0.003);
   };
-  at.sized = two;
   at.free = () => made.forEach((m) => m.free());
   return at;
 }
@@ -227,7 +227,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
           // a slow frame stretches the moment instead of skipping it
           const dt = last === null ? 0 : sat((time - last) / 1000, 0, 0.034);
           last = time;
-          if (sec > 0.1) pace(dt), draw.sized && watch(dt);
+          if (sec > 0.1) pace(dt), watch(work(fx.id), dt);
           sec += dt;
           const step = (dt * me.dir * site.speed) / length;
           t = sat(t + step);
@@ -246,7 +246,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } finally {
     now = null;
-    rested();
+    rested(work(fx.id));
     away();
     later(300);
   }
