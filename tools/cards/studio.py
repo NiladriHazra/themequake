@@ -165,7 +165,7 @@ def hammerfall(dark):
             o.hide_render = u < 0
             a = max(0., u - r * .035); near = math.exp(-(r / .62) ** 2); s = 1 - math.exp(-a * 26)
             fall = max(0., a - .10 - r * .05 - luck * .05); out = s * (.045 + .34 * near); free = 1 - .8 * float(ss(-.1, .5, d[0] * .75 - d[1] * .66))   # none of it goes through the hammer + fall * .9
-            o.location = (c[0] + d[0] * out, c[1] + d[1] * out - 21 * fall * fall, s * near * (.16 + .34 * luck) * free + fall * 1.5)
+            o.location = (c[0] + d[0] * out, c[1] + d[1] * out - 21 * fall * fall, s * near * (.16 + .34 * luck) * free + fall * 1.5 + (0 if a else .002 * luck))          # two that share a surface would turn black
             g = min(1., max(0., s * (near * 1.9 - .35)) + fall * 5); o.color = (g, g, g, 1)
             k = s * near * .55 * free + s * .018 + fall * 3.2; o.rotation_euler = (d[1] * -k + spin[0] * fall * 1.5, d[0] * k + spin[1] * fall * 1.5, spin[2] * (s * near * .2 + fall))
         # it comes from in front, over the right shoulder, and goes back the same way
