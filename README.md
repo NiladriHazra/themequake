@@ -81,7 +81,7 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/mercury.js"><img src="apps/web/static/films/mercury.webp" alt="Mercury" /></a><br /><b>Mercury</b><br />Liquid metal runs over the page, opens up and drains away in beads.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/foil.js"><img src="apps/web/static/films/foil.webp" alt="Foil" /></a><br /><b>Foil</b><br />The page tilts like holographic foil, and the sheen carries the change across.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/foil.js"><img src="apps/web/static/films/foil.webp" alt="Foil" /></a><br /><b>Foil</b><br />The page turns to holographic foil under a passing light, and the theme changes along its brightest line.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/bubblegum.js"><img src="apps/web/static/films/bubblegum.webp" alt="Bubblegum" /></a><br /><b>Bubblegum</b><br />A pink bubble swells out of the button, wobbles, and pops. Night was inside it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/fireflies.js"><img src="apps/web/static/films/fireflies.webp" alt="Fireflies" /></a><br /><b>Fireflies</b><br />Dusk falls, fireflies come out, and each one lights up a little of the other theme.</td>
 </tr>

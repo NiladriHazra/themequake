@@ -117,7 +117,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Aurora | `aurora.js` | Curtains of green and violet light move down the page and leave the other theme behind them. |
 | Tectonic | `tectonic.js` | The page cracks into plates that drift apart over the light underneath. |
 | Clockwork | `clockwork.js` | Interlocking gears cut from the page turn until the other theme clicks into place. |
-| Foil | `foil.js` | The page tilts like holographic foil, and the sheen carries the change across. |
+| Foil | `foil.js` | The page turns to holographic foil under a passing light, and the theme changes along its brightest line. |
 | Block Drop | `block-drop.js` | Blocks fall, turn and lock together until the stack is the other page. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
 | Ink Drop | `ink-drop.js` | Ink falls into clear water and unfolds in slow clouds until it fills the page. |
