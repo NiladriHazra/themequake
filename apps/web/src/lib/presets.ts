@@ -94,4 +94,56 @@ export const presets: Record<string, Preset[]> = {
     { name: "Baby", set: { size: 0.6, sag: 0.4, swing: 1.8 } },
     { name: "Heavy", set: { size: 1.5, sag: 2.2, wood: "#5a3a28" } },
   ],
+  iris: [
+    { name: "Plain", set: { bend: 0, soft: 0.3 } },
+    { name: "Big lens", set: { bend: 2.6, soft: 2.4 } },
+  ],
+  dusk: [
+    { name: "Dawn", set: { light: "#ffc7d6", warm: 1.3, soft: 1.5, tilt: -0.4 } },
+    { name: "Plain", set: { light: "#ffffff", warm: 0, soft: 0.8, tilt: 0 } },
+  ],
+  "soft-focus": [
+    { name: "Blink", set: { blur: 0.5, breath: 0, speed: 1.6 } },
+    { name: "Dreamy", set: { blur: 2.2, breath: 2.4, speed: 0.7 } },
+  ],
+  "page-turner": [
+    { name: "Old atlas", set: { one: "#2f6f6a", two: "#e9d9b0", curl: 1.5, pattern: 1 } },
+    { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
+  ],
+  origami: [
+    { name: "Crane", set: { paper: "#f6f1e4", size: 1.5, wave: 0.9, lift: 0.5 } },
+    { name: "Confetti", set: { paper: "#5b7cff", size: 0.55, wave: 2.4 } },
+  ],
+  "block-drop": [
+    { name: "Handheld", set: { a: "#9bbc0f", b: "#6f9410", c: "#306230", d: "#1d4a1d", shine: 0.5 } },
+    { name: "Big bricks", set: { size: 1.7, shine: 1.6 } },
+  ],
+  chomp: [
+    { name: "Starving", set: { lanes: 5, bite: 1.4, speed: 1.3 } },
+    { name: "Alone", set: { face: "#ff7ab8", pal: 0, dots: 0 } },
+  ],
+  "first-bloom": [
+    { name: "Daisies", set: { a: "#ffffff", b: "#ffd23f", c: "#fff3c9", petals: 9, size: 0.8 } },
+    { name: "Midnight", set: { a: "#3b2f8f", b: "#8f6bff", c: "#1f6f8b", size: 1.4, turn: 2 } },
+  ],
+  sundown: [
+    { name: "Arctic", set: { sun: "#f4fbff", near: "#8fe0e6", far: "#23408f", bands: 7 } },
+    { name: "Desert", set: { sun: "#fff0c2", near: "#ffb03b", far: "#b3262e", bands: 3, size: 1.5, wave: 0.4 } },
+  ],
+  sundae: [
+    { name: "Chocolate", set: { sauce: "#5a2a18", wide: 1.3, gloss: 1.4 } },
+    { name: "Honey", set: { sauce: "#f0a01c", bits: 0, gloss: 1.8, thick: 0.7 } },
+  ],
+  bubblegum: [
+    { name: "Mint", set: { gum: "#4fd8b4", thin: 1, wobble: 1.8 } },
+    { name: "Grape", set: { gum: "#7a4dff", thin: 0.3, strands: 1.8 } },
+  ],
+  "paint-job": [
+    { name: "In a hurry", set: { strips: 3, rough: 2, wet: 1.8, speed: 1.4 } },
+    { name: "Tidy", set: { strips: 7, rough: 0.2, grip: "#2f6bff" } },
+  ],
+  "pop-art": [
+    { name: "Blueprint", set: { a: "#2b5cff", b: "#bfe3ff", line: "#0b1440", spikes: 18 } },
+    { name: "Only dots", set: { burst: 0, dot: 1.8 } },
+  ],
 };
