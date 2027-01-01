@@ -220,13 +220,13 @@ const every: Entry[] = [
 ];
 
 // made, and kept, but not good enough to show yet
-const resting = new Set(["symbiote", "dusk", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "contour", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
+const resting = new Set(["dusk", "iris", "contour", "symbiote", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
 // the ranking: one list, the strongest first. an effect that is not in it comes after all that are
 const rank = `
-hammerfall event-horizon tide zip mercury poster origami power-cycle paper-plane aperture page-turner kintsugi downpour
-stained-glass sundae portal window-light nebula liquid-glass pour liquid-eclipse block-drop
-hyperjump fluted-glass webspinner bubblegum marbling aurora iris pin-screen tablecloth meteor
-departures joyride deadweight heat-vision sentinel combination hairline louvre fetch
+hammerfall event-horizon tide fluted-glass zip mercury poster origami power-cycle paper-plane aperture page-turner kintsugi downpour
+hairline stained-glass sundae combination portal window-light nebula liquid-glass pour liquid-eclipse block-drop
+hyperjump webspinner bubblegum marbling aurora pin-screen tablecloth meteor
+departures joyride deadweight heat-vision sentinel louvre fetch
 `.trim().split(/\s+/);
 const place = (e: Entry) => (rank.includes(e.id) ? rank.indexOf(e.id) : rank.length);
 /** Everything on show, in the order of the gallery. */

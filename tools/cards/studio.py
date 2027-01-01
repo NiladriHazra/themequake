@@ -139,13 +139,25 @@ def cells(hit, poly, rng):
         q = q[np.linalg.norm(q - np.roll(q, 1, 0), axis=1) > .006]
         if len(q) > 2: done.append(q)
     return done
+def glassy(m, edge, shine):
+    """Solid while the object's colour is black, clear glass with a bright edge once it is white"""
+    b = body(m); end = next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'); own = node(m, 'ShaderNodeObjectInfo')
+    glass = node(m, 'ShaderNodeBsdfPrincipled'); glass.inputs['Base Color'].default_value = rgba('#f2fbff'); glass.inputs['Roughness'].default_value = .03; glass.inputs['Transmission Weight'].default_value = 1; glass.inputs['IOR'].default_value = 1.32
+    veil = node(m, 'ShaderNodeMixShader'); veil.inputs[0].default_value = .22; wire(m, glass.outputs[0], veil.inputs[1]); wire(m, b.outputs[0], veil.inputs[2])          # a little of what it was stays on it
+    rim = node(m, 'ShaderNodeEmission'); rim.inputs[0].default_value = rgba(edge); rim.inputs[1].default_value = shine
+    at = node(m, 'ShaderNodeTexCoord'); z = node(m, 'ShaderNodeSeparateXYZ'); wire(m, at.outputs['Normal'], z.inputs[0]); up = node(m, 'ShaderNodeMath', operation='ABSOLUTE'); wire(m, z.outputs['Z'], up.inputs[0])
+    side = node(m, 'ShaderNodeMapRange'); wire(m, up.outputs[0], side.inputs[0]); side.inputs[1].default_value = .55; side.inputs[2].default_value = .95; side.inputs[3].default_value = .8; side.inputs[4].default_value = 0
+    clear = node(m, 'ShaderNodeMixShader'); wire(m, side.outputs[0], clear.inputs[0]); wire(m, veil.outputs[0], clear.inputs[1]); wire(m, rim.outputs[0], clear.inputs[2])
+    way = node(m, 'ShaderNodeLightPath'); gone = node(m, 'ShaderNodeBsdfTransparent'); gone.inputs[0].default_value = (.72, .78, .8, 1); thru = node(m, 'ShaderNodeMixShader'); wire(m, way.outputs['Is Shadow Ray'], thru.inputs[0]); wire(m, clear.outputs[0], thru.inputs[1]); wire(m, gone.outputs[0], thru.inputs[2])
+    mix_ = node(m, 'ShaderNodeMixShader'); wire(m, own.outputs['Color'], mix_.inputs[0]); wire(m, b.outputs[0], mix_.inputs[1]); wire(m, thru.outputs[0], mix_.inputs[2]); wire(m, mix_.outputs[0], end.inputs[0]); return m
 def hammerfall(dark):
     S_ = .92; look(0, 0, 6.2, (.02, -.12, 0)); poly = outline(3.1, 2.1, .2); hit = np.array((-.42, .24)); rng = np.random.default_rng(11); top, under = (COAL, CREAM) if dark else (CREAM, COAL)
     low = plate('under', poly * .985, .0, .13, clay('under', under), .025); skin = clay('top', top); parts = []
     if dark:          # where it broke it is paler, so every edge can be read
         raw = node(skin, 'ShaderNodeTexCoord'); z = node(skin, 'ShaderNodeSeparateXYZ'); wire(skin, raw.outputs['Normal'], z.inputs[0]); wire(skin, ramp(skin, z.outputs['Z'], (.25, '#9a9da6'), (.80, '#4a4d56'), (.97, top)), body(skin).inputs['Base Color'])
+    loose = glassy(skin.copy(), '#bfe6ff' if dark else '#dff1f4', .8 if dark else .55)          # what comes off turns to clear glass, as it does on the page
     for q in cells(hit, poly, rng):
-        c = q.mean(0); o = plate('piece', c + (q - c) * .996, .115, .245, skin, .007, c, 2); d = c - hit; r = float(np.hypot(*d)); parts.append((o, c, d / max(r, .05), r, rng.normal(size=3), rng.random()))
+        c = q.mean(0); o = plate('piece', c + (q - c) * .996, .115, .245, loose, .007, c, 2); d = c - hit; r = float(np.hypot(*d)); parts.append((o, c, d / max(r, .05), r, rng.normal(size=3), rng.random()))
     whole = plate('whole', poly, .115, .245, skin, .025); h = hammer(); h.scale = (S_,) * 3
     def put(t):
         up = float(ss(.84, 1, t)); low.scale = (mix(1, 1 / .985, up),) * 2 + (1,); low.location.z = -.03 + .145 * up; hitting = .30; u = t - hitting; whole.hide_render = u >= 0
@@ -154,6 +166,7 @@ def hammerfall(dark):
             a = max(0., u - r * .035); near = math.exp(-(r / .62) ** 2); s = 1 - math.exp(-a * 26)
             fall = max(0., a - .10 - r * .05 - luck * .05); out = s * (.045 + .34 * near); free = 1 - .8 * float(ss(-.1, .5, d[0] * .75 - d[1] * .66))   # none of it goes through the hammer + fall * .9
             o.location = (c[0] + d[0] * out, c[1] + d[1] * out - 21 * fall * fall, s * near * (.16 + .34 * luck) * free + fall * 1.5)
+            g = min(1., max(0., s * (near * 1.9 - .35)) + fall * 5); o.color = (g, g, g, 1)
             k = s * near * .55 * free + s * .018 + fall * 3.2; o.rotation_euler = (d[1] * -k + spin[0] * fall * 1.5, d[0] * k + spin[1] * fall * 1.5, spin[2] * (s * near * .2 + fall))
         # it comes from in front, over the right shoulder, and goes back the same way
         back = ss(0, 1, (hitting - t) / .26) if t < hitting else ss(.16, .62, u); lift = back ** 1.25; kick = .05 * math.sin(min(u * 16, math.pi)) if u > 0 else 0
