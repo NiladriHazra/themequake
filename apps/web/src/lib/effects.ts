@@ -125,7 +125,7 @@ const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
 };
 
 const every: Entry[] = [
-  row(hammerfall, "hammerfall", "heroes", 0.52),
+  row(hammerfall, "hammerfall", "heroes", 0.43),
   row(sundae, "sundae", "sweets", 0.58),
   row(zip, "zip", "things", 0.62),
   row(nineLives, "nineLives", "animals", 0.49),

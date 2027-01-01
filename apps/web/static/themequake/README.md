@@ -80,7 +80,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
 | Meteor | `meteor.js` | A rock falls right across your page, lands by your switch, and the page burns away from it. |
 | Paint Job | `paint-job.js` | A roller goes over the page in fresh strokes, and the paint is the other theme. |
-| Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
+| Symbiote | `symbiote.js` | Black goo runs over your page and clings to every word. Two eyes open in it, and look at you. |
 | Neon | `neon.js` | The outlines of the page light up as neon tubes, flicker once and hold. |
 | Tone | `tone.js` | The page settles to one quiet tone and rises again in the other theme. |
 | Star Chart | `star-chart.js` | Points of the page light up, lines join them, and the sky fills in around them. |

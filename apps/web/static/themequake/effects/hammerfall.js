@@ -82,7 +82,7 @@ export default define({
     size: { group: "Hammer", label: "Size", hint: "How big the hammer is next to your page.", at: 0.285, ends: ["Half as big", "Almost twice as big"], min: 0.5, max: 1.8, step: 0.05, value: 1 },
     spin: { group: "Hammer", label: "Spins", hint: "How many times the hammer turns over in the air before it lands.", at: 0.225, move: [0.17, 0.285], ends: ["Flies straight", "Two and a half turns"], unit: "turns", min: 0, max: 2.5, step: 0.05, value: 1 },
     side: { group: "Hammer", label: "Comes from", hint: "The side the hammer is thrown from.", at: 0.22, type: "choice", choices: ["left", "right"], value: "right" },
-    pieces: { group: "Glass", label: "Pieces", hint: "How many pieces the page breaks into.", at: 0.44, ends: ["60 big slabs", "420 small bits"], unit: "pcs", min: 60, max: 420, step: 10, value: 240 },
+    pieces: { group: "Glass", label: "Pieces", hint: "How many pieces the page breaks into.", at: 0.56, ends: ["60 big slabs", "600 small bits"], unit: "pcs", min: 60, max: 600, step: 10, value: 360 },
     force: { group: "Glass", label: "Scatter", hint: "How far the hit throws the pieces apart.", at: 0.52, ends: ["Drop where they are", "Fly everywhere"], min: 0.4, max: 2, step: 0.05, value: 1 },
     gravity: { group: "Glass", label: "Gravity", hint: "How fast the pieces fall off the page.", at: 0.62, ends: ["They float", "Gone at once"], min: 0.2, max: 2.5, step: 0.05, value: 1 },
     thick: { group: "Glass", label: "Thickness", hint: "How thick the glass is. You see it on the broken sides.", at: 0.56, eye: [0.3, 0.6], near: 2.6, ends: ["Thin as a window", "Thick as ice"], min: 0.2, max: 4, step: 0.1, value: 1 },
@@ -116,12 +116,18 @@ export default define({
     const swing = (t) => {
       const k = (t - HIT) * 2.7;
       const a = sat((t - 0.03) / (HIT - 0.03));
-      const back = ss(0.335, 0.585, t);
+      const back = sat((t - 0.338) / 0.19);
       const e = a * a * (1.6 - 0.6 * a);
       const at = [way * (asp * 1.1 + 0.5), 1.5, 1.3].map((v, i) => v + ([H[0], H[1], 0.4][i] - v) * e);
-      [way * (-asp * 0.7 - 1.2), 2.6, 1.2].forEach((v, i) => (at[i] += (v - at[i]) * back * back));
+      // it is called back: it lifts off the glass, turns its handle to the hand that threw it, and goes
+      const go = back * back * (1.35 - 0.35 * back), lift = Math.sin(Math.min(back * 1.5, 1) * Math.PI);
+      [way * (asp * 1.15 + 0.9), 2.1, 1.7].forEach((v, i) => (at[i] += (v - at[i]) * go));
+      at[0] -= way * 0.1 * lift;
+      at[1] += 0.1 * lift;
+      at[2] += 0.42 * lift;
+      const turn = ss(0.02, 0.62, back);
       if (k > 0) at[2] += 0.2 * Math.exp(-k * 6) * Math.sin(k * 17);
-      const [yaw, pitch, roll] = [-1.12 + back * 0.7, 0.34, 0.72 - (1 - a) * opts.spin * TAU - back * opts.spin * 5 - (k > 0 ? 0.13 * Math.exp(-k * 5) * Math.sin(k * 15) : 0)].map((v, i) => (i === 1 ? v : v * way));
+      const [yaw, pitch, roll] = [-1.12 + turn * 0.5, 0.34 - turn * 0.3, 0.72 - (1 - a) * opts.spin * TAU + turn * 1.75 - (k > 0 ? 0.13 * Math.exp(-k * 5) * Math.sin(k * 15) : 0)].map((v, i) => (i === 1 ? v : v * way));
       // it turns about its head, not the middle of the handle
       const arm = 0.55 * size;
       const near = 5 / (5 - at[2]);
@@ -139,7 +145,7 @@ export default define({
         const { k, tip, pose } = now;
         const ago = t - (t - base.ago) * opts.blur;
         const moving = ago !== t;
-        u = { ...base, u_tint: tint, u_hit: hit, u_tip: tip, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 11 * unit * opts.thick, u_drop: opts.gravity, u_glass: glassy, u_cast: 0 };
+        u = { ...base, u_tint: tint, u_hit: hit, u_tip: tip, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 7.5 * unit * opts.thick, u_drop: opts.gravity, u_glass: glassy, u_cast: 0 };
         cloud = k <= 0 ? aside(kit, 3, () => (tools.cloud(u), full.draw()), "cloud") : null;
         bolts = t > 0.07 && t < 0.56 && opts.bolts > 0 ? aside(kit, base.u_px > 1.2 ? 1 : 0, () => (tools.air(u), full.draw()), "bolts") : null;
         put = null;

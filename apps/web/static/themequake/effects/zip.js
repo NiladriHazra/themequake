@@ -9,11 +9,13 @@ float gap(float y){ float k=max(y-sy-.03,0.); return u_wide*(.20*pow(k,1.25)+.10
 float line(float y){ return X+.012*sin(y*2.1+1.)*u_give; }
 vec3 steel(vec2 n,vec3 c){ vec3 q=normalize(vec3(n,.7)); float k=dot(q,normalize(vec3(-.45,.75,.6))); float sky=ss(-.25,.35,q.y+.25*q.x)*.62+ss(.55,.75,q.y)*.5; return c*(.28+.75*sat(k))+vec3(.9,.95,1.)*(sky*.26+pow(sat(k),22.)*1.5)*u_shine; }
 void main(){ vec2 p=start(); pitch=.052/u_teeth; X=clamp(O.x,-asp*.62,asp*.62);
-  float seam=ss(0.,.13,t); float r=sat((t-.16)/.5); float snag=.055*sin(sat((t-.36)/.1)*PI);
-  sy=mix(1.12,-1.35,mix(r*r*(3.-2.*r),r,.25))+snag; away=pow(sat((t-.55)/.42),2.6)*(asp*2.3+.7);
-  float shake=exp(-pow((t-.40)/.03,2.))*.005; p.x+=sin(T*120.)*shake;
-  float g=gap(p.y),c=line(p.y),x=p.x-c,s=x<0.?-1.:1.,ax=abs(x),e=ax-g; float inb=step(p.y,1.05-2.2*(1.-seam)+1.1*0.);
-  float drawn=ss(1.02-2.2*seam,1.05-2.2*seam,p.y); float fold=away*.9+g;
+  float r=sat((t-.04)/.60); float snag=.055*sin(sat((t-.33)/.1)*PI);
+  sy=mix(1.12,-1.35,mix(r*r*(3.-2.*r),r,.25))+snag; away=pow(sat((t-.42)/.56),1.85)*(asp*2.3+.7);
+  float shake=exp(-pow((t-.37)/.03,2.))*.005; p.x+=sin(T*120.)*shake;
+  float g=gap(p.y),c=line(p.y),x=p.x-c,s=x<0.?-1.:1.,ax=abs(x),e=ax-g;
+  
+  // the teeth rise out of the cloth one by one, a little ahead of the slider
+  float lead=sy-.95*ss(.02,.22,t); float drawn=ss(lead,lead+.22,p.y); float fold=away*.9+g;
   // the night underneath, with the shade of the page on it
   vec3 deep=Next(p); float sh=exp(-max(-e,0.)*9.)*.55+exp(-g*7.)*.35; vec3 col=deep*(1.-sat(sh)*(1.-ss(.8,1.,t)));
   float tw=.034*drawn;
@@ -27,10 +29,10 @@ void main(){ vec2 p=start(); pitch=.052/u_teeth; X=clamp(O.x,-asp*.62,asp*.62);
   // teeth: two rows that miss each other by half
   if(drawn>.0&&ax<g+.06){ for(int i=0;i<2;i++){ float side=float(i)*2.-1.; float y=p.y+(i==0?0.:pitch*.5); float id=floor(y/pitch); float ty=(id+.5)*pitch-(i==0?0.:pitch*.5); float bite=gap(ty); float tx=c+side*(bite+.004);
       vec2 q=vec2((p.x-tx)*side,p.y-ty); float lean=ss(0.,.18,bite)*.5; q=turn(-lean*side*side,q);
-      float d=min(bx(q-vec2(.005,0.),vec2(.0185,pitch*.235),.004),length((q-vec2(-.012,0.))*vec2(1.,1.))-pitch*.30); vec2 n=vec2(q.x*side*14.,q.y/(pitch*.3)); float on=ss(.0016,-.0016,d);
-      col=mix(col,col*.35,ss(.012,0.,d-.002)*.45*(1.-on)); vec3 m=steel(n*vec2(.8,1.),u_metal); m*=.72+.28*ss(0.,-.006,d); col=mix(col,m,on*step(.5,drawn)); } }
+      float d=min(bx(q-vec2(.005,0.),vec2(.0185,pitch*.235),.004),length((q-vec2(-.012,0.))*vec2(1.,1.))-pitch*.30); vec2 n=vec2(q.x*side*14.,q.y/(pitch*.3)); float up=ss(lead,lead+.16,ty); d+=.02*(1.-up); float on=ss(.0016,-.0016,d);
+      col=mix(col,col*.35,ss(.012,0.,d-.002)*.45*(1.-on)); vec3 m=steel(n*vec2(.8,1.),u_metal); m*=.72+.28*ss(0.,-.006,d); col=mix(col,m,on*step(.02,up)); } }
   // the slider, and the tab that swings from it
-  { vec2 q=p-vec2(line(sy),sy); float sw=.38*sin(T*9.)*(1.-r)*ss(.12,.2,t)+.10*sin(T*15.); vec2 k=turn(-sw,q-vec2(0.,-.022));
+  { vec2 q=p-vec2(line(sy),sy); float sw=.38*sin(T*9.)*(1.-r)*ss(.03,.1,t)+.10*sin(T*15.); vec2 k=turn(-sw,q-vec2(0.,-.022));
     float sd=ss(.02,-.06,bx(q-vec2(.02,-.09),vec2(.055,.15),.03)); col*=1.-.42*sd;
     float b=smin(bx(q-vec2(0.,.012),vec2(.050,.030),.018),bx(q-vec2(0.,-.03),vec2(.031,.032),.014),.03); float bb=smoothstep(-.02,0.,b);
     vec2 bn=vec2(q.x/.052,(q.y+.008)/.055)*bb*1.5; vec3 m=steel(bn+vec2(0.,.12),u_metal*1.1); m*=1.-.5*ss(.006,0.,abs(b+.008)); col=mix(col,m,ss(.002,-.002,b));
@@ -43,7 +45,7 @@ export default define({
   name: "Fly Down",
   line: "The page was only ever a jacket. Night is what it had on underneath.",
   seconds: 2.3,
-  beats: [[0, 0], [0.1, 0.11], [0.135, 0.19], [0.53, 0.52], [1, 0.9]],
+  beats: [[0, 0], [1, 0.9]],
   controls: {
     metal: { label: "Metal", type: "color", value: "#c9a45c" },
     tape: { label: "Tape", type: "color", value: "#8e1f1c" },

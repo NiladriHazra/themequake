@@ -3,7 +3,7 @@ import type { Setting } from "$themequake/index.js";
 type Preset = { name: string; set: Record<string, Setting> };
 export const presets: Record<string, Preset[]> = {
   hammerfall: [
-    { name: "Ragnarok", set: { lightning: "#ff5a3c", pieces: 420, force: 1.7, bolts: 11, spin: 1.8, shake: 1.8 } },
+    { name: "Ragnarok", set: { lightning: "#ff5a3c", pieces: 560, force: 1.7, bolts: 11, spin: 1.8, shake: 1.8 } },
     { name: "Clean break", set: { lightning: "#ffffff", pieces: 90, bolts: 1, storm: 0.3, shake: 0.2 } },
   ],
   zip: [

@@ -8,7 +8,7 @@ declare const effect: Effect<{
   spin?: number;
   /** Comes from. The side the hammer is thrown from. right as made. */
   side?: "left" | "right";
-  /** Pieces. How many pieces the page breaks into. 60 to 420, 240 as made. */
+  /** Pieces. How many pieces the page breaks into. 60 to 600, 360 as made. */
   pieces?: number;
   /** Scatter. How far the hit throws the pieces apart. 0.4 to 2, 1 as made. */
   force?: number;
