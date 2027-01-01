@@ -1,6 +1,7 @@
 import { blend, mix, quad, rng, sat, ss } from "../core/gl.js";
 import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
+import { knock, quake } from "../core/trail.js";
 import { HOLE, SLIP, nature, slips } from "../core/slips.js";
 
 const back = `uniform float u_w; float wave(vec2 p){ float d=length(p-u_o)/length(u_size); return ss(0.,.02,u_w-d-.05*fbm(p/u_size.y*5.)); }
@@ -74,8 +75,8 @@ export default define({
         const rock = Math.sin(since * 11) * Math.exp(-since * 2.6);
         tools.bell(base, { x: ox + (w / 2 - ox) * 0.25, y: mix(-size * 1.4, rest, fall * fall) - hop - out * out * (h + size), z: 0.35, size, yaw: 0.45 + 0.5 * fall + rock * 0.12 + out * 0.8, pitch: 0.12, roll: -0.35 * (1 - fall) + rock * 0.16 - out * 0.1, floor: 1 + (hop + out * out * h) / size, shadow: fall });
       }
-      const thud = t > 0.075 ? Math.exp(-since * 7) * 0.012 : 0;
-      return { shake: [Math.sin(since * 71) * thud * 0.4, Math.cos(since * 83) * thud] };
+      const [sx, sy] = quake(sec, knock(since, 60, 7) * 0.015);
+      return { shake: [sx * 0.4, sy] };
     };
   },
 });

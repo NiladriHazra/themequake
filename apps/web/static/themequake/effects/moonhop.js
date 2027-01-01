@@ -83,7 +83,7 @@ export default define({
       if (raw > 1.6) return { bloom: 0.3 };
       // it sinks and gathers itself, then goes off like a spring. the dive keeps going, under the line
       const GROUND = i === 0 ? 0 : last ? 0.3 : 0.34;
-      const load = i === 0 ? 0 : Math.sin(sat(raw / GROUND) * Math.PI), k = Math.max(0, last ? (raw - GROUND) / (1 - GROUND) : sat((raw - GROUND) / (1 - GROUND)));
+      const load = i === 0 ? 0 : Math.sin(sat(raw / GROUND) * Math.PI) ** 2, k = Math.max(0, last ? (raw - GROUND) / (1 - GROUND) : sat((raw - GROUND) / (1 - GROUND)));
       const [a, b] = [all[i], last ? [dive[0] - size * 0.32, dive[1] - size * 0.82] : all[i + 1]];
       const lift = (last ? 0.3 * h : 0.13 * h + 0.3 * Math.max(0, a[1] - b[1]) + 0.05 * Math.abs(b[0] - a[0])) * opts.high;
       const feet = size * 0.76 * (last ? 1 - ss(0, 0.6, k) : 1);
@@ -92,7 +92,7 @@ export default define({
       const go = k > 0 ? ss(0, 0.16, k) * (last ? 1 : 1 - ss(0.8, 1, k)) : 0;
       // hind legs shove, body gathers over the top, front feet reach for the ground
       const step = k > 0 ? (last ? mix(0.2, 0.36, ss(0, 0.2, k)) + 0.26 * ss(0.15, 0.45, k) * (1 - ss(0.55, 0.9, k)) : mix(0.2, 0.92, k * (1.25 - 0.25 * k))) : mix(0.92, 1.2, ss(0, 1, raw / (GROUND || 1)));
-      const ears = mix(0.1 + 0.35 * load, 0.1 + 0.75 * ss(0, 0.25, k) - 0.6 * ss(0.5, 0.95, k) * (last ? 0 : 1), k > 0 ? 1 : 0), nose = Math.sin(sec * 34) * 0.06;
+      const ears = mix(0.1 + 0.35 * load, 0.1 + 0.75 * ss(0, 0.25, k) - 0.75 * ss(0.5, 0.98, k) * (last ? 0 : 1), k > 0 ? 1 : 0), nose = Math.sin(sec * 34) * 0.06;
       const arms = last ? 0.9 * ss(0.5, 0.95, k) : 0;
       tools.rabbit(base, {
         x, y: y - feet + size * 0.07 * load, z: 0.12 + 0.2 * Math.sin(sat(k) * Math.PI), size,

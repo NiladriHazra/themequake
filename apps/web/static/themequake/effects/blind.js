@@ -1,7 +1,7 @@
 import { mix, painted, sat, ss } from "../core/gl.js";
 import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
-import { ease } from "../core/trail.js";
+import { ease, quake, spring } from "../core/trail.js";
 import { look } from "../models/chimp.js";
 
 // the other page is printed on a roller blind. it hangs from the top and sags where the weight is
@@ -47,9 +47,9 @@ export default define({
       for (let i = 1; i < pulls.length; i++) {
         const [a, to] = pulls[i], was = pulls[i - 1][1], q = (t - a) / 0.15;
         if (q <= 0) break;
-        const spring = i === pulls.length - 1 ? sat(q * 0.8) ** 2 * (3 - 2 * sat(q * 0.8)) : 1 - Math.exp(-q * 4.6) * Math.cos(q * 8);
-        low += (to - was) * spring;
-        jolt = Math.exp(-q * 3) * Math.min(1, q * 9);
+        const give = i === pulls.length - 1 ? sat(q * 0.8) ** 2 * (3 - 2 * sat(q * 0.8)) : spring(q, 4.6, 8);
+        low += (to - was) * give;
+        jolt += (q * 4) ** 2 * Math.exp(2 - q * 8);
       }
       const grab = ease(t / 0.13);
       const x = at + Math.sin(t * 17) * w * 0.035 * opts.swing * ss(0.12, 0.2, t) * (1 - ss(0.6, 0.75, t));
@@ -87,8 +87,7 @@ export default define({
           },
         });
       }
-      const i = Math.floor(sec * 60), s = jolt * 0.0022;
-      return { bloom: 0.15, shake: [0, Math.cos(i * 7.7) * s] };
+      return { bloom: 0.15, shake: [0, quake(sec, jolt * 0.0025)[1]] };
     };
   },
 });

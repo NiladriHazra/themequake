@@ -1,7 +1,7 @@
 import { HEAD, blend, hex, mix, program, sat, ss } from "../core/gl.js";
 import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
-import { SPARKS, seeds, wash } from "../core/trail.js";
+import { SPARKS, knock, quake, seeds, wash } from "../core/trail.js";
 
 const HIT = 0.3;
 // paper that burns away from where it was hit: scorch, a lit edge, then the other page
@@ -81,10 +81,9 @@ export default define({
           bits.draw();
         }
       }
-      const i = Math.floor(sec * 60);
-      const s = k > 0 ? Math.exp(-k * 9) * 0.02 * opts.shake : 0;
-      const f = k > 0 ? Math.exp(-k * 28) : 0;
-      return { bloom: 0.7, split: k > 0 ? 0.014 * Math.exp(-k * 7) : 0, from: [hit[0] / w, hit[1] / h], shake: [Math.sin(i * 12.9) * s, Math.cos(i * 7.7) * s], flash: fire.map((v) => (0.45 + 0.55 * v) * f * 0.6) };
+      const s = knock(k, 200, 9) * 0.022 * opts.shake;
+      const f = knock(k, 50, 22) * 1.7;
+      return { bloom: 0.7, split: 0.015 * knock(k, 200, 7), from: [hit[0] / w, hit[1] / h], shake: quake(sec, s), flash: fire.map((v) => (0.45 + 0.55 * v) * f * 0.6) };
     };
   },
 });

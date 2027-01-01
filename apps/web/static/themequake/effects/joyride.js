@@ -50,22 +50,24 @@ export default define({
     // even speed however the points are spread, a touch slower in the corners
     const M = 400, len = [0];
     for (let i = 1; i <= M; i++) { const a = at((i - 1) / M), b = at(i / M); len.push(len[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-    const where = (s) => { const d = sat(s) * len[M]; let lo = 0, hi = M; while (hi - lo > 1) { const c = (lo + hi) >> 1; len[c] > d ? (hi = c) : (lo = c); } return at((lo + (d - len[lo]) / Math.max(1e-3, len[hi] - len[lo])) / M); };
+    const where = (s) => { if (s > 1 || s < 0) { const e = at(s > 1 ? 1 : 0), n = at(s > 1 ? 0.995 : 0.005), q = ((s > 1 ? s - 1 : -s) * len[M]) / (Math.hypot(e[0] - n[0], e[1] - n[1]) || 1); return [e[0] + (e[0] - n[0]) * q, e[1] + (e[1] - n[1]) * q]; } const d = s * len[M]; let lo = 0, hi = M; while (hi - lo > 1) { const c = (lo + hi) >> 1; len[c] > d ? (hi = c) : (lo = c); } return at((lo + (d - len[lo]) / Math.max(1e-3, len[hi] - len[lo])) / M); };
     const way = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) way.set([...where(i / (N - 1)), (i / (N - 1)) * DONE], i * 3);
     const head = (s) => { const a = where(s - 0.012), b = where(s + 0.012); return [b[0] - a[0], b[1] - a[1]]; };
+    const turn = (s) => { const d = head(s), e = head(s + 0.05); return Math.atan2(d[0] * e[1] - d[1] * e[0], d[0] * e[0] + d[1] * e[1]); };
+    const soft = (s) => { let v = 0, n = 0; for (let i = -6; i <= 6; i++) { const g = Math.exp(-i * i / 12); v += turn(s + i * 0.009) * g; n += g; } return v / n; };
     return (t, sec, base) => {
       const s = t / DONE;
       const [x, y] = where(s);
-      const d = head(s), d2 = head(s + 0.05), L = Math.hypot(...d) || 1;
-      const bend = Math.atan2(d[0] * d2[1] - d[1] * d2[0], d[0] * d2[0] + d[1] * d2[1]);
-      const slide = Math.max(-0.9, Math.min(0.9, bend * 1.5)) * opts.drift;
+      const d = head(s);
+      const bend = soft(s);
+      const slide = 0.95 * Math.tanh(bend * 1.55) * opts.drift;
       const face = Math.atan2(d[1], d[0]) + slide;
       const f = [Math.cos(face), Math.sin(face)];
       tools.back({ ...base, u_way: way, u_smoke: opts.smoke, u_car: [x, y, f[0], f[1]], u_wide: size * 0.72, u_lamp: hex(opts.lamps), u_on: 1 - ss(0.97, 1, s), u_brake: ss(0.25, 0.6, Math.abs(slide)) * (1 - ss(0.97, 1, s)) });
       full.draw();
       // every wheel rolls about its own axle, and the front pair steer against the slide
-      const roll = (s * len[M]) / (size * 0.15), steer = -0.52 - Math.max(-0.7, Math.min(0.7, slide * 1.1 + bend * 0.4));
+      const roll = (s * len[M]) / (size * 0.15), steer = -0.52 - 0.72 * Math.tanh(slide * 1.5 + bend * 0.5);
       const front = [[[0.866, 0, 0.5], roll], [[0, 1, 0], -steer - 1.04]], rear = [[1, 0, 0], roll * 1.15];
       if (s < 1) tools.car(base, { x, y: y - size * 0.1, z: 0.12, size, yaw: Math.atan2(f[0], f[1] / Math.sin(TILT)), pitch: TILT, roll: 0, bend: { fl: front, fr: front, bl: rear, br: rear }, shadow: 1.4 });
       return { bloom: 0.45 };

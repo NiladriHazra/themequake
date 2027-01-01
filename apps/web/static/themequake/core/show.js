@@ -78,7 +78,7 @@ let next = null;
 let timer = 0;
 const later = (ms = 220) => {
   clearTimeout(timer);
-  timer = setTimeout(() => !now && !document.hidden && (window.requestIdleCallback || ((f) => f()))(() => !now && shoot().then((p) => next && prepare(next.fx, next.opts, p, origin(null), !isDark())).catch(() => {}), { timeout: 900 }), ms);
+  timer = setTimeout(() => !now && !document.hidden && (window.requestIdleCallback || ((f) => f()))(() => !now && shoot().then((p) => next && prepare(next.fx, next.opts, p, origin(null), !isDark())).then((d) => d && !now && d.steady()).catch(() => {}), { timeout: 900 }), ms);
 };
 let listening = false;
 function listen() {
@@ -165,21 +165,27 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   };
   // draws the busiest moment at full size and waits for the graphics card each time. a card at rest is slow to wake, so only the best of many counts
   const time = () => {
-    const dot = new Uint8Array(4), began = performance.now(), busy = fx.busy ?? 0.5;
+    const dot = new Uint8Array(4), busy = fx.busy ?? 0.5;
     mine.ms = 1e9;
     mine.step = 0;
-    for (let i = 0; i < 12 && performance.now() - began < 120; i++) {
+    // the first two get the card going and do not count
+    let began = 0;
+    for (let i = -2; i < 12 && (i < 4 || performance.now() - began < 110); i++) {
+      if (!i) began = performance.now();
       const from = performance.now();
       at(busy, busy * fx.seconds, 0.003);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
-      mine.ms = Math.min(mine.ms, performance.now() - from);
+      if (i >= 0) mine.ms = Math.min(mine.ms, performance.now() - from);
     }
-    while (mine.step < STEPS.length - 1 && mine.ms * STEPS[mine.step] ** 2 > 11) mine.step++;
+    // a card at rest looks slower than it is, so this never starts below three quarters. the run itself knows better
+    while (mine.step < 2 && mine.ms * STEPS[mine.step] ** 2 > 14) mine.step++;
     mine.known = true;
     // the next size down is made ready as well: making it in the middle of a run would be the stutter it is there to prevent
     const step = mine.step;
     for (const s of [Math.min(STEPS.length - 1, step + 1), step]) (mine.step = s), at(busy, busy * fx.seconds, 0.003);
   };
+  // the size may have changed since this was made: its pictures are best made before the click
+  at.steady = () => (at(0.001, 0), at);
   at.free = () => made.forEach((m) => m.free());
   return at;
 }
