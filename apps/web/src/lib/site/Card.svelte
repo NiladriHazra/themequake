@@ -92,8 +92,12 @@
     margin: -4px 0 -4px auto;
   }
   @media (max-width: 480px) {
-    span.tag {
+    /* the kind is in the filter above, and a narrow row has to hold both buttons */
+    .row .tag {
       display: none;
+    }
+    .do {
+      margin-left: -10px;
     }
   }
   @media (max-width: 760px) {

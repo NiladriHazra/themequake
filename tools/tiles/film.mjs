@@ -2,7 +2,7 @@
 // needs the site running (SITE), ffmpeg, and the fonts: npm i the @fontsource packages of page.mjs somewhere and point FONTS at it
 // one film is day to night, a rest, night to day, a rest. the two stills are the best moment of each half
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { pages } from "./list.mjs";
@@ -57,7 +57,7 @@ for (const id of ids.length ? ids : Object.keys(pages)) {
   const move = Math.round(seconds * FPS), half = move + Math.round(REST * FPS);
   for (const n of [0, 1]) writeFileSync(`${out}${id}${n ? "-night" : ""}.webp`, await shot(n, Math.round(best * move) / move, "image/webp", 0.86));
   if (!still) {
-    const film = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", `${FPS}`, "-i", "-", "-c:v", "libx264", "-threads", "1", "-crf", "28", "-maxrate", "4200k", "-bufsize", "8400k", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${out}${id}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
+    const film = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", `${FPS}`, "-i", "-", "-c:v", "libx264", "-threads", "1", "-crf", "28", "-maxrate", "4200k", "-bufsize", "8400k", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `/tmp/${id}.making.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
     let last;
     for (let i = 0; i < half * 2; i++) {
       const n = i % half;
@@ -66,6 +66,9 @@ for (const id of ids.length ? ids : Object.keys(pages)) {
     }
     film.stdin.end();
     await new Promise((ok) => film.on("close", ok));
+    // across disks a file is copied, and only a whole one takes the place of the old
+    copyFileSync(`/tmp/${id}.making.mp4`, `${out}.${id}.mp4`);
+    renameSync(`${out}.${id}.mp4`, `${out}${id}.mp4`);
   }
   console.log(id, still ? "pictured" : "filmed");
 }
