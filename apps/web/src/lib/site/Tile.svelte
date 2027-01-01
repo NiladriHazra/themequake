@@ -1,13 +1,13 @@
 <script lang="ts">
   // one effect, filmed for real. it plays by itself; a click does the same to this page
   import { code } from "$lib/code";
-  import { sets, type Entry } from "$lib/effects";
+  import { sets, type Entry, type SetId } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
   import Copy from "$lib/kit/Copy.svelte";
   import Film from "$lib/site/Film.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  let { e, soon }: { e: Entry; soon: boolean } = $props();
+  let { e, soon, onset }: { e: Entry; soon: boolean; onset: (set: SetId) => void } = $props();
   const mine = $derived(stage.panel && stage.id === e.id);
   const set = $derived(sets.find((s) => s.id === e.set)!.name);
 </script>
@@ -17,16 +17,15 @@
     <Film id={e.id} {soon} at={e.best * e.fx.seconds} />
     <span class="go">Try it on this page</span>
   </button>
+  <h3 class="serif">{e.name}</h3>
+  <p>{e.line}</p>
   <div class="row">
-    <div>
-      <h3 class="serif">{e.name}</h3>
-      <p>{e.line}</p>
-    </div>
-    <div class="do">
-      <span class="chip">{set}</span>
-      <Button size="s" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>
-      <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, "html")} label="Code" kind="soft" size="s" name="Get the code for {e.name}" />
-    </div>
+    <button class="chip" onclick={() => onset(e.set)} aria-label="Show only {set}">{set}</button>
+    <span class="chip">{e.fx.seconds.toFixed(1)} s</span>
+    <span class="do">
+      <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>
+      <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, "html")} label="Code" kind="bare" size="s" name="Get the code for {e.name}" />
+    </span>
   </div>
 </article>
 
@@ -63,35 +62,47 @@
     opacity: 1;
     translate: 0 0;
   }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px 20px;
-    padding-top: 12px;
-  }
-  .row > div:first-child {
-    flex: 1 1 250px;
-  }
   h3 {
-    font-size: 29px;
+    margin-top: 14px;
+    font-size: clamp(30px, 2.5vw, 40px);
     line-height: 1.1;
   }
   p {
-    margin-top: 6px;
+    margin-top: 10px;
+    max-width: 52em;
     color: var(--muted);
     text-wrap: pretty;
   }
-  .do {
+  .row {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
+    margin-top: 16px;
   }
   .chip {
     display: flex;
     align-items: center;
-    height: 32px;
-    padding: 0 11px;
-    color: var(--muted);
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 5px;
+    background: var(--soft);
+    transition: background-color 0.14s;
+  }
+  button.chip:hover {
+    background: var(--press);
+  }
+  .do {
+    display: flex;
+    margin: -3px -8px -3px auto;
+  }
+  @media (pointer: coarse) {
+    .chip {
+      height: 40px;
+      padding: 0 13px;
+    }
+    .do {
+      margin-block: 0;
+    }
   }
 </style>
