@@ -23,7 +23,6 @@
 <article>
   <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onclick={(ev) => stage.show(e.id, ev)}>
     <Film id={e.id} {soon} />
-    <span class="go">Play it on this page</span>
   </button>
   <h3 class="serif">{e.name}</h3>
   <p>{e.line}</p>
@@ -49,27 +48,6 @@
   }
   .mine {
     box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ring);
-  }
-  .go {
-    position: absolute;
-    left: 12px;
-    bottom: 12px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    background: var(--lamp);
-    color: var(--on);
-    opacity: 0;
-    translate: 0 8px;
-    transition: opacity 0.15s, translate 0.35s var(--spring);
-  }
-  .pic:is(:hover, :focus-visible) .go {
-    opacity: 1;
-    translate: 0 0;
-  }
-  @media (hover: none) {
-    .go {
-      display: none;
-    }
   }
   h3 {
     margin-top: 12px;
