@@ -11,37 +11,60 @@
 
   let { id, soon = false }: { id: string; soon?: boolean } = $props();
   let film: HTMLVideoElement;
-  // the picture stays until the film really moves, so an empty first frame is never seen
+  // over the picture only while it shows the very same frame or has gone on from there, so the two never mix
   let live = $state(false);
   let over = false;
   let start = 0;
   let round = false;
+  let going = false;
 
-  const REST = 0.45;
-  function begin() {
-    const half = film.duration / 2;
-    start = (stage.x > 0.5 ? half : 0) + find(id)!.best * (half - REST);
-    film.currentTime = start;
+  const [FPS, REST] = [60, 0.45];
+  const beat = (film: HTMLVideoElement, f: (at: number) => void) =>
+    film.requestVideoFrameCallback ? film.requestVideoFrameCallback((_, m) => f(m.mediaTime)) : requestAnimationFrame(() => f(film.currentTime));
+  // to the frame that the picture was taken from. the middle of it, so that no rounding lands on its neighbour
+  const home = () =>
+    new Promise<unknown>((ok) => {
+      const e = find(id)!;
+      const move = Math.round(e.fx.seconds * FPS);
+      start = (Math.round(e.best * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
+      film.addEventListener("seeked", ok, { once: true });
+      film.currentTime = start;
+    });
+  async function begin() {
+    if (!going || live) return;
+    await home();
+    if (!going) return;
+    live = true;
+    // it stands still on that frame until it has covered the picture
+    setTimeout(() => going && (film.play().catch(() => {}), beat(film, look)), 90);
   }
   const self = {
     play() {
+      if (going) return;
+      going = true;
       round = false;
       if (film.readyState > 0) begin();
-      film.play().catch(() => {});
+      else film.load();
     },
     stop() {
-      live = false;
+      going = live = false;
       film.pause();
     },
   };
-  // back at the moment of the picture: rest there, unless someone is still pointing at it
-  function look() {
-    const t = film.currentTime;
+  // once round and back on the frame of the picture: rest there, unless someone is still pointing at it
+  async function look(t: number) {
+    if (!going) return;
     if (Math.abs(t - start) > 0.4) round = true;
-    else if (round && !over && t >= start) {
-      self.stop();
-      done(self);
+    else if (round && t >= start - 0.02) {
+      round = false;
+      if (!over) {
+        film.pause();
+        await home();
+        self.stop();
+        return done(self);
+      }
     }
+    beat(film, look);
   }
 
   // no film: the picture is enough, and the others get its turn
@@ -69,7 +92,7 @@
 </script>
 
 <Cover {id} {soon} />
-<video bind:this={film} class:live onplaying={() => (live = true)} ontimeupdate={look} src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<video bind:this={film} class:live src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
   video {
@@ -79,7 +102,7 @@
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transition: opacity 0.25s;
+    transition: opacity 0.09s linear;
   }
   .live {
     opacity: 1;
