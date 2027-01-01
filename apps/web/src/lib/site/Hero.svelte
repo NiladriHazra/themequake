@@ -425,7 +425,7 @@
     }
     .thing {
       right: 2vw;
-      bottom: 150px;
+      bottom: 176px;
       width: min(66vw, 38svh);
     }
     .under {

@@ -162,7 +162,7 @@ const every: Entry[] = [
   row(nebula, "nebula", "space", 0.27),
   row(iris, "iris", "everyday", 0.5),
   row(clockwork, "clockwork", "things", 0.3),
-  row(origami, "origami", "paper", 0.48),
+  row(origami, "origami", "paper", 0.37),
   row(neon, "neon", "light", 0.4),
   row(blockDrop, "blockDrop", "arcade", 0.5),
   row(powerCycle, "powerCycle", "arcade", 0.2),
@@ -221,9 +221,14 @@ const every: Entry[] = [
 
 // made, and kept, but not good enough to show yet
 const resting = new Set(["liftoff", "poster", "zipper", "paper-plane", "contour", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
-// what the gallery opens with: the best of every kind
-const first = ["hammerfall", "page-turner", "block-drop", "event-horizon", "mercury", "power-cycle", "window-light", "neon", "aperture"];
-const place = (e: Entry) => (first.includes(e.id) ? first.indexOf(e.id) : first.length);
+// the ranking: one list, the strongest first. an effect that is not in it comes after all that are
+const rank = `
+hammerfall tide page-turner kintsugi portal origami power-cycle stained-glass symbiote zip sundae
+event-horizon mercury aperture downpour block-drop hyperjump neon window-light nebula liquid-glass pour
+liquid-eclipse fluted-glass webspinner ink-drop bubblegum marbling aurora iris pin-screen tablecloth meteor
+departures joyride deadweight heat-vision sentinel combination dusk hairline louvre soft-focus fetch
+`.trim().split(/\s+/);
+const place = (e: Entry) => (rank.includes(e.id) ? rank.indexOf(e.id) : rank.length);
 /** Everything on show, in the order of the gallery. */
 export const effects: Entry[] = every.filter((e) => !resting.has(e.id)).sort((a, b) => place(a) - place(b));
 
