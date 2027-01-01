@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** Your page was blocks all along. Rows clear, the rest falls and locks, and every word stays where it was. */
+/** The other page falls in pieces, and every piece knows its place. Fill a row and it is the page. */
 declare const effect: Effect<{
   /** First colour. A hex colour, #dd6b4d as made. */
   a?: string;

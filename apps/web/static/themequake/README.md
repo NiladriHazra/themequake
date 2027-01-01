@@ -118,7 +118,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Tectonic | `tectonic.js` | The page cracks into plates that drift apart over the light underneath. |
 | Clockwork | `clockwork.js` | Interlocking gears cut from the page turn until the other theme clicks into place. |
 | Foil | `foil.js` | The page turns to holographic foil under a passing light, and the theme changes along its brightest line. |
-| Block Drop | `block-drop.js` | Your page was blocks all along. Rows clear, the rest falls and locks, and every word stays where it was. |
+| Block Drop | `block-drop.js` | The other page falls in pieces, and every piece knows its place. Fill a row and it is the page. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
 | Ink Drop | `ink-drop.js` | Ink sinks through the page in curling plumes, and the other theme is there when it thins. |
 | Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |
