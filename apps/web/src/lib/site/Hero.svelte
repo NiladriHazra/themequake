@@ -6,6 +6,8 @@
   // the headline, and a real object that has landed in it. letters get out of its way, and out of the way of the pointer
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
+  import { effects } from "$lib/effects";
+  import { melt, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
   import { stage } from "$lib/stage.svelte";
@@ -20,13 +22,15 @@
   let head: HTMLElement;
   let thing: HTMLButtonElement;
   let canvas: HTMLCanvasElement;
+  let fire: HTMLCanvasElement;
   let shade: HTMLCanvasElement;
   let there = $state(true);
 
-  type Letter = { el: HTMLElement; x: number; y: number; dx: number; dy: number; a: number; vx: number; vy: number; va: number; moved: boolean };
+  type Letter = Place & { el: HTMLElement; vx: number; vy: number; va: number; moved: boolean };
   let letters: Letter[] = [];
   let draw: ((pose?: Pose) => boolean) | null = null;
   let base: Pose & { yaw: number; pitch: number; roll: number } = { yaw: 0, pitch: 0, roll: 0 };
+  let hot: Awaited<ReturnType<typeof melt>> = null;
   let drop = 0; // 1 is out of sight above, 0 is landed
   let fall = false;
   let hit: [number, number, number] = [0, 0, 1];
@@ -44,6 +48,13 @@
       const r = l.el.getBoundingClientRect();
       l.x = r.left - o.left + r.width / 2;
       l.y = r.top - o.top + r.height / 2;
+      l.ox = -r.width / 2;
+    }
+    if (hot) {
+      const h = head.getBoundingClientRect();
+      const em = parseFloat(getComputedStyle(head).fontSize);
+      for (const l of letters) l.oy = sink * em;
+      hot.resize(o.width, Math.min(o.height, h.bottom - o.top + em * 0.5), em, Math.min(devicePixelRatio, 2) * share);
     }
     // measured where it lands, not where it happens to be on the way down
     const was = thing.style.transform;
@@ -57,6 +68,8 @@
     for (const l of letters) put(l);
     wake();
   }
+  // from the middle of a line down to where its letters stand, in letter heights
+  let sink = 0.3;
   const put = (l: Letter) => {
     l.el.style.transform = `translate(${l.dx.toFixed(2)}px,${l.dy.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad)`;
   };
@@ -75,6 +88,28 @@
     if (mouse) lean(mouse[0], mouse[1], 190, 46);
     return [x, y, a];
   }
+  // with nobody pointing, an ember walks along the headline once by itself and then lets it rest
+  let quiet = 0;
+  let along = 0;
+  let walks = 0;
+  function walk(sec: number): boolean {
+    if (!hot || fall || walks > 0) return false;
+    quiet += sec;
+    if (quiet < 3.2) return true;
+    const from = along;
+    along += sec * 5.2;
+    const spot = (k: number) => {
+      const a = letters[Math.min(letters.length - 1, Math.floor(k))]!;
+      const b = letters[Math.min(letters.length - 1, Math.floor(k) + 1)]!;
+      // at the end of a line it starts at the next one
+      const f = Math.abs(a.y - b.y) > 20 ? 0 : k % 1;
+      return [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + Math.sin(k * 0.9) * hit[2] * 0.06];
+    };
+    const [p, q] = [spot(from), spot(along)];
+    if (Math.abs(p[1]! - q[1]!) < 40) hot.heat(p[0]!, p[1]!, q[0]!, q[1]!, { r: 46, hot: Math.min(0.2, sec * 3.4), push: [(q[0]! - p[0]!) * 5, Math.sin(along * 1.7) * 70] });
+    if (along >= letters.length) (along = 0), (quiet = -2.5), walks++;
+    return true;
+  }
   function slam() {
     for (const l of letters) {
       const [ex, ey] = [l.x - hit[0], l.y - hit[1]];
@@ -84,6 +119,7 @@
       l.vy += (ey / d) * k - k * 0.35;
       l.va += (ex / d) * k * 0.006;
     }
+    hot?.heat(hit[0], hit[1] - hit[2] * 0.3, hit[0], hit[1] - hit[2] * 0.3, { r: hit[2] * 0.62, hot: 1.3, burst: hit[2] * 2.4 });
   }
 
   async function bring() {
@@ -102,11 +138,13 @@
 
   // everything a little further. a slow machine gets fewer pictures of the same movement, not a slower movement
   function move(sec: number): boolean {
-    let busy = fall;
+    let busy = walk(sec) || fall;
     for (let left = sec; left > 0.0005; left -= 1 / 90) if (step(Math.min(left, 1 / 90))) busy = true;
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
     if (fall || drop) thing.style.transform = `translateY(${(-drop * 130).toFixed(2)}%)`;
     else if (thing.style.transform) thing.style.transform = "";
+    flowing = !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
+    if (flowing) busy = true;
     if (!draw) return busy;
     const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
     look = look.map((v, i) => v + (to[i]! - v) * (1 - Math.exp(-sec * 5)));
@@ -138,31 +176,55 @@
   let seen = true;
   let last = 0;
   let slow = 0;
+  let flowing = false;
   function tick(ms: number) {
     frame = 0;
     const real = ms - last;
     last = ms;
-    if (!seen) return;
-    if (!stage.running && !stage.held && !move(Math.min(real / 1000, 0.25))) return;
-    slow = real > 26 && nth < 2 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 14 && canvas.width > 300) (share *= 0.7), (canvas.width = canvas.height = Math.round(canvas.width * 0.7)), (slow = 0), (nth = 0);
+    if (!seen || sliding) return;
+    const free = !stage.running && !stage.held;
+    // late while the hammer turns or the liquid flows. a new size empties a canvas, so it is set right before it is drawn again
+    slow = free && real > 26 && (nth < 2 || flowing) ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 14 && share > 0.5) (share *= 0.7), (slow = 0), measure();
+    if (free && !move(Math.min(real / 1000, 0.25))) return;
+    cancelAnimationFrame(frame);
     frame = requestAnimationFrame(tick);
   }
-  // it only runs while something moves
+  // the liquid comes once the page is there, and the headline does not need it
+  async function kindle() {
+    if (calm()) return;
+    await document.fonts.ready;
+    const c = document.createElement("canvas").getContext("2d")!;
+    c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
+    const m = c.measureText("x");
+    sink = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200;
+    hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp").catch(() => null);
+    measure();
+  }
+  // it only runs while something moves, and never while the page scrolls
+  let sliding = 0;
+  const slide = () => {
+    clearTimeout(sliding);
+    sliding = window.setTimeout(() => ((sliding = 0), seen && wake()), 160);
+  };
   function wake() {
-    if (frame || calm()) return;
-    last = performance.now();
+    if (frame || sliding || calm()) return;
+    const now = performance.now();
+    // after a long rest the machine may be free again
+    if (share < 1 && now - last > 20000) (share = Math.min(1, share / 0.7)), requestAnimationFrame(measure);
+    last = now;
     frame = requestAnimationFrame(tick);
   }
 
   onMount(() => {
-    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false }));
+    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, ch: el.textContent!, ox: 0, oy: 0 }));
     const size = new ResizeObserver(measure);
     document.fonts.ready.then(() => (measure(), size.observe(box)));
     const eye = new IntersectionObserver(([x]) => ((seen = x!.isIntersecting), seen && wake()));
     eye.observe(box);
     bring()
       .then(measure)
+      .then(kindle)
       .catch(() => (there = false));
     return () => {
       cancelAnimationFrame(frame);
@@ -172,27 +234,57 @@
     };
   });
   const aim = (ev: PointerEvent) => {
-    if (ev.pointerType !== "mouse") return;
+    // the page sliding away under a still pointer also counts as a move, but of no distance
+    if (ev.pointerType !== "mouse" || !(ev.movementX || ev.movementY)) return;
     const o = box.getBoundingClientRect();
-    mouse = [ev.clientX - o.left, ev.clientY - o.top];
+    const at: [number, number] = [ev.clientX - o.left, ev.clientY - o.top];
+    const by = mouse ? [at[0] - mouse[0], at[1] - mouse[1]] : [0, 0];
+    const far = Math.hypot(by[0]!, by[1]!);
+    if (mouse && far < 400) hot?.heat(mouse[0], mouse[1], at[0], at[1], { r: 52, hot: Math.min(0.34, 0.05 + far * 0.012), push: [by[0]! * 9, by[1]! * 9] });
+    mouse = at;
+    quiet = along = 0;
+    wake();
+  };
+  // the hammer that hits the page is this one. it is picked up as the effect begins, and comes to rest again while the
+  // glass still falls. where it is depends only on how far the effect is, so it is home when the effect ends and nothing follows
+  const swung = $derived(stage.id === ID && (stage.running || stage.held));
+  const away = $derived.by(() => {
+    if (!swung) return null;
+    const far = stage.far;
+    if (far < 0.16) return [1, (far / 0.16) ** 2.6];
+    return far < 0.67 ? [0, 1] : [-1, (1 - Math.min(1, (far - 0.67) / 0.29)) ** 3];
+  });
+  const taken = $derived(stage.running || stage.held);
+  $effect.pre(() => {
+    if (!taken) return;
+    // whatever was still warm cools down, and no ember starts on a page that has only just come to rest
+    return () => ((walks = 1), wake());
+  });
+  const press = (ev: PointerEvent) => {
+    if (thing.contains(ev.target as Node)) return;
+    const o = box.getBoundingClientRect();
+    const [x, y] = [ev.clientX - o.left, ev.clientY - o.top];
+    hot?.heat(x, y, x, y, { r: 84, hot: 0.9, burst: 620 });
     wake();
   };
   const leave = () => ((mouse = null), wake());
 </script>
 
-<section class="hero" role="presentation" bind:this={box} onpointermove={aim} onpointerleave={leave}>
+<svelte:window onscroll={slide} />
+<section class="hero" class:swung data-with={stage.id} role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
-  <button class="thing" class:gone={!there} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(ID, ev)} aria-label="Throw the hammer at this page">
+  <canvas class="fire" bind:this={fire} aria-hidden="true"></canvas>
+  <button class="thing" data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} class:up={away && !away[0]} style:translate={away && `${away[0]! * away[1]! * 22}vw ${-away[1]! * 130}svh`} style:rotate={away && `${away[0]! * away[1]! * 70}deg`} style:--low={away ? 1 - away[1]! : 1} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(ID, ev)} aria-label="Throw the hammer at this page">
     <canvas class="shade" bind:this={shade} width="96" height="96"></canvas>
     <canvas bind:this={canvas} width="760" height="760"></canvas>
     <span class="go">Throw it</span>
   </button>
   <div class="under">
     <div class="say">
-      <p>Theme switches that take your real page apart. Click anything with a picture, and it happens right here.</p>
-      <Button kind="main" size="l" onclick={any}>Surprise me</Button>
+      <p class="serif">{effects.length} ways to go from light to dark. Press any of them: it happens to this very page, and the code is yours to copy.</p>
+      <Button kind="main" size="l" icon="dice" onclick={any}>Surprise me</Button>
     </div>
   </div>
 </section>
@@ -203,14 +295,14 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: max(100svh, 640px);
+    min-height: max(100svh, 600px);
     margin: 0 calc(var(--edge) * -1);
-    padding: clamp(96px, 15svh, 150px) var(--edge) var(--edge);
+    padding: clamp(84px, 13svh, 150px) var(--edge) clamp(16px, 4svh, 44px);
     overflow: hidden;
   }
   h1 {
     /* the longest line, "something happens", reaches from edge to edge. on a low screen the height decides */
-    font-size: min((100vw - 50px) / 7.5, 24svh);
+    font-size: min((100vw - 50px) / 7.5, 22svh);
     line-height: 0.88;
     letter-spacing: -0.055em;
     margin-left: -0.04em;
@@ -224,6 +316,13 @@
     display: inline-block;
     font-style: normal;
     will-change: transform;
+  }
+  .fire {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    pointer-events: none;
   }
   .thing {
     position: absolute;
@@ -245,12 +344,21 @@
   .thing .shade {
     position: absolute;
     inset: 0;
-    opacity: 0.34;
+    opacity: calc(0.34 * var(--low, 1) * var(--low, 1));
     translate: -3% 7%;
     filter: blur(20px);
   }
   :global(.dark) .shade {
-    opacity: 0.75;
+    opacity: calc(0.75 * var(--low, 1) * var(--low, 1));
+  }
+  /* in front of the effect while it plays */
+  .swung .thing {
+    z-index: 2147483090;
+    pointer-events: none;
+  }
+  .swung .go,
+  .up {
+    visibility: hidden !important;
   }
   .gone {
     display: none;
@@ -289,10 +397,13 @@
     pointer-events: auto;
   }
   .say {
-    max-width: 440px;
+    max-width: 520px;
   }
   .say p {
-    margin-bottom: 18px;
+    margin-bottom: 22px;
+    font-size: clamp(21px, 1.75vw, 26px);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
     text-wrap: pretty;
   }
   @media (min-width: 761px) and (max-aspect-ratio: 1/1) {

@@ -30,7 +30,7 @@ theme-switch .tq-made.glass span{color:transparent;border-radius:99px;margin:cal
 theme-switch .tq-made.wheel .grip{position:absolute;inset:0;touch-action:none;cursor:ns-resize}
 theme-switch .tq-made.wheel label{position:absolute;inset:0;opacity:0;pointer-events:none}
 theme-switch .tq-made.wheel:has(:focus-visible){outline:2px solid currentColor;outline-offset:6px;border-radius:calc(var(--s)*.2)}
-theme-switch .tq-made:is(.iris,.jelly):focus-visible{border-radius:99px}
+theme-switch .tq-made:is(.shutter,.jelly):focus-visible{border-radius:99px}
 theme-switch .tq-made.slide:focus-visible{border-radius:99px}
 theme-switch .tq-made.flap{font-weight:600;letter-spacing:-.02em}
 theme-switch .tq-made.wheel{font-weight:500}

@@ -267,7 +267,7 @@ Mat mat(float id,vec3 p,vec3 n){
 }`,
   },
   // the blades of a camera lens, with the light behind them
-  iris: {
+  shutter: {
     w: 1, air: [0.35, 0.45], top: 0.6, spring: [170, 23], nudge: 0.12,
     glsl: `
 vec2 map(vec3 p){

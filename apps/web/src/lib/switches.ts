@@ -7,7 +7,7 @@ export const looks = [
   { look: "rocker", name: "Rocker", text: "The one on the wall, with a light behind its marks.", size: 47, small: 46, day: "#e3a98c", night: "#1c1210" },
   { look: "glass", name: "Glass", text: "A drop of glass that bends the words under it. Drag it along.", size: 18, day: "#6d93b8", night: "#0a1a33", photo: true },
   { look: "key", name: "Key", text: "One key from a good keyboard. It goes down under your finger and lights up at night.", size: 40, small: 42, day: "#c9d0cc", night: "#121413" },
-  { look: "iris", name: "Iris", text: "Nine camera blades that close over the light.", size: 44, small: 42, day: "#d8cfc0", night: "#131211" },
+  { look: "shutter", name: "Shutter", text: "Nine camera blades that close over the light.", size: 44, small: 42, day: "#d8cfc0", night: "#131211" },
   { look: "jelly", name: "Jelly", text: "Soft all the way through. It gives where you press it.", size: 34, day: "#f0d9c4", night: "#0f0d1c" },
   { look: "wheel", name: "Wheel", text: "Roll it with your thumb: light, system, dark.", size: 33, day: "#c3cdbf", night: "#0f1311" },
   { look: "flap", name: "Flap", text: "A leaf from a station board. It drops, and the other word is there.", size: 27, day: "#d8b25c", night: "#17140c" },

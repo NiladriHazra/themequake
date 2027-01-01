@@ -28,7 +28,7 @@
 
 <svelte:head>
   <title>Theme switches: Themequake</title>
-  <meta name="description" content="Light and dark switches made like real objects: a chrome lever, liquid metal, a camera iris, a lamp on a chain. One tag each, keyboard and screen reader ready." />
+  <meta name="description" content="Light and dark switches made like real objects: a chrome lever, liquid metal, a camera shutter, a lamp on a chain. One tag each, keyboard and screen reader ready." />
 </svelte:head>
 <svelte:window onkeydown={(e) => e.key === "Escape" && stage.drop()} />
 

@@ -48,7 +48,7 @@ Twelve made like real objects, and five plain ones. Each one works with a keyboa
 | `dial` | a turned dial: light, system, dark |
 | `glass` | a drop of glass over the words light, system and dark |
 | `key` | a keyboard key that goes down and lights up at night |
-| `iris` | camera blades that close over the light |
+| `shutter` | camera blades that close over the light |
 | `jelly` | a soft button that gives where you press it |
 | `wheel` | a thumbwheel: light, system, dark |
 | `flap` | a leaf from a station board that drops to the other word |

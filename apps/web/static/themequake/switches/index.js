@@ -1,5 +1,5 @@
 // <theme-switch look="lever"></theme-switch>
-// made objects: lever, rocker, mercury, lamp, key, iris, slide, jelly, flap, and with a third choice for the device: dial, glass, wheel
+// made objects: lever, rocker, mercury, lamp, key, shutter, slide, jelly, flap, and with a third choice for the device: dial, glass, wheel
 // plain ones: button, plain, word, three, menu
 import { isMade, isThree, make, markup } from "./made.js";
 import { css } from "./style.js";

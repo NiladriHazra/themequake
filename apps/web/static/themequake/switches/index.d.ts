@@ -1,8 +1,8 @@
 import type { Effect, Made, Options } from "../index.js";
 
 export type Mode = "light" | "dark" | "system";
-/** lever, rocker, mercury, lamp, key, iris, jelly, flap and slide are made objects that turn dark mode on and off, dial, glass and wheel also offer the visitor's device setting. button, plain, word, three and menu are plain ones. */
-export type Look = "lever" | "rocker" | "mercury" | "lamp" | "dial" | "glass" | "key" | "iris" | "jelly" | "flap" | "slide" | "wheel" | "button" | "plain" | "word" | "three" | "menu";
+/** lever, rocker, mercury, lamp, key, shutter, jelly, flap and slide are made objects that turn dark mode on and off, dial, glass and wheel also offer the visitor's device setting. button, plain, word, three and menu are plain ones. */
+export type Look = "lever" | "rocker" | "mercury" | "lamp" | "dial" | "glass" | "key" | "shutter" | "jelly" | "flap" | "slide" | "wheel" | "button" | "plain" | "word" | "three" | "menu";
 
 export interface Theme {
   /** What the visitor asked for. */

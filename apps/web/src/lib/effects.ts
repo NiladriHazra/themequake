@@ -112,11 +112,11 @@ const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
   return { fx: e, id: e.id, name: e.title, line: e.line, code, set, best };
 };
 
-export const effects: Entry[] = [
+const every: Entry[] = [
   row(hammerfall, "hammerfall", "heroes", 0.5),
   row(sundae, "sundae", "sweets", 0.46),
   row(zip, "zip", "things", 0.55),
-  row(nineLives, "nineLives", "animals", 0.6),
+  row(nineLives, "nineLives", "animals", 0.49),
   row(symbiote, "symbiote", "heroes", 0.2),
   row(liquidGlass, "liquidGlass", "light", 0.62),
   row(meteor, "meteor", "space", 0.36),
@@ -153,7 +153,7 @@ export const effects: Entry[] = [
   row(origami, "origami", "paper", 0.42),
   row(neon, "neon", "light", 0.4),
   row(blockDrop, "blockDrop", "arcade", 0.5),
-  row(powerCycle, "powerCycle", "arcade", 0.1),
+  row(powerCycle, "powerCycle", "arcade", 0.135),
   row(paintJob, "paintJob", "print", 0.5),
   row(ironFilings, "ironFilings", "things", 0.22),
   row(tablecloth, "tablecloth", "things", 0.42),
@@ -167,7 +167,7 @@ export const effects: Entry[] = [
   row(departures, "departures", "things", 0.3),
   row(marbling, "marbling", "paper", 0.5),
   row(ticker, "ticker", "everyday", 0.26),
-  row(pageTurner, "pageTurner", "paper", 0.42),
+  row(pageTurner, "pageTurner", "paper", 0.3),
   row(cubeTurn, "cubeTurn", "everyday", 0.52),
   row(nightShift, "nightShift", "animals", 0.42),
   row(darkroom, "darkroom", "light", 0.55),
@@ -194,4 +194,13 @@ export const effects: Entry[] = [
   row(readThrough, "readThrough", "everyday", 0.5),
   row(tone, "tone", "everyday", 0.3),
 ];
-export const find = (id: string) => effects.find((e) => e.id === id);
+
+// made, and kept, but not good enough to show yet
+const resting = new Set(["nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
+// what the gallery opens with: the best of every kind
+const first = ["hammerfall", "page-turner", "block-drop", "event-horizon", "mercury", "day-line", "foil", "power-cycle", "window-light", "neon", "aperture"];
+const place = (e: Entry) => (first.includes(e.id) ? first.indexOf(e.id) : first.length);
+/** Everything on show, in the order of the gallery. */
+export const effects: Entry[] = every.filter((e) => !resting.has(e.id)).sort((a, b) => place(a) - place(b));
+
+export const find = (id: string) => every.find((e) => e.id === id);
