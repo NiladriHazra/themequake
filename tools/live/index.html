@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Themequake live page</title>
+    <meta name="claude:search" content="The Themequake page, running for real. A giant headline whose letters move out of the way of the pointer, with a 3D hammer, shield, spider or prism landed in it. Press the switch, the hammer or Surprise me and a theme effect takes the page from light to dark." />
+    <script>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "dark") document.documentElement.classList.add("dark");
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="app" style="display: contents"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
