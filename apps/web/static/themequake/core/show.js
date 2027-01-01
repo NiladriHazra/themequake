@@ -34,29 +34,35 @@ export function beats(p) {
 const STEPS = [1, 0.86, 0.74, 0.62, 0.5];
 const sizes = new Map();
 /** What is known about how heavy an effect is here. */
-export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0, calm: 0, wait: 3 }), sizes.get(id));
-function watch(me, dt) {
-  // one long stop is never the picture's weight: that shows as many frames a little late
-  const slow = dt > 0.0215 && dt < 0.08 ? 1 : 0;
-  me.trouble = (me.trouble || 0) + slow;
-  (me.late ||= []).push(slow);
-  if (me.late.length > 10) me.late.shift();
-  if (me.late.reduce((a, b) => a + b, 0) < 4) return;
-  me.late.length = 0;
+export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0, calm: 0, wait: 3, trouble: 0, late: [], cut: false }), sizes.get(id));
+function smaller(me) {
   // light enough at this size, so the computer is busy with something else and a smaller picture would not help
   if (me.ms * STEPS[me.step] ** 2 < 5) return;
   me.step = Math.min(STEPS.length - 1, me.step + 1);
   if (me.step > me.most) me.most = me.step;
   else me.wait = Math.min(48, me.wait * 2);
-  me.calm = 0;
+  me.cut = true;
+}
+function watch(me, dt) {
+  // one long stop is never the picture's weight: that shows as many frames a little late
+  const slow = dt > 0.0215 && dt < 0.08 ? 1 : 0;
+  me.trouble += slow;
+  me.late.push(slow);
+  if (me.late.length > 10) me.late.shift();
+  if (me.late.reduce((a, b) => a + b, 0) < 4) return;
+  me.late = [];
+  smaller(me);
 }
 const rested = (me) => {
-  me.calm = (me.trouble || 0) < 3 ? me.calm + 1 : 0;
+  // late frames spread over the whole run ask for a smaller picture next time
+  if (!me.cut && me.trouble > 3) smaller(me);
+  me.calm = me.cut || me.trouble > 2 ? 0 : me.calm + 1;
   if (me.calm && me.step > 0 && (me.step > me.most || me.calm >= me.wait)) {
     me.step--;
     me.calm = 0;
   }
   me.trouble = 0;
+  me.cut = false;
   me.late = [];
 };
 
