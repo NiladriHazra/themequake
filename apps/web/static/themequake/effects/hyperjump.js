@@ -7,7 +7,7 @@ const body = `uniform vec3 u_blue; uniform float u_stars,u_long,u_twist;
 vec3 page(vec2 q){ return t<.5?Was(q):Next(q); }
 vec3 warm(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 // light that crossed this spot while the shutter was open
-vec3 pull(vec2 d,float s,float j){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<32;i++){ float k=(float(i)+j)/32.; vec2 q=O+rot(k*s*u_twist*.12)*d*exp(-k*s); vec3 v=warm(page(q)); float g=exp(-k*.7)*(1.+5.*pow(max(v.r,max(v.g,v.b)),4.)); c+=v*g; w+=g; } return c/w; }
+vec3 pull(vec2 d,float s,float j){ vec3 c=vec3(0.),sky=warm((t<.5?textureLod(u_old,vec2(.5),12.).rgb:textureLod(u_new,vec2(.5),12.).rgb)); float w=0.; for(int i=0;i<32;i++){ float k=(float(i)+j)/32.; vec2 q=O+rot(k*s*u_twist*.12)*d*exp(-k*s); vec3 v=warm(page(q)); float g=exp(-k*.7)*(1.+9.*length(v-sky)); c+=v*g; w+=g; } return c/w; }
 // the page wrapped round the inside of a tunnel and drawn out along it, the way slit-scan film does it
 vec3 tube(vec2 d,float go,float len){ float r=max(length(d),.004); vec2 n=d/r; vec3 c=vec3(0.); float z=.34/r; float f1=vn(n*34.),f2=vn(n*120.+7.),f3=vn(n*11.-3.);
   for(int i=0;i<10;i++){ float k=(float(i)+hash(d*733.+float(i)))/10.; float y=(z+k*len*.5)*.09+go+f3*.5+f1*.16; float w=abs(fract(y)*2.-1.); vec2 q=O+n*vec2(1.25,.85)*(.10+.95*w); c+=pow(warm(mix(Was(q),Next(q),ss(.44,.56,t))),vec3(1.25)); } c/=10.;
@@ -20,7 +20,8 @@ void main(){ vec2 p=start(); O*=1.-ss(0.,.42,t); vec2 d=p-O; float r=length(d),j
   float in1=sat(t/.46),out1=sat((1.-t)/.46); float s=(t<.5?pow(in1,4.)*4.2:pow(out1,4.5)*4.6)*u_long;
   // a breath back before the kick, and a long settle after it
   float sc=t<.5?1.+.09*pow(sin(sat(in1*1.4)*PI),2.)*(1.-in1):mix(1.,2.4,pow(out1,5.)); vec3 c=pull(d*sc,s,j);
-  float fast=ss(.20,.44,t)*(1.-ss(.54,.76,t)); float go=t*1.1+pow(sat(t/.5),3.)*1.4+(t>.5?(1.-pow(out1,3.))*.9:0.);
+  // the tunnel opens from the point you are flying at, and the other page comes out of that same point
+  float way=.5+r*.5/1.9,fast=ss(-.16,.16,ss(.16,.46,t)*1.5-.20-r*.56)*(1.-ss(-.16,.16,ss(.50,.76,t)*1.5-.20-r*.56)); float go=t*1.1+pow(sat(t/.5),3.)*1.4+(t>.5?(1.-pow(out1,3.))*.9:0.);
   vec3 tun=tube(rot(u_twist*.35*(t-.5)/(.35+r))*d,go,.4+2.6*fast*u_long)*u_stars; c=mix(c,tun,fast);
   // where you are headed: a point, then the whole other page
   float near=ss(.34,.5,t)*(1.-ss(.5,.66,t)); vec3 heart=mix(u_blue,vec3(1.),.6); c+=heart*near*(.004/(r*r*9.+.006)+.010/(r+.12)); float pop=exp(-pow((t-.5)*26.,2.)); c+=heart*pop*(.16+1.1*exp(-r*3.2));

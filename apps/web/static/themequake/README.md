@@ -53,7 +53,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Power Cycle | `power-cycle.js` | An old television goes off and comes back. The picture falls to a line, a spot, an afterglow, then warms up, rolls once and catches. |
 | Sentinel | `sentinel.js` | A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go. |
 | Thunderhead | `thunderhead.js` | Clouds close over the page, and one flash of lightning shows the other theme. |
-| Aperture | `aperture.js` | Camera blades close over the page and open on the other one. |
+| Aperture | `aperture.js` | A lens lands on the page and its blades open. What it sees is the other theme. |
 | Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
 | Glitch | `glitch.js` | The signal slips for a moment, and the right page locks back in. |
 | Split | `split.js` | The page parts down the middle, and the other one is already there. |
@@ -89,7 +89,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Fluted Glass | `fluted-glass.js` | A heavy pane of ribbed glass slides across and bends one theme into the other. |
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
 | Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
-| Nebula | `nebula.js` | The page loosens into glowing dust, drifts, and gathers into the other one. |
+| Nebula | `nebula.js` | A front of glowing gas crosses the page. It loosens into dust on one side and gathers as the other theme on the far side. |
 | Nine Lives | `nine-lives.js` | A cat reaches over the top of your page, pats it twice, and rips it into strips. |
 | First Bloom | `first-bloom.js` | Flowers open all over the page, one after another, and night is at the heart of each. |
 | Darkroom | `darkroom.js` | The new page develops slowly out of blank paper under a red light. |

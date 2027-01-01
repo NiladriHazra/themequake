@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** The page loosens into glowing dust, drifts, and gathers into the other one. */
+/** A front of glowing gas crosses the page. It loosens into dust on one side and gathers as the other theme on the far side. */
 declare const effect: Effect<{
   /** Gas. A hex colour, #ff4f8b as made. */
   one?: string;
@@ -8,6 +8,8 @@ declare const effect: Effect<{
   two?: string;
   /** Drift. 0.3 to 2, 1 as made. */
   drift?: number;
+  /** Width. 0.25 to 0.9, 0.5 as made. */
+  band?: number;
   /** Stars. 0 to 2, 1 as made. */
   stars?: number;
 }>;
