@@ -1,20 +1,27 @@
 import { hex, painted } from "../core/gl.js";
 import { define } from "../core/show.js";
 
-// the page lies at the bottom of a pool. the bright net is where the ripples bring the light together
+// a sheet of clear water runs out from the button. its edge stands up, bends what is under it and brings the other theme with it. the light plays in the shallows and comes to rest
 const body = `uniform vec3 u_water; uniform float u_light,u_deep,u_far;
-float cell(vec2 q,float s){ vec2 i=floor(q),f=fract(q); float a=9.,b=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 h=hash2(i+g+s); vec2 c=g+.5+.42*sin(T*(1.3+h)+TAU*h)-f; float d=dot(c,c); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return sqrt(b)-sqrt(a); }
-float net(vec2 p){ vec2 w=vec2(vn(p*1.7+T*.35),vn(p*1.7+vec2(7.,-T*.3)))-.5; float a=cell(p*2.5+w*1.5,1.),b=cell(turn(.9,p)*3.6-w*1.6+4.,9.); float n=exp(-a*7.)*.65+exp(-b*8.)*.5; return n*n*1.05; }
-float wave(vec2 p){ return fbm4(p*2.1+vec2(T*.45,-T*.3))+.5*vn(p*5.-T*.8); }
-void main(){ vec2 p=start(); float n=fbm4(p*2.4); float d=length(p-O)/u_far; float come=ss(-.08,.10,t*3.1-d*.85-.12*(n-.5)-.06),go=ss(-.10,.14,(t-.64)*3.3-d*.90+.16*(n-.5)); float k=come*(1.-go); float e=.03; vec2 g=vec2(wave(p+vec2(e,0.))-wave(p-vec2(e,0.)),wave(p+vec2(0.,e))-wave(p-vec2(0.,e)))/(2.*e); vec2 off=g*.020*k*u_deep; float lip=come*(1.-come)*4.*step(t,.5)+go*(1.-go)*4.; off+=normalize(p-O+1e-4)*lip*.030; 
-  vec2 q=p+off; float ch=ss(.34,.62,t+.10*(.5-d)); vec3 page=mix(Was(q),Next(q),ch); float L=dot(page,vec3(.33)); float c=net(q+g*.02),c2=net(q+g*.02+vec2(.010,.006)); vec3 cau=vec3(c,mix(c,c2,.5),c2); vec3 tint=mix(vec3(1.),u_water*1.12+.12,.62); vec3 wet=page*tint*(.70+.0*L)+u_water*.055; wet*=1.+cau*1.25*u_light; wet+=cau*mix(vec3(.5),u_water,.55)*.34*u_light; float sp=pow(sat(dot(normalize(vec3(-g*.5,1.)),normalize(vec3(-.35,.5,.8)))),90.); wet+=sp*.30; 
-  vec3 col=mix(page,wet,k); col+=vec3(.9,1.,1.)*lip*(.10+.20*ss(.0,.6,g.y*.6+.3)); o=vec4(mix(t<.5?Was(p):Next(p),col,ss(0.,.03,t)*ss(1.,.97,t)),1.); }`;
+// the bright net that sunlight draws through moving water
+float net(vec2 q,float s){ float a=0.; mat2 m=mat2(.80,.60,-.60,.80); vec2 w=q; for(int i=0;i<4;i++){ float n=float(i); w=m*w*1.13+vec2(1.7,-1.1); vec2 k=w+.62*vec2(sin(w.y*1.25+s*1.1+n*1.3),cos(w.x*1.15-s*.9+n*2.1)); q+=.24*vec2(cos(k.y+s*.7),sin(k.x-s*.6)); a+=abs(sin(k.x+q.y*.8)*cos(k.y*.9-q.x*.7)); } return pow(sat(1.12-a*.50),3.); }
+float rim(vec2 d,float R){ float an=atan(d.y,d.x); vec2 n=d/max(length(d),1e-4); float l=.50*(vn(n*1.9+vec2(3.,T*.35))-.5)+.24*(vn(n*4.6+vec2(T*.5,9.))-.5)+.07*(vn(n*12.+T*.9)-.5); return length(d)-R*(1.+l*.62)-l*.05; }
+void main(){ vec2 p=start(),d=p-O; float k=sat(t/.94); k=k*k*(3.-2.*k)*.45+k*.55; float R=(u_far*1.42+.1)*k-.03; float s=rim(d,R); vec2 e=vec2(.006,0.); vec2 n=vec2(rim(d+e.xy,R)-s,rim(d+e.yx,R)-s)/e.x; n/=max(length(n),1e-4); float in1=-s; 
+  float live=ss(0.,.04,t)*ss(1.,.93,t); 
+  // how deep it stands: a raised lip, then shallows that run away to nothing
+  float shal=exp(-max(in1,0.)*mix(.95,2.1,ss(.55,.97,t)))*ss(0.,.05,in1)*live; float lw=.034*(.6+.4*u_deep); float lip=in1>0.?exp(-pow((in1-lw*.55)/(lw*.62),2.)):0.; float slope=in1>0.?clamp((lw*.55-in1)/(lw*.62),-1.5,1.5)*lip:0.; 
+  float sc=5.2; vec2 q=p*sc; float a=net(q,T*1.5); float ax=net(q+vec2(.16,0.),T*1.5)-a,ay=net(q+vec2(0.,.16),T*1.5)-a; 
+  vec2 at=p+n*slope*.030*u_deep*live-vec2(ax,ay)*.0055*shal*u_deep; float wet=ss(-.0016,.0016,in1)*step(.0001,t); vec3 a0=Was(p); a0*=1.-.30*exp(-max(s,0.)*24.)*live*step(0.,s); vec3 b=Next(at); 
+  float lu=dot(b,vec3(.3,.59,.11)); vec3 tint=mix(vec3(1.),mix(u_water,vec3(1.),.45),sat(shal*.62*u_deep+lip*.30*live)); b*=tint; b+=mix(u_water,vec3(1.,.99,.92),.62)*a*shal*u_light*mix(.80,.26,ss(.3,.9,lu)); b*=1.-.16*shal*(1.-a)*ss(.35,.9,lu)*u_light; 
+  // a wet edge: dark where it curves away, with the sky in it where it faces up
+  vec2 L=normalize(vec2(-.55,.83)); float face=dot(n,L); b*=1.-.34*live*lip*sat(-face*.7+.25); b+=vec3(.95,.99,1.)*live*(pow(sat(face),3.)*exp(-pow((in1-lw*.34)/(lw*.20),2.))*.85+.22*exp(-pow((in1-lw*1.15)/(lw*.26),2.))*sat(-face+.2)); 
+  vec3 c=mix(a0,b,wet); o=vec4(t>=.999?Next(p):c,1.); }`;
 
 export default define({
   id: "caustics",
   name: "Caustics",
-  line: "Clear water covers the page, light ripples across it, and it drains to the other theme.",
-  seconds: 2.6,
+  line: "A sheet of clear water runs out from the button with the other theme under it, and the light plays in it until it settles.",
+  seconds: 2.8,
   controls: {
     water: { label: "Water", type: "color", value: "#3fc7e6" },
     light: { label: "Light", min: 0, max: 2, step: 0.05, value: 1 },
