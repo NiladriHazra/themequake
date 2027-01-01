@@ -228,4 +228,32 @@ export const presets: Record<string, Preset[]> = {
     { name: "Tall window", set: { panes: 1, soft: 0.6 } },
     { name: "Cold morning", set: { sun: "#dfe8ff", moon: "#7f9cff", panes: 3 } },
   ],
+  tide: [
+    { name: "Night surf", set: { sea: "#123a6b", foam: 1.4 } },
+    { name: "Shallow", set: { sea: "#5fd0c5", swell: 0.6, foam: 0.6 } },
+  ],
+  tectonic: [
+    { name: "Deep ice", set: { heat: "#2aa8ff" } },
+    { name: "Hairline cracks", set: { drift: 0.35, glow: 0.7 } },
+  ],
+  "day-line": [
+    { name: "Red planet", set: { air: "#ff8a5c", size: 0.6 } },
+    { name: "Two turns", set: { spin: 2 } },
+  ],
+  "stained-glass": [
+    { name: "Chapel", set: { one: "#3b2a8c", two: "#0f7a6c", three: "#e6b422", size: 0.75 } },
+    { name: "Large panes", set: { size: 1.7, lead: 1.5 } },
+  ],
+  "power-cycle": [
+    { name: "Green tube", set: { glow: "#8dffb0", lines: 1.8 } },
+    { name: "Flat screen", set: { lines: 0, curve: 0 } },
+  ],
+  combination: [
+    { name: "Brass", set: { metal: "#e2b866", rings: 8 } },
+    { name: "Three rings", set: { rings: 3 } },
+  ],
+  ascii: [
+    { name: "Amber", set: { ink: "#ffb347", own: 0 } },
+    { name: "Large type", set: { size: 1.7 } },
+  ],
 };

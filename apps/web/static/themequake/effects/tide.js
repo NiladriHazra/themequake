@@ -1,0 +1,34 @@
+import { hex, painted } from "../core/gl.js";
+import { define } from "../core/show.js";
+
+// one wave on a beach. it runs up quickly, slows, and slides back thin, and the sand it leaves is shiny for a moment
+const body = `uniform vec3 u_sea; uniform float u_foam,u_swell;
+// the line of the water, as far up the page as it has come. it goes up once and comes down once
+float shore(float x,float s){ float up=1.-pow(1.-sat(t/.50),2.4),down=pow(sat((t-.52)/.42),1.7); float y=mix(-1.30,1.42,up)-2.75*down; float live=u_swell; return y+live*(.10*sin(x*1.7+s+T*.9)+.055*sin(x*3.9-T*1.3+s*2.)+.10*(vn(vec2(x*2.2+s,T*.5))-.5)); }
+float lace(vec2 q){ vec2 i=floor(q),f=fract(q); float a=9.,b=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 c=vec2(x,y); vec2 h=hash2(i+c); float d=length(c+.5+.42*sin(h*TAU+T*1.1)-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }
+void main(){ vec2 p=start(); float y=shore(p.x,0.); float d=y-p.y; float px=2./u_size.y; float in1=ss(-px,px*2.,d); float back=ss(.50,.56,t); float up1=1.-back;
+  // ripples bend the page under the water, most where it is deep
+  float deep=sat(d/1.1); vec2 w=p*vec2(3.2,5.)+vec2(T*.25,-T*.9); float e=.05; vec2 n=vec2(fbm4(w+vec2(e,0.))-fbm4(w-vec2(e,0.)),fbm4(w+vec2(0.,e))-fbm4(w-vec2(0.,e)))/(2.*e); vec2 at=p+n*.020*in1*(.3+deep)*u_swell;
+  float turned=up1>0.?ss(.02,.42,d):1.; turned=mix(turned,1.,back); vec3 a=Was(at),b=Next(at); vec3 c=mix(mix(Was(p),Next(p),back),mix(a,b,turned),in1);
+  float cau=pow(1.-sat(lace(p*4.2+n*.5)*1.25),7.); float thick=mix(1.,.62,back); vec3 col=mix(c,u_sea*(.35+.75*dot(c,vec3(.33)))+c*.12,sat(deep*1.25)*.72*thick); col+=u_sea*cau*.60*ss(.02,.3,d)*(.4+.6*deep)+vec3(.9,1.,1.)*cau*.10; col+=vec3(.9,.97,1.)*pow(sat(.5+n.y*.55+n.x*.3),9.)*.28; c=mix(c,col,in1);
+  // foam: a bright lip, torn lace behind it
+  float torn=fbm(p*vec2(6.,9.)+vec2(0.,-T*.5)); float lip=exp(-abs(d-.012)*(60.-26.*torn))*in1; float trail=ss(.62,.05,d)*in1*ss(.34,.06,lace(p*vec2(7.,10.)+n*.6))*ss(.30,.66,torn+.22*ss(.5,0.,d)); float f=sat((lip*1.2+trail*.85)*u_foam); c=mix(c,vec3(.97,.99,1.)*(.86+.14*torn),f); c*=1.-.30*exp(-max(-d,0.)*26.)*(1.-in1)*up1;
+  // wet sand: a darker sheen that dries from the top down
+  float wet=(1.-in1)*back*exp(-max(-d,0.)*1.5)*ss(1.,.82,t); c=mix(c,c*.72+u_sea*.07,wet*.8); c+=vec3(.85,.95,1.)*pow(sat(1.-abs(fract(p.y*.5+vn(p*2.)*.3)-.5)*2.),6.)*.07*wet; c=mix(c,Next(p),ss(.965,1.,t)); o=vec4(c,1.); }`;
+
+export default define({
+  id: "tide",
+  name: "Tide",
+  line: "A wave slides up the page like a beach and leaves the new theme wet behind it.",
+  seconds: 2.6,
+  controls: {
+    sea: { label: "Water", type: "color", value: "#1f8f9c" },
+    foam: { label: "Foam", min: 0, max: 2, step: 0.05, value: 1 },
+    swell: { label: "Swell", min: 0.3, max: 2, step: 0.05, value: 1 },
+  },
+  make: (gl) => painted(gl, body),
+  scene: ({ tools, full, opts }) => (t, sec, base) => {
+    tools({ ...base, u_sea: hex(opts.sea), u_foam: opts.foam, u_swell: opts.swell });
+    full.draw();
+  },
+});

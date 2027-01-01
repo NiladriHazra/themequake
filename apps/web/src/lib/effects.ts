@@ -1,11 +1,14 @@
 import type { Effect } from "$themequake/index.js";
 import aperture from "$themequake/effects/aperture.js";
+import ascii from "$themequake/effects/ascii.js";
 import aurora from "$themequake/effects/aurora.js";
 import basalt from "$themequake/effects/basalt.js";
 import blind from "$themequake/effects/blind.js";
 import blockDrop from "$themequake/effects/block-drop.js";
 import bubblegum from "$themequake/effects/bubblegum.js";
+import combination from "$themequake/effects/combination.js";
 import darkroom from "$themequake/effects/darkroom.js";
+import dayLine from "$themequake/effects/day-line.js";
 import deadweight from "$themequake/effects/deadweight.js";
 import departures from "$themequake/effects/departures.js";
 import downpour from "$themequake/effects/downpour.js";
@@ -42,6 +45,7 @@ import pinScreen from "$themequake/effects/pin-screen.js";
 import pixelSettle from "$themequake/effects/pixel-settle.js";
 import popArt from "$themequake/effects/pop-art.js";
 import portal from "$themequake/effects/portal.js";
+import powerCycle from "$themequake/effects/power-cycle.js";
 import readThrough from "$themequake/effects/read-through.js";
 import redaction from "$themequake/effects/redaction.js";
 import sentinel from "$themequake/effects/sentinel.js";
@@ -49,10 +53,13 @@ import sheet from "$themequake/effects/sheet.js";
 import softFocus from "$themequake/effects/soft-focus.js";
 import spectrum from "$themequake/effects/spectrum.js";
 import split from "$themequake/effects/split.js";
+import stainedGlass from "$themequake/effects/stained-glass.js";
 import sundae from "$themequake/effects/sundae.js";
 import sundown from "$themequake/effects/sundown.js";
 import symbiote from "$themequake/effects/symbiote.js";
 import tablecloth from "$themequake/effects/tablecloth.js";
+import tectonic from "$themequake/effects/tectonic.js";
+import tide from "$themequake/effects/tide.js";
 import tone from "$themequake/effects/tone.js";
 import webspinner from "$themequake/effects/webspinner.js";
 import windowLight from "$themequake/effects/window-light.js";
@@ -98,14 +105,17 @@ export const effects: Entry[] = [
   row(symbiote, "symbiote", "heroes", 0.2),
   row(liquidGlass, "liquidGlass", "light", 0.62),
   row(meteor, "meteor", "space", 0.36),
+  row(tide, "tide", "light", 0.25),
   row(fetchIt, "fetchIt", "animals", 0.5),
   row(eventHorizon, "eventHorizon", "space", 0.3),
   row(bubblegum, "bubblegum", "sweets", 0.53),
   row(joyride, "joyride", "things", 0.45),
   row(kintsugi, "kintsugi", "things", 0.55),
+  row(stainedGlass, "stainedGlass", "things", 0.4),
   row(popArt, "popArt", "print", 0.4),
   row(portal, "portal", "heroes", 0.55),
   row(webspinner, "webspinner", "animals", 0.5),
+  row(tectonic, "tectonic", "nature", 0.42),
   row(heatVision, "heatVision", "heroes", 0.45),
   row(liquidEclipse, "liquidEclipse", "space", 0.45),
   row(pinScreen, "pinScreen", "things", 0.42),
@@ -120,11 +130,14 @@ export const effects: Entry[] = [
   row(origami, "origami", "paper", 0.42),
   row(neon, "neon", "light", 0.4),
   row(blockDrop, "blockDrop", "arcade", 0.5),
+  row(powerCycle, "powerCycle", "arcade", 0.14),
   row(paintJob, "paintJob", "print", 0.5),
   row(tablecloth, "tablecloth", "things", 0.42),
   row(inkDrop, "inkDrop", "light", 0.45),
+  row(ascii, "ascii", "arcade", 0.3),
   row(firstBloom, "firstBloom", "nature", 0.36),
   row(sundown, "sundown", "nature", 0.47),
+  row(dayLine, "dayLine", "space", 0.45),
   row(spectrum, "spectrum", "light", 0.6),
   row(departures, "departures", "things", 0.3),
   row(marbling, "marbling", "paper", 0.5),
@@ -135,6 +148,7 @@ export const effects: Entry[] = [
   row(louvre, "louvre", "everyday", 0.5),
   row(iceOver, "iceOver", "nature", 0.3),
   row(sentinel, "sentinel", "heroes", 0.58),
+  row(combination, "combination", "things", 0.45),
   row(aperture, "aperture", "things", 0.17),
   row(windowLight, "windowLight", "light", 0.42),
   row(aurora, "aurora", "space", 0.45),
