@@ -168,9 +168,13 @@ export function early(list) {
   if (!walking) (walking = true), walk().finally(() => ((walking = false), rest()));
 }
 // draws a few moments of an effect on a page the size of a stamp. that is when a graphics card gets its shaders ready for real
+const files = (fx) => Promise.all([fx.rust && loadCore(), ...(fx.cast || []).map(fetchCast)]);
 async function heat({ fx, opts }, stop, hurry) {
   const k = stage();
   if (k.hot.has(fx.id)) return;
+  await files(fx);
+  // handing shaders over holds the page up for a moment, so not while it is moving
+  if (stop()) return;
   k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
   const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true });
   await d.warm(stop, false, hurry);
@@ -184,13 +188,16 @@ function ring([x, y], need) {
   const el = document.createElement("div");
   el.dataset.themequake = "";
   el.setAttribute("aria-hidden", "true");
-  // light between two dark lines, so it can be seen on any picture
-  el.style.cssText = `position:fixed;left:${x - 36}px;top:${y - 36}px;width:72px;height:72px;box-sizing:border-box;border:3.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1.5px rgb(0 0 0/.5),inset 0 0 0 1.5px rgb(0 0 0/.5),0 2px 14px rgb(0 0 0/.3);pointer-events:none;z-index:2147482999;will-change:transform,opacity`;
-  document.body.append(el);
-  // it opens at once and then breathes until the effect is there
-  el.animate([{ transform: "scale(.35)", opacity: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1)" });
-  el.animate([{ transform: "scale(1)" }, { transform: "scale(.84)" }], { delay: 260, duration: 420, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
-  return () => el.remove();
+  // almost ready is ready enough: a ring that is gone again at once only looks like a flash
+  const show = setTimeout(() => {
+    // light between two dark lines, so it can be seen on any picture
+    el.style.cssText = `position:fixed;left:${x - 36}px;top:${y - 36}px;width:72px;height:72px;box-sizing:border-box;border:3.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1.5px rgb(0 0 0/.5),inset 0 0 0 1.5px rgb(0 0 0/.5),0 2px 14px rgb(0 0 0/.3);pointer-events:none;z-index:2147482999;will-change:transform,opacity`;
+    document.body.append(el);
+    // it opens at once and then breathes until the effect is there
+    el.animate([{ transform: "scale(.35)", opacity: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1)" });
+    el.animate([{ transform: "scale(1)" }, { transform: "scale(.84)" }], { delay: 260, duration: 420, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+  }, 100);
+  return () => (clearTimeout(show), el.remove());
 }
 
 // once the page has been at rest for a while its picture is taken as well, so a press has nothing left to wait for.
@@ -213,7 +220,7 @@ async function walk() {
     if (!e || stage().hot.has(e.fx.id)) continue;
     try {
       await heat(e, () => !quiet());
-      if (!stage().hot.has(e.fx.id) && !line.length) line.push(e);
+      if (!stage().hot.has(e.fx.id) && !line.some((o) => o.fx === e.fx)) line.push(e);
     } catch (err) {
       // it says what is wrong when it is played
       stage().hot.add(e.fx.id);
@@ -403,19 +410,33 @@ function prepare(fx, opts, pics, origin, toDark) {
   return ready.get(id);
 }
 
+// the page moved after the press but before anything was drawn: wait until it is still, then look again. someone who goes on scrolling is not kept waiting
+async function settled(since, stop) {
+  while (!stop() && performance.now() - rolled < 90) {
+    if (performance.now() - since > 2000) return false;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  return !stop();
+}
+
 async function run(fx, opts, { toDark, origin, flip }) {
-  const me = { dir: 1, cut: () => (me.over = true) };
+  const since = performance.now();
+  const me = { dir: 1, cut: () => me.key && me.key !== view().key && (me.over = true) };
   now = me;
   let unring = null;
   try {
-    const v = view();
     unring = ring(origin, !stage().hot.has(fx.id) || !fresh());
     const hot = heat({ fx, opts }, () => me.over, true);
     hot.catch(() => {});
-    const pics = fresh() ? shots : await shoot(true);
-    if (me.over) return flip();
-    const draw = await prepare(fx, opts, pics, origin, toDark);
-    await hot;
+    let pics, draw;
+    do {
+      if (!(await settled(since, () => me.over))) return flip();
+      pics = fresh() ? shots : await shoot(true);
+      draw = await prepare(fx, opts, pics, origin, toDark);
+      await hot;
+    } while (pics.key !== view().key);
+    me.key = pics.key;
+    const v = pics;
     const k = stage();
     const length = fx.seconds / (opts.speed || 1);
     await new Promise((done, fail) => {
@@ -481,19 +502,22 @@ export function hand(effect, { flip, onmove = () => {} } = {}) {
     const toDark = !isDark();
     const mine = { t: 0, dir: 0, goal: null, sec: 0, toDark, at: origin(el, from), draw: null, built: -1, free: false };
     // the page moved under it: finish at once
-    mine.cut = () => drop(mine, mine.dir > 0);
+    mine.cut = () => mine.draw && mine.pics.key !== view().key && drop(mine, mine.dir > 0);
+    const since = performance.now();
     now = me = mine;
     mine.unring = ring(mine.at, !stage().hot.has(made.fx.id) || !fresh());
     const build = async () => {
       const hot = heat(made, () => mine.free, true);
       hot.catch(() => {});
-      mine.pics ||= await (fresh() ? shots : shoot(true));
       while (!mine.free && mine.built !== version) {
+        if (!mine.draw && !(await settled(since, () => mine.free))) return drop(mine, mine.dir > 0);
+        if (!mine.pics || (!mine.draw && mine.pics.key !== view().key)) mine.pics = await (fresh() ? shots : shoot(true));
         const v = version;
         const m = made;
         const draw = await prepare(m.fx, m.opts, mine.pics, mine.at, toDark);
         if (m.fx === made.fx) await hot;
         await draw.first(() => mine.free);
+        if (!mine.draw && mine.pics.key !== view().key) continue;
         Object.assign(mine, { draw, made: m, built: v });
       }
     };
@@ -611,11 +635,14 @@ export function define(fx) {
         const mine = (next = { fx, opts });
         listen();
         // tiles that slide past under a still pointer are not meant
-        while (!now && performance.now() - rolled < 260) {
-          await new Promise((r) => setTimeout(r, 90));
-          if (next !== mine) return;
-        }
-        await Promise.all([fx.rust && loadCore(), warmCapture(), ...(fx.cast || []).map(fetchCast)]);
+        const landed = async () => {
+          while (!now && next === mine && performance.now() - rolled < 500) await new Promise((r) => setTimeout(r, 90));
+          return next === mine;
+        };
+        if (!(await landed())) return;
+        await Promise.all([files(fx), warmCapture()]);
+        // the files took their time, and the page may be moving by now
+        if (!(await landed())) return;
         program(stage(), fx);
         later(60);
         early(line);
