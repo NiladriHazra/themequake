@@ -3,7 +3,7 @@ import type { Setting } from "$themequake/index.js";
 type Preset = { name: string; set: Record<string, Setting> };
 export const presets: Record<string, Preset[]> = {
   hammerfall: [
-    { name: "Ragnarok", set: { lightning: "#ff5a3c", pieces: 420, force: 1.7, bolts: 11, spin: 1.8, shake: 1.8 } },
+    { name: "Ragnarok", set: { lightning: "#ff5a3c", pieces: 560, force: 1.7, bolts: 11, spin: 1.8, shake: 1.8 } },
     { name: "Clean break", set: { lightning: "#ffffff", pieces: 90, bolts: 1, storm: 0.3, shake: 0.2 } },
   ],
   zip: [
@@ -107,8 +107,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Dreamy", set: { blur: 2.2, breath: 2.4, speed: 0.7 } },
   ],
   "page-turner": [
-    { name: "Old atlas", set: { one: "#2f6f6a", two: "#e9d9b0", curl: 1.5, pattern: 1 } },
-    { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
+    { name: "Old atlas", set: { sheets: 2, one: "#2f6f6a", two: "#e9d9b0", curl: 1.5, pattern: 1 } },
+    { name: "Flat colour", set: { sheets: 2, one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
   ],
   origami: [
     { name: "Big folds", set: { folds: 6, wave: 0.3 } },
@@ -148,7 +148,7 @@ export const presets: Record<string, Preset[]> = {
   ],
   mercury: [
     { name: "Rose gold", set: { metal: "#ffc9b0", ripple: 0.6 } },
-    { name: "Thin film", set: { thick: 0.5, beads: 0.3, ripple: 1.6 } },
+    { name: "Thin film", set: { thick: 0.5, ripple: 1.6 } },
   ],
   "pin-screen": [
     { name: "Brass", set: { metal: "#ffd58a", size: 1.4, tone: 0.5 } },

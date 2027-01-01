@@ -8,7 +8,11 @@ const table = [];
 for (const file of readdirSync(`${lib}effects`).filter((f) => f.endsWith(".js"))) {
   const { default: fx } = await import(`${lib}effects/${file}`);
   table.push(`| ${fx.title} | \`${file}\` | ${fx.line} |`);
-  const rows = Object.entries(fx.controls).map(([key, c]) => `  /** ${c.label}. ${c.type === "color" ? "A hex colour" : `${c.min} to ${c.max}`}, ${c.value} as made. */\n  ${key}?: ${c.type === "color" ? "string" : "number"};`);
+  const rows = Object.entries(fx.controls).map(([key, c]) => {
+    const takes = c.type === "color" ? "A hex colour" : c.type === "choice" ? "" : `${c.min} to ${c.max}`;
+    const type = c.type === "color" ? "string" : c.type === "choice" ? c.choices.map((v) => JSON.stringify(v)).join(" | ") : "number";
+    return `  /** ${[`${c.label}.`, c.hint, `${takes ? `${takes}, ` : ""}${c.value} as made.`].filter(Boolean).join(" ")} */\n  ${key}?: ${type};`;
+  });
   writeFileSync(`${lib}effects/${file.replace(".js", ".d.ts")}`, `import type { Effect } from "../index.js";\n\n/** ${fx.line} */\ndeclare const effect: Effect<{\n${rows.join("\n")}\n}>;\nexport default effect;\n`);
 }
 // the list of effects in the README keeps itself up to date

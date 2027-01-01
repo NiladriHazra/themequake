@@ -15,15 +15,17 @@ void main(){ vec2 p=start(); vec2 dir=normalize(vec2(u_way,.42)); float reach=do
   vec2 e=1.6/u_size; vec2 rel=vec2(lum(uv+vec2(e.x,0.),turned)-lum(uv-vec2(e.x,0.),turned),lum(uv-vec2(0.,e.y),turned)-lum(uv+vec2(0.,e.y),turned)); 
   vec3 c=mix(Was(p),Next(p),turned); float l=dot(c,vec3(.3,.59,.11)); 
   // small triangles, each ruled with lines at an angle of its own
-  vec2 g=p*19./u_pat; g=vec2(g.x-g.y*.577,g.y*1.155); vec2 id=floor(g),f=fract(g); float tri=step(1.,f.x+f.y); float h=hash(id+tri*17.3),h2=hash(id*1.7+tri*5.1+3.); vec3 w=tri>.5?vec3(1.-f.x,1.-f.y,f.x+f.y-1.):vec3(f.x,f.y,1.-f.x-f.y); float seam=ss(0.,.055,min(w.x,min(w.y,w.z))); 
+  vec2 g=p*36./u_pat; g=vec2(g.x-g.y*.577,g.y*1.155); vec2 id=floor(g),f=fract(g); float tri=step(1.,f.x+f.y); float h=hash(id+tri*17.3),h2=hash(id*1.7+tri*5.1+3.); vec3 w=tri>.5?vec3(1.-f.x,1.-f.y,f.x+f.y-1.):vec3(f.x,f.y,1.-f.x-f.y); float seam=ss(0.,.055,min(w.x,min(w.y,w.z))); 
   float near=exp(-s*s*3.2),wide=exp(-s*s*.85)*ss(1.5,.9,abs(s)); 
+  // facets lie in loose groups, and each group leans its own way
+  float lean=vn(id*.17+9.)-.5,lean2=vn(id*.13+40.)-.5; 
   // which colour a facet sends to the eye depends on how it is ruled and where the light is
-  vec2 to=vec2(s*.9+rel.x*.7+(h-.5)*.13,dot(p,vec2(-dir.y,dir.x))*.16+rel.y*.7+(h2-.5)*.13); float ord=length(to)*1.9+h*.07; vec3 first=rainbow(fract(ord*1.12+.02)); vec3 second=rainbow(fract(ord*2.1+.35)); vec3 holo=first*.85+second*.35; 
-  float facet=.38+.62*pow(.5+.5*cos(h*TAU+s*5.5),1.5); float glint=pow(.5+.5*cos(h2*TAU+s*13.+h*9.),26.)*near; 
+  vec2 to=vec2(s*.9+rel.x*.7+(h-.5)*.10+lean*.34,dot(p,vec2(-dir.y,dir.x))*.16+rel.y*.7+(h2-.5)*.10+lean2*.34); float ord=length(to)*1.9+h*.07; vec3 first=rainbow(fract(ord*1.12+.02)); vec3 second=rainbow(fract(ord*2.1+.35)); vec3 holo=first*.85+second*.35; holo=mix(holo,vec3(dot(holo,vec3(.34)))*vec3(.96,1.,1.06),.40); float brush=vn(vec2(dot(p,dir)*26.,dot(p,vec2(-dir.y,dir.x))*420.)); holo*=.84+.32*brush; 
+  float facet=.38+.62*pow(.5+.5*cos(h*2.2+lean*9.+s*6.5),1.7); float glint=pow(.5+.5*cos(h2*TAU+s*13.+h*9.),26.)*near; 
   float amt=(near*.95+wide*.42)*facet*mix(.72,1.,seam); amt*=.88*u_col; 
   // on a bright page the colour stains the paper. on a dark one it shines
-  vec3 stain=c*mix(vec3(1.),.30+1.05*holo,sat(amt*1.05)); vec3 shine=c+holo*amt*.80; vec3 k=mix(shine,stain,ss(.25,.75,l)); 
-  k+=(holo*.5+.6)*glint*.75*u_col; float crest=exp(-pow(s*8.5,2.)); k+=vec3(1.,.985,.96)*crest*.42; k+=abs(rel.x+rel.y)*near*holo*.9*u_col; 
+  vec3 stain=c*mix(vec3(1.),.30+1.05*holo,sat(amt*1.05)); vec3 shine=c+holo*amt*.80; vec3 k=mix(shine,stain,ss(.25,.75,l)); k*=1.-.30*wide*(1.-near)*(.6+.4*brush)*ss(0.,.4,l)*u_col; 
+  k+=(holo*.5+.6)*glint*.75*u_col; float crest=exp(-pow(s*8.5,2.)); k+=vec3(1.,.985,.96)*crest*.30; k+=abs(rel.x+rel.y)*near*holo*.9*u_col; 
   float body1=ss(0.,.05,t)*ss(1.,.95,t); o=vec4(mix(c,k,body1),1.); }`;
 
 export default define({

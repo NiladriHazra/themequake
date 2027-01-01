@@ -4,7 +4,6 @@
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
   import Stars from "$lib/site/Stars.svelte";
-  import { stage } from "$lib/stage.svelte";
 
   // another page brings its own switch
   let { at, children }: { at?: "switches"; children?: Snippet } = $props();
@@ -27,11 +26,9 @@
     <a href="/switches" aria-current={at ? "page" : undefined}>Switches</a>
   </nav>
   <a class="brand serif" href="/"><Logo size={24} />Themequake</a>
-  {#if !stage.panel}<div class="code" style:margin-right="{wide + 10}px"><Stars /></div>{/if}
+  <div class="code" style:margin-right="{wide + 10}px"><Stars /></div>
 </header>
-{#if !stage.panel}
-  <div class="theme" bind:clientWidth={wide}>{#if children}{@render children()}{:else}<Switch />{/if}</div>
-{/if}
+<div class="theme" bind:clientWidth={wide}>{#if children}{@render children()}{:else}<Switch />{/if}</div>
 
 <style>
   .mark {

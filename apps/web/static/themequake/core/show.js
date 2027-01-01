@@ -45,7 +45,8 @@ function smaller(me, by = 1) {
   else me.wait = Math.min(48, me.wait * 2);
   me.cut = true;
 }
-function watch(me, dt) {
+/** Told how long the last frame took. Too many late ones and the picture is worked out smaller. */
+export function watch(me, dt) {
   // one long stop is never the picture's weight: that shows as many frames a little late
   const slow = dt > 0.0215 && dt < 0.12 ? 1 : 0;
   me.trouble += slow;
@@ -57,7 +58,8 @@ function watch(me, dt) {
   // at a third of the speed or less, one size down is not going to be enough
   smaller(me, bad.reduce((a, b) => a + b, 0) / bad.length > 0.045 ? 2 : 1);
 }
-const rested = (me) => {
+/** One run is over: the time to grow back. */
+export const rested = (me) => {
   // late frames spread over the whole run ask for a smaller picture next time
   if (!me.cut && me.trouble > 3) smaller(me);
   me.calm = me.cut || me.trouble > 2 ? 0 : me.calm + 1;
@@ -543,5 +545,5 @@ export function define(fx) {
       turn: () => !!now && ((now.dir *= -1), true),
     };
   };
-  return Object.assign(make, { id: fx.id, title: fx.name, line: fx.line, seconds: fx.seconds, controls: fx.controls, defaults });
+  return Object.assign(make, { id: fx.id, title: fx.name, line: fx.line, seconds: fx.seconds, controls: fx.controls, moments: fx.moments || [], defaults });
 }

@@ -17,8 +17,8 @@ void main(){ vec3 p=vec3(a_p,0.),n=vec3(0.,0.,1.); vec2 nose=vec2(u_half.x,0.); 
   place(P); float lay=a_f.y>.5?(a_f.x>.5?2.:3.):a_f.x>.5?1.:0.; lay*=sat(u_turn.x); gl_Position.z-=lay*sign(top.z)*.00035*gl_Position.w; }`;
 const SHEET = `in vec2 v_p; in vec3 v_n; in float v_up; uniform float u_cast,u_live,u_grain,u_dark; uniform vec3 u_back;
 void main(){ if(u_cast>.5){ o=vec4(1.,clamp(v_up/u_size.y,0.,1.),0.,1.); return; } vec3 n=normalize(v_n); bool front=n.z>0.; vec3 N=front?n:-n; 
-  vec3 L=normalize(vec3(-.48,-.62,.72)); float flat1=dot(vec3(0.,0.,1.),L); float di=max(dot(N,L),0.)/flat1; float li=.73+.27*di; li=li>1.?1.+(li-1.)*.25:li; 
-  vec3 a=was(v_p); vec3 bg=textureLod(u_old,vec2(.006,.5),3.).rgb; float fib=(vn(v_p*vec2(.9,.23))+vn(v_p*vec2(.21,1.1))-1.)*.5; vec3 b=mix(bg,u_back,u_dark>.5?.72:.84); b=mix(b,textureLod(u_old,v_p/u_size,1.5).rgb,.09); b*=1.+.07*fib*u_grain; 
+  vec3 L=normalize(vec3(-.48,-.62,.72)); float flat1=dot(vec3(0.,0.,1.),L); float di=max(dot(N,L),0.)/flat1; float li=.56+.44*di; li=li>1.?1.+(li-1.)*.25:li; 
+  if(!front) li=mix(li,1.,.42); vec3 a=was(v_p); vec3 bg=textureLod(u_old,vec2(.006,.5),3.).rgb; float fib=(vn(v_p*vec2(.9,.23))+vn(v_p*vec2(.21,1.1))-1.)*.5; vec3 b=mix(bg,u_back,u_dark>.5?.72:.84); b=mix(b,textureLod(u_old,v_p/u_size,1.5).rgb,.09); b*=1.+.07*fib*u_grain; 
   b*=1.+.10*u_live*(1.-step(.5,u_dark)); vec3 c=front?a*(1.+.035*fib*u_grain*u_live):b; vec3 H=normalize(L+vec3(0.,0.,1.)); float sh=pow(max(dot(N,H),0.),38.)*.03; c=c*mix(1.,li,u_live)+sh*u_live*(1.-pow(H.z,38.)); 
   // light comes through a single sheet when it stands up
   c+=b*.10*u_live*pow(1.-abs(n.z),2.); o=vec4(c,1.); }`;
@@ -112,26 +112,27 @@ export default define({
     const paper = mesh([2, 4]).fill(cut(A, B, keel));
     return (t, sec, base) => {
       const live = ease(0, 0.06, t);
-      const [f1, f2, f3, f4] = [crease(0.02, 0.18, t), crease(0.13, 0.3, t), ease(0.25, 0.41, t), ease(0.38, 0.55, t)];
+      const [f1, f2, f3, f4] = [crease(0.02, 0.18, t), crease(0.13, 0.3, t), ease(0.24, 0.43, t), ease(0.3, 0.52, t)];
       const arc = (k) => Math.sin(Math.PI * k);
       // the body springs open a little once it is let go, and the wings sit in a shallow V
-      const free = ease(0.5, 0.66, t);
+      const free = ease(0.44, 0.66, t);
       const turn = [f1 * 3.125, f2 * 3.115, f3 * 1.53 - 0.13 * free, f4 * 1.24 - 0.06 * free];
       const bend = [(1.1 * arc(f1) * opts.bend) / B, (1 * arc(f2) * opts.bend) / B, 0, (-0.5 * arc(f4) * opts.bend) / B];
       // it is turned side on while it is folded in half, so there is always a face to see, then glides off without stopping
       const side = ease(0.2, 0.42, t);
-      const show = ease(0.42, 0.6, t);
-      const go = sat((t - 0.49) / 0.48);
-      const fly = go ** 2;
-      const away = ease(0.62, 0.95, t);
+      const show = ease(0.34, 0.62, t);
+      // it is already moving when the wings open, and from there it only gathers speed
+      const go = sat((t - 0.34) / 0.63);
+      const fly = go ** 2.7;
+      const away = ease(0.55, 1, t);
       const small = 1 - 0.42 * ease(0.05, 0.42, t);
       const sway = Math.sin((t - 0.5) * 11) * 0.05 * show;
-      const yaw = -0.1 * side - 0.1 * show + 0.13 * arc(ease(0.5, 0.74, t)) - 0.3 * away;
+      const yaw = -0.1 * side - 0.1 * show + 0.1 * arc(ease(0.4, 0.85, t)) - 0.34 * away;
       const pitch = 0.34 * show + 0.1 * away;
-      const roll = 1.3 * side - 0.17 * show - 0.2 * away + sway;
+      const roll = 1.06 * side - 0.02 * show - 0.3 * away + sway;
       const s = small * (1 + 0.12 * fly);
       const pose = mul(mul(rz(yaw), ry(pitch)), rx(roll)).map((v) => v * s);
-      const at = [-0.1 * A * arc(ease(0.4, 0.68, t)) + 2.1 * A * fly, 0.2 * B * arc(ease(0.44, 0.86, t)) - 0.95 * B * fly, h * (0.05 * live + 0.13 * side)];
+      const at = [2.1 * A * fly, 0.24 * B * arc(ease(0.3, 0.98, t)) - 0.95 * B * fly, h * 0.18 * side];
       const u = { ...base, u_half: [A, B], u_mid: [w / 2, h / 2], u_turn: turn, u_bend: bend, u_keel: keel, u_tall: tall ? 1 : 0, u_pa: pose.slice(0, 3), u_pb: pose.slice(3, 6), u_pc: pose.slice(6), u_at: at, u_back: hex(opts.paper), u_grain: opts.grain, u_live: live, u_drop: 1 };
       const shade = aside(k, 2, () => {
         tools.sheet({ ...u, u_cast: 1 });

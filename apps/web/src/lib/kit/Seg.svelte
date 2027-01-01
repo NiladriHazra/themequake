@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends string">
   import type { Snippet } from "svelte";
   // pick one. the tab slides to what you picked
-  let { label, items, value, onset, wide = false, face }: { label: string; items: { id: T; name: string }[]; value: T; onset: (v: T) => void; wide?: boolean; face?: Snippet<[{ id: T; name: string }]> } = $props();
+  let { label, items, value, onset, wide = false, calm = false, face }: { label: string; items: readonly { id: T; name: string }[]; value: T; onset: (v: T) => void; wide?: boolean; calm?: boolean; face?: Snippet<[{ id: T; name: string }]> } = $props();
   const id = $props.id();
   let row: HTMLDivElement;
   let tab = $state<{ x: number; w: number } | null>(null);
@@ -20,7 +20,7 @@
   });
 </script>
 
-<div class="seg" class:wide role="radiogroup" aria-label={label} bind:this={row}>
+<div class="seg" class:wide class:calm role="radiogroup" aria-label={label} bind:this={row}>
   {#if tab}<span class="tab" style:width="{tab.w}px" style:translate="{tab.x}px"></span>{/if}
   {#each items as i (i.id)}
     <label data-on={i.id === value || undefined}><input type="radio" name={id} value={i.id} checked={i.id === value} onchange={() => onset(i.id)} />{#if face}{@render face(i)}{:else}{i.name}{/if}</label>
@@ -68,6 +68,29 @@
   [data-on]:hover {
     color: var(--act-on);
   }
+  /* for tools: a quiet track, and the picked one lies on top */
+  .calm {
+    gap: 0;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--soft);
+  }
+  .calm label {
+    height: 28px;
+  }
+  .calm .tab {
+    top: 2px;
+    bottom: 2px;
+    background: var(--raised);
+    box-shadow: 0 1px 2px #00000024, 0 0 0 0.5px #0000001f;
+  }
+  :global(.dark) .calm .tab {
+    background: #4a4a42;
+  }
+  .calm [data-on],
+  .calm [data-on]:hover {
+    color: var(--ink);
+  }
   input {
     position: absolute;
     inset: 0;
@@ -81,6 +104,9 @@
   @media (pointer: coarse) {
     label {
       height: 40px;
+    }
+    .calm label {
+      height: 36px;
     }
   }
 </style>

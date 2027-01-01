@@ -8,14 +8,14 @@ void main(){ vec2 p=v_uv; float a=cell(p,4.,3.),b=cell(p,9.,11.),c=cell(p,19.,23
 // where every cloud is. it is thrown out flat along the ground, rises, and is blown apart once the rocket has gone
 const PUFF = `layout(location=0) in vec2 a_q; layout(location=1) in vec4 a_to; layout(location=2) in vec4 a_id; out vec2 v_q; out vec2 v_roll; out vec4 v_s; uniform float u_r,u_gone,u_thick;
 void main(){ float asp=u_size.x/u_size.y; float age=max(u_t-a_to.w,0.); float side=a_to.x<0.?-1.:1.; vec2 src=vec2(side*u_r*(.1+.5*a_id.x),-1.28); float far=1.-exp(-age*15.),up=1.-exp(-age*11.5); up*=up; 
-  vec2 p=vec2(mix(src.x,a_to.x,far),mix(src.y,a_to.y,up)); p+=vec2(side*.10,.16)*age+.03*vec2(sin(u_sec*1.3+a_id.y*TAU),cos(u_sec*1.1+a_id.x*TAU)); 
-  vec2 from=p-vec2(0.,-.1); float d=length(from/vec2(max(asp,1.),1.)); float c=sat((u_t-u_gone-.09*d-.045*a_id.x)/(.975-u_gone-.155)); p+=normalize(from+1e-3)*c*c*.80+vec2(0.,.26)*c*c; 
+  vec2 p=vec2(mix(src.x,a_to.x,far),mix(src.y,a_to.y,up)); p+=vec2(side*.16,.24)*age+.03*vec2(sin(u_sec*1.3+a_id.y*TAU),cos(u_sec*1.1+a_id.x*TAU)); 
+  vec2 from=p-vec2(0.,-.1); float d=length(from/vec2(max(asp,1.),1.)); float c=sat((u_t-u_gone-.045*min(d,1.2)-.10*a_id.x)/(.975-u_gone-.155)); p+=normalize(from+1e-3)*c*c*.80+vec2(0.,.26)*c*c; 
   float grow=.22+.78*(1.-exp(-age*11.)); float r=a_to.z*grow*(1.+.75*c); v_q=a_q*1.12; v_s=vec4(a_id.y,c,r,sat(age*26.)); 
   // the face of each cloud turns over as it goes, up the front and back over the top
-  vec2 go=vec2(side*(p.x*side+far*.5),-p.y*.5-up*.4); v_roll=a_id.zw*7.3-go*.42-vec2(side*.05,-.10)*u_sec*(.5+a_id.x); 
+  vec2 go=vec2(side*(p.x*side+far*.5),-p.y*.5-up*.4); v_roll=a_id.zw*7.3-go*.42-vec2(side*.08,-.15)*u_sec*(.5+a_id.x); 
   gl_Position=vec4((p+a_q*1.12*r)/vec2(asp,1.),0.,1.); if(age<=0.||c>=1.) gl_Position=vec4(3.,3.,0.,1.); }`;
 const HIGH = `in vec2 v_q,v_roll; in vec4 v_s; uniform sampler2D u_tile;
-void main(){ float d=dot(v_q,v_q); if(d>1.25) discard; float z=sqrt(max(1.-d/1.25,0.)); vec2 uv=v_roll+v_q*(.34+.10*d)*(.55+.9*v_s.z); uv+=.030*vec2(sin(uv.y*15.+v_s.x*6.),sin(uv.x*13.+1.+v_s.x*9.))+.012*vec2(sin(uv.y*37.),cos(uv.x*33.)); float lump=textureLod(u_tile,uv,0.).x; float e=1.-sqrt(d)+(lump-.62)*mix(.62,.34,v_s.y); float thin=e+.10-v_s.y*1.35*(1.15-.5*lump); if(thin<=0.) discard; 
+void main(){ float d=dot(v_q,v_q); if(d>1.25) discard; float z=sqrt(max(1.-d/1.25,0.)); vec2 uv=v_roll+v_q*(.34+.10*d)*(.38+.9*v_s.z)*(.62+.75*v_s.x); uv+=.030*vec2(sin(uv.y*15.+v_s.x*6.),sin(uv.x*13.+1.+v_s.x*9.))+.012*vec2(sin(uv.y*37.),cos(uv.x*33.)); float lump=textureLod(u_tile,uv,0.).x; float e=1.-sqrt(d)+(lump-.62)*mix(.62,.34,v_s.y); float thin=e+.10-v_s.y*1.35*(1.15-.5*lump); if(thin<=0.) discard; 
   float h=(z*.84+lump*.36*(.35+.65*z))*v_s.z; o=vec4(.02+h+.16*v_s.x*ss(0.,.3,thin),ss(0.,.34+.95*v_s.y,thin)*v_s.w,0.,1.); }`;
 // one light, in the flame. near it the smoke burns yellow, further off it goes orange, then rose. what faces away or sits behind another cloud stays night blue
 const LIT = `uniform sampler2D u_high,u_tile; uniform vec3 u_lamp,u_fire,u_plume; uniform float u_r,u_power,u_cool,u_brush; 
@@ -46,12 +46,12 @@ void main(){ vec2 p=start(); float px=2./u_size.y; float R=u_r,y0=u_y; float ax=
   float burn=ss(.02,.30,t)*ss(u_gone+.02,u_gone-.06,t); vec3 glow=mix(u_fire,u_plume,.22); float under=exp(-length((p-vec2(0.,min(y0-.35,-.35)))*vec2(.72,.60))*1.35)*burn; vec3 c=page*(1.-.16*burn)+page*glow*under*1.25+glow*under*.12; 
   vec2 j=(vec2(vn(p*30.),vn(p*30.+9.))-.5)*.010*u_brush; vec4 s=cloud(p+j); c=mix(c,s.rgb,s.a); 
   // the flame. each engine has a white jet of its own, and they run together into one torn curtain
-  float spread=R*(.84+.34*(1.-exp(-fl*.9))+.10*fl); float u=(p.x+.012*sin(fl*2.6-T*8.)*fl)/spread; float tear=(vn(vec2(p.x*7.,p.y*2.6+T*8.))-.5)*.30+(vn(vec2(p.x*19.,p.y*6.+T*14.))-.5)*.17; float in1=ss(1.02,.66,abs(u)+tear*ss(0.,.7,fl)); 
-  float s1=fbm4(vec2(u*5.,fl*1.25-T*6.)),s2=vn(vec2(u*15.+s1*2.,fl*2.2-T*10.)),s3=vn(vec2(u*36.,fl*3.4-T*15.)); float st=s1*.52+s2*.30+s3*.18; 
-  vec3 blue=vec3(.30,.27,.92),pink=mix(u_plume,vec3(1.,.50,.58),.45); vec3 pl=mix(blue*.42,u_plume*.80,ss(.30,.50,st)); pl=mix(pl,pink,ss(.46,.62,st)); pl=mix(pl,vec3(1.,.84,.74)*1.15,ss(.60,.78,st)); pl=mix(pl,pl*vec3(1.10,.82,.66)+mix(u_fire,vec3(1.,.72,.5),.45)*.30,ss(.9,2.4,fl+.5*(st-.5))); 
-  float jet=0.; for(int i=0;i<9;i++){ float k=float(i); float xi=sin((-.84+1.68*k/8.)*1.45)*.80; float ln=(.55+.75*hash(vec2(k,3.))+.9*exp(-xi*xi*9.))*R*1.5*(.86+.28*vn(vec2(k*7.,T*13.))); float wd=.052+.11*fl/ln*(1.-.55*fl/ln); jet+=exp(-pow((u-xi*(1.-.12*fl))/max(wd*(1.-fl/ln*.75),.012),2.))*ss(ln,ln*.15,fl); } jet=min(jet,1.5); 
+  float spread=R*(.86+.55*(1.-exp(-fl*1.1))+.16*fl); float boil=ss(.05,1.1,fl); vec2 bq=vec2(p.x/R*1.5,fl/R*.62-T*4.2); float b1=vn(bq)-.5,b2=vn(bq*2.3+7.)-.5; float u=(p.x+R*(b1*.62+b2*.34)*boil)/spread; float tear=(vn(vec2(p.x*7.,p.y*2.6+T*8.))-.5)*.34+(vn(vec2(p.x*17.,p.y*11.+T*14.))-.5)*.30; float in1=ss(1.02,.66,abs(u)+tear*ss(0.,.7,fl)); 
+  float s1=fbm4(vec2(u*3.1+b2*2.,fl*mix(1.6,2.9,boil)-T*6.5)),s2=vn(vec2(u*9.+s1*4.+b1*5.,fl*5.5-T*12.)),s3=vn(vec2(u*21.+s1*5.,fl*11.-T*19.)); float st=s1*.56+s2*.28+s3*.16; st=mix(st,.5+(st-.5)*1.25,boil)+.10*exp(-u*u*3.); 
+  vec3 blue=vec3(.30,.27,.92),pink=mix(u_plume,vec3(1.,.50,.58),.45); vec3 pl=mix(mix(blue*.55,u_plume*.62+u_fire*.14,boil),u_plume*.88,ss(.24,.46,st)); pl=mix(pl,pink,ss(.46,.62,st)); pl=mix(pl,vec3(1.,.84,.74)*1.15,ss(.60,.78,st)); pl=mix(pl,pl*vec3(1.10,.82,.66)+mix(u_fire,vec3(1.,.72,.5),.45)*.30,ss(.9,2.4,fl+.5*(st-.5))); 
+  float jet=0.; for(int i=0;i<9;i++){ float k=float(i); float xi=sin((-.84+1.68*k/8.)*1.45)*.80; float ln=(.55+.75*hash(vec2(k,3.))+.9*exp(-xi*xi*9.))*R*1.5*(.86+.28*vn(vec2(k*7.,T*13.))); float wd=.052+.11*fl/ln*(1.-.55*fl/ln); jet+=exp(-pow((u-xi*(1.-.12*fl))/max(wd*(1.-fl/ln*.75),.012),2.))*ss(ln,ln*.15,fl); } jet=min(jet,1.5)*(.86+.26*cos(fl/R*15.-.6)*exp(-fl/R*.9))*(.80+.45*s2); 
   float core=exp(-pow(u*4.,2.))*exp(-fl*1.05)*(.55+.9*st); pl+=vec3(1.,.90,.66)*jet*1.25+vec3(1.,.78,.44)*core*1.1+u_fire*exp(-fl*6.)*.5; 
-  float tail=ss(u_long,u_long*.45,fl+.6*(st-.5)); float pa=ss(u_gone+.10,u_gone+.03,t)*in1*ss(-.01,.01,fall)*ss(.0,.10,t)*tail; pa*=1.-.42*ss(.5,2.2,fl)*(1.-ss(.35,.6,st)); 
+  float tail=ss(u_long,u_long*.45,fl+.6*(st-.5)); float pa=ss(u_gone+.10,u_gone+.03,t)*in1*ss(-.01,.01,fall)*ss(.0,.10,t)*tail; pa*=1.-.85*ss(.10,.55,fl)*(1.-ss(.28,.52,st+.16*exp(-u*u*4.))); 
   // the smoke rolls in front of it lower down, where the flame has hit the ground
   float roll=ss(-.12,.34,-p.y-.86+.55*(vn(p*3.1+vec2(0.,-T*.5))-.5)+.34*abs(u)+2.9*ss(u_gone-.06,u_gone+.10,t)); c=mix(c,pl,sat(pa)*(1.-s.a*roll)); c+=mix(u_plume,u_fire,.45)*exp(-max(abs(u)-.8,0.)*4.2)*.20*burn*ss(-.1,.2,fall)*tail*(1.-in1); 
   // the rocket
@@ -62,10 +62,10 @@ void main(){ vec2 p=start(); float px=2./u_size.y; float R=u_r,y0=u_y; float ax=
       for(int i=0;i<33;i++){ float k=float(i); int ri=i<13?0:i<20?1:2; float a1,ro; 
         // back half of the outer ring, back of the inner ring, the middle three, then the front halves
         if(i<9){ a1=PI+(k+.5)/9.*PI; ro=.74; } else if(i<13){ a1=PI+(k-9.+.5)/4.*PI; ro=.45; } else if(i<16){ a1=(k-13.)*TAU/3.+.5; ro=.17; } else if(i<21){ a1=(k-16.+.5)/5.*PI; ro=.45; } else { a1=(k-21.+.5)/12.*PI; if(k>32.) break; ro=.74; } 
-        vec2 cs=vec2(cos(a1),sin(a1)); float z=cs.y*ro; float sc=1.+.16*z; vec2 m=vec2(cs.x*ro*R*(1.+.07*z),y0+R*.15+z*R*.27-R*.02); float rm=R*.098*sc,hb=R*.27*sc; vec2 q=p-m; if(abs(q.x)>rm*1.3||q.y<-rm||q.y>hb*1.3) continue; 
-        float w=sat(q.y/hb); float pr=rm*mix(1.,.34,pow(w,.62)); float ybow=q.y+.34*rm*sqrt(max(1.-pow(q.x/rm,2.),0.)); float bell=ss(px*.6,-px*.6,abs(q.x)-pr)*step(0.,ybow)*step(q.y,hb); float nn=clamp(q.x/max(pr,1e-4),-1.,1.); vec3 bc=vec3(.030,.030,.045)+vec3(.42,.50,.66)*exp(-pow((nn+.52)*4.6,2.))*.55+vec3(1.,.62,.36)*exp(-pow((nn-.66)*4.2,2.))*.62; bc*=.62+.38*w; bc*=1.-.35*ss(.25,.05,abs(fract(w*5.)-.5))*step(.15,w); bc+=u_fire*exp(-w*7.)*.55; col=mix(col,bc,bell); 
+        vec2 cs=vec2(cos(a1),sin(a1)); float z=cs.y*ro; vec3 hv=hash3(k*3.7+1.); float sc=(1.+.24*z)*(.95+.12*hv.x)*(ri==2?1.14:1.); vec2 m=vec2(cs.x*ro*R*(1.+.09*z)+(hv.y-.5)*R*.014,y0+R*.16+z*R*.38-R*.02); float rm=R*.104*sc,hb=R*.285*sc; vec2 q=p-m; q.x-=((hv.z-.5)*.10+cs.x*.10)*(q.y-hb); if(abs(q.x)>rm*1.3||q.y<-rm||q.y>hb*1.3) continue; 
+        float w=sat(q.y/hb); float pr=rm*mix(1.,.30,pow(w,.58)); float ybow=q.y+.34*rm*sqrt(max(1.-pow(q.x/rm,2.),0.)); float bell=ss(px*.6,-px*.6,abs(q.x)-pr)*step(0.,ybow)*step(q.y,hb); float nn=clamp(q.x/max(pr,1e-4),-1.,1.); vec3 bc=vec3(.030,.030,.045)+vec3(.42,.50,.66)*exp(-pow((nn+.52)*4.6,2.))*.55+vec3(1.,.62,.36)*exp(-pow((nn-.66)*4.2,2.))*.62; bc*=.62+.38*w; bc*=1.-.40*ss(.25,.05,abs(fract(w*5.)-.5))*step(.15,w); bc+=vec3(.9,.62,.36)*ss(.035,.0,abs(w-.10))*(.25+.5*sat(1.-abs(nn)))*.7; bc*=.80+.40*hv.y; bc+=mix(u_fire,u_plume,.5*hv.z)*exp(-w*5.5)*(.40+.45*hv.x); col=mix(col,bc,bell); 
         float nk=length(vec2(q.x,(q.y-hb*1.05)*1.2))-rm*.42; col=mix(col,vec3(.09,.09,.12)+vec3(.5,.55,.65)*ss(-.2,-1.,nn)*.3,ss(px*.6,-px*.6,nk)*step(hb*.9,q.y)); 
-        float el=length(vec2(q.x/rm,q.y/(rm*.34))); vec3 lip=mix(vec3(1.,.82,.50),vec3(1.,.97,.88),ss(.9,.1,el))*(1.15+.7*ss(.8,.0,el))*(.9+.1*sin(T*60.+k*9.)); lip=mix(lip,vec3(.50,.28,.16),ss(.80,.92,el)*ss(1.05,.96,el)*.75); float ig=ss(.02,.10,t); col=mix(col,lip*ig,ss(1.+px/rm*.7,1.-px/rm*.7,el)); } }
+        float el=length(vec2(q.x/rm,q.y/(rm*.34))); vec3 lip=mix(vec3(1.,.82,.50),vec3(1.,.97,.88),ss(.9,.1,el))*(1.02+.55*ss(.8,.0,el)+(ri==2?.55:ri==1?.18:0.))*(.84+.22*hv.x+.08*sin(T*60.+k*9.)); lip=mix(lip,lip*vec3(1.,.80,.52),ss(.1,-.9,cs.y)*.55+.25*hv.z); lip*=1.-.38*ss(-.1,1.,q.y/(rm*.34))*ss(.25,.9,el); lip=mix(lip,vec3(.50,.28,.16),ss(.80,.92,el)*ss(1.05,.96,el)*.75); float ig=ss(.02,.10,t); col=mix(col,lip*ig,ss(1.+px/rm*.7,1.-px/rm*.7,el)); } }
     if(rim>-px&&ax<rb+px&&v<L){ vec3 b=steel(n); float band=v/(R*.62); float bf=fract(band); b*=1.-.42*ss(.035,.0,min(bf,1.-bf)); b*=.93+.14*hash(vec2(floor(band),floor(asin(clamp(n,-1.,1.))*4.+.5))); float riv=ss(.30,.12,length(vec2(fract(asin(clamp(n,-1.,1.))*26.)-.5,(bf-.10)*R*.62*40.))); b+=riv*.10; float frost=ss(.42,.72,fbm(vec2(n*3.,v*1.6+2.)))*.38*ss(0.,L*.4,v); b=mix(b,vec3(.80,.85,.93)*(.45+.55*sqrt(max(1.-n*n,0.))),frost); float skirt=ss(R*.62,R*.58,v); b=mix(b,b*.42+.01,skirt*.85); float up=exp(-v/(R*.9)); b+=mix(u_fire,u_plume,.25)*up*(.20+.75*pow(abs(n),3.))*1.1; b*=1.+.10*(vn(vec2(p.x*160.,p.y*22.))-.5)*u_brush; b=mix(b,mix(u_fire,vec3(1.,.9,.75),.4)*.9,ss(R*.022,0.,rim)*.7); col=mix(col,b,ss(rb+px*.5,rb-px*.5,ax)*ss(-px*.5,px*.5,rim)); }
     c=col; 
     // cold air falls off the tanks and hides the edges
@@ -107,7 +107,7 @@ export default define({
         for (let i = -cols; i <= cols; i++) {
           const x = (i + shift + (rand(n) - 0.5) * 0.7) * step;
           const yy = y + shift * step * 0.5 + (rand(n + 0.3) - 0.5) * 0.26;
-          const r = (0.3 + 0.16 * rand(n + 0.6)) * grow * opts.smoke ** 0.4;
+          const r = (0.27 + 0.3 * rand(n + 0.6) ** 2.2) * grow * opts.smoke ** 0.4;
           const born = 0.07 + 0.27 * sat((yy + 1.1) / 2.3) + 0.07 * (Math.abs(x) / asp) + 0.05 * rand(n + 0.9) + (grow < 1 ? 0.02 : 0);
           list.push(x, yy, r, born, rand(n + 1.3), rand(n + 1.7), rand(n + 2.1), rand(n + 2.9));
           n += 1;

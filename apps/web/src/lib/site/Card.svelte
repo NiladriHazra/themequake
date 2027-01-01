@@ -11,7 +11,6 @@
   import { stage } from "$lib/stage.svelte";
 
   let { e, soon, onset }: { e: Entry; soon: boolean; onset: (set: Entry["set"]) => void } = $props();
-  const mine = $derived(stage.panel && stage.id === e.id);
   const kind = $derived(sets.find((s) => s.id === e.set)!.name);
   const how = $derived(flavours.find((f) => f.id === prefs.how)!.name);
   // getting an effect ready costs a moment, so only for a pointer that stays
@@ -21,7 +20,7 @@
 </script>
 
 <article>
-  <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onfocus={near} onblur={off} onclick={(ev) => stage.show(e.id, ev)}>
+  <button class="pic" aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onfocus={near} onblur={off} onclick={(ev) => stage.show(e.id, ev)}>
     <Film id={e.id} {soon} />
   </button>
   <h3 class="serif">{e.name}</h3>
@@ -30,8 +29,8 @@
     <button class="tag" onclick={() => onset(e.set)} aria-label="Show only {kind}"><Icon name={iconOf(e.set)} size={14} />{kind}</button>
     <span class="tag">{e.fx.seconds.toFixed(1)} s</span>
     <div class="do">
-      <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>
-      <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, prefs.how)} label="Copy code" size="s" name="Copy the {how} code for {e.name}" />
+      <Button size="s" kind="bare" icon="tune" href="/studio/{e.id}" aria-label="Customize {e.name}">Customize</Button>
+      <Copy text={code(e, e.fx.defaults, null, prefs.how)} label="Copy code" size="s" name="Copy the {how} code for {e.name}" />
     </div>
   </div>
 </article>
@@ -49,9 +48,6 @@
   }
   .pic:active {
     scale: 0.985;
-  }
-  .mine {
-    box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ring);
   }
   h3 {
     margin-top: 12px;
