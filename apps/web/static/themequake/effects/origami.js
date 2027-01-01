@@ -1,59 +1,70 @@
-import { hex, solid } from "../core/gl.js";
+import { mix, sat, solid } from "../core/gl.js";
 import { define } from "../core/show.js";
 
-// every square is four triangles. each one turns over on its own middle line, so what was the back lands exactly where the front was
-const V = `layout(location=0) in vec2 a_p; layout(location=1) in vec4 a_ax; layout(location=2) in float a_s; uniform float u_cast,u_far,u_wave,u_lift,u_side; out vec2 v_f,v_b; out vec3 v_n; out float v_k; flat out float v_s;
-void main(){ vec2 c=a_ax.xy,ax=a_ax.zw; float d=length(c-u_o)/u_far; float k=sat((u_t*(1.+u_wave)-d*u_wave)/.95); k=k*k*k*(k*(6.*k-15.)+10.); v_k=k; v_s=a_s; float a=k*PI; vec2 q=a_p-c,pr=vec2(-ax.y,ax.x); float u=dot(q,ax),v=dot(q,pr); 
-  v_f=a_p; v_b=c+ax*u-pr*v; float s=sin(a); float big=1.-.06*s; vec3 p=vec3(c+(ax*u+pr*v*cos(a))*big,v*sin(a)*.35+s*u_side*u_lift); v_n=vec3(-pr*sin(a),cos(a)); if(u_cast>.5) p=vec3(p.xy+vec2(.16,.34)*(p.z+u_side*.1*s),-1.); place(p); }`;
-const F = `in vec2 v_f,v_b; in vec3 v_n; in float v_k; flat in float v_s; uniform float u_cast,u_tone; uniform vec3 u_paper;
-void main(){ if(u_cast>.5){ float a=.16*sin(v_k*PI); o=vec4(0.,0.,0.,a); return; } bool back=v_k>.5; vec3 c=back?next(v_b):was(v_f); vec3 n=normalize(v_n); if(back) n=-n; float s=sin(v_k*PI); vec3 L=normalize(vec3(-.45,-.6,.66)); float li=mix(1.,clamp(.80+.42*dot(n.xy,normalize(vec2(-.5,-.8)))+.10*v_s,.55,1.25),s); 
-  // in the air it is coloured paper, flat down it is the page
-  c=mix(c,mix(u_paper,vec3(1.,.97,.9),.22*v_s),ss(.05,.75,s)*u_tone)*li; o=vec4(c,1.); }`;
-const UNDER = `in vec2 v_p; uniform vec3 u_paper; void main(){ o=vec4(mix(next(v_p),u_paper*.35,.30*(1.-ss(.7,1.,u_t))),1.); }`;
+const V = `layout(location=0) in vec3 a_p; layout(location=1) in vec3 a_n; layout(location=2) in vec2 a_uv; layout(location=3) in vec2 a_c; layout(location=4) in vec3 a_f; out vec2 v_q,v_c; out vec3 v_n,v_w; flat out vec3 v_f;
+void main(){ v_n=a_n; v_q=a_uv; v_c=a_c; v_w=a_p; v_f=a_f; place(a_p); }`;
+const F = `in vec2 v_q,v_c; in vec3 v_n,v_w; flat in vec3 v_f; uniform float u_shine;
+void main(){ vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n); if(dot(n,V)<0.) n=-n; float fold=v_f.y;
+  // past the edge of the screen the paper goes on
+  vec2 q=abs(v_q); q=u_size-abs(u_size-q); vec3 c=v_f.x>.5?next(q):was(q); float lum=dot(c,vec3(.33));
+  vec3 L=normalize(vec3(-.55,-.50,.67)); float df=max(dot(n,L),0.)/L.z,sky=.55+.45*n.z; float li=.62*df+.38*sky;
+  // creases: light catches the ridge, the fold keeps a little shade
+  vec2 e=min(v_c,1.-v_c),fw=fwidth(v_c)+1e-5; float near=min(e.x,e.y); float ao=(1.-.20*fold*exp(-near*9.))*mix(1.,.72+.56*sat(v_w.z/(u_size.y*.16)+.5),sat(fold)); vec2 l=1.-smoothstep(vec2(0.),fw*1.6,e); float ridge=max(l.x,l.y)*sat(fold*5.);
+  float fib=((vn(v_q*.8)-.5)*.02+(vn(v_q*vec2(.04,.3))-.5)*.016)*sat(fold*4.); vec3 h=normalize(L+V); float sh=(pow(max(dot(n,h),0.),26.)*.12)*u_shine*sat(fold*3.);
+  vec3 lit=c*clamp(li,.30,1.22)*mix(vec3(.84,.88,1.),vec3(1.02,1.,.97),sat(li))*ao*(1.+fib); lit+=(sh+ridge*.07)*mix(1.,.5,lum)+max(li-.55,0.)*.075*(1.-lum)*sat(fold*2.); o=vec4(mix(c,lit,sat(fold*7.)),1.); }`;
+
+const ease = (x) => ((x = sat(x)), x * x * x * (x * (x * 6 - 15) + 10));
 
 export default define({
   id: "origami",
   name: "Origami",
-  line: "The page is a sheet of folded paper, and every fold turns over in one long wave.",
-  seconds: 1.9,
+  line: "Your page creases into a real Miura fold. Tilt it, and the other theme is on the far side of every pleat.",
+  seconds: 2.4,
   solid: true,
   controls: {
-    paper: { label: "Paper", type: "color", value: "#ff7a59" },
-    size: { label: "Fold size", min: 0.5, max: 2, step: 0.05, value: 1 },
-    wave: { label: "Wave", min: 0.2, max: 3, step: 0.05, value: 1.6 },
-    lift: { label: "Lift", min: 0, max: 2, step: 0.05, value: 0.15 },
-    tone: { label: "Colour", min: 0, max: 1, step: 0.05, value: 0.85 },
+    folds: { label: "Folds", min: 4, max: 20, step: 1, value: 10 },
+    tight: { label: "How tight", min: 0.6, max: 1, step: 0.05, value: 0.8 },
+    slant: { label: "Zigzag", min: 50, max: 72, step: 1, value: 62 },
+    wave: { label: "Wave", min: 0, max: 1, step: 0.05, value: 0.6 },
+    shine: { label: "Shine", min: 0, max: 2, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ tri: solid(gl, V, F), under: solid(gl, "layout(location=0) in vec2 a_p; out vec2 v_p; void main(){ v_p=vec2(a_p.x*.5+.5,.5-a_p.y*.5)*u_size; gl_Position=vec4(a_p,.999,1.); }", UNDER) }),
-  scene({ gl, tools, full, mesh, w, h, reach, opts }) {
-    const n = Math.max(2, Math.round(w / (Math.min(h * 0.24, w * 0.3) * opts.size)));
-    const s = w / n;
-    const data = [];
-    for (let y = 0; y < Math.ceil(h / s); y++)
-      for (let x = 0; x < n; x++) {
-        const [l, t, r, b] = [x * s, y * s, (x + 1) * s, (y + 1) * s];
-        const c = [l + s / 2, t + s / 2];
-        const shade = (x + y) % 2;
-        // the two corners, which way the middle line runs, and where it starts
-        for (const [A, B, ax, k] of [[[l, t], [r, t], [0, 1], 0], [[r, t], [r, b], [1, 0], 1], [[r, b], [l, b], [0, 1], 0.3], [[l, b], [l, t], [1, 0], 0.7]]) {
-          const mid = [(A[0] + B[0] + c[0]) / 3, (A[1] + B[1] + c[1]) / 3];
-          const at = ax[0] ? [mid[0], c[1]] : [c[0], mid[1]];
-          for (const p of [A, B, c]) data.push(...p, ...at, ...ax, (k + shade) % 1.01);
-        }
-      }
-    const paper = mesh([2, 4, 1]).fill(new Float32Array(data));
+  make: (gl) => ({ sheet: solid(gl, V, F) }),
+  scene({ gl, tools, mesh, w, h, ox, oy, reach, opts }) {
+    const g = (opts.slant * Math.PI) / 180, tan = Math.tan(g), nx = Math.max(4, Math.round(w >= h ? opts.folds : opts.folds * 0.6)), sx = w / nx, b = sx / Math.sin(g), lean = b * Math.cos(g);
+    const ny = Math.max(2, Math.round(h / (b * 1.05))), a = h / ny, X0 = -3, X1 = nx + 3, Y0 = -4, Y1 = ny + 4, cols = X1 - X0 + 1;
+    const facets = (X1 - X0) * (Y1 - Y0), data = new Float32Array(facets * 6 * 13), paper = mesh([3, 3, 2, 2, 3], { usage: gl.DYNAMIC_DRAW });
+    const odd = (n) => ((n % 2) + 2) % 2, spread = 0.34 * opts.wave, span = 1 - spread;
+    // the fold starts at the button and travels. each corner is at its own moment of the same movement
+    const when = (x, y, t) => sat((t - spread * Math.min(1, Math.hypot(x - ox, y - oy) / reach)) / span);
+    const corner = (i, j, t) => {
+      const fx = i * sx, fy = j * a + lean * odd(i), k = when(fx, fy, t), fold = Math.min(ease(k / 0.4), ease((1 - k) / 0.4)), th = fold * opts.tight * 1.45, c = Math.cos(th);
+      // the one way this pattern can move, drawn larger by as much as it closes, so the page never leaves the screen
+      const d = Math.sqrt(1 + (c * tan) ** 2), D = b / d, L = a * Math.sqrt(1 - (Math.sin(th) * Math.sin(g)) ** 2), grow = a / L, H = a * Math.sin(th) * Math.sin(g) * Math.sqrt(grow);
+      const z = (odd(j) - 0.5) * H;
+      // first it is seen from one side, then from the other
+      const look = fold * mix(0.92, -0.92, ease((k - 0.36) / 0.28));
+      return [fx + z * look, j * a + lean / 2 + (odd(i) - 0.5) * mix(lean, D * grow * 0.8, sat(th * 1.2)), z * 0.9, fold, fx, fy];
+    };
     return (t, sec, base) => {
-      const u = { ...base, u_far: reach, u_wave: opts.wave, u_lift: opts.lift, u_side: s, u_paper: hex(opts.paper), u_tone: opts.tone };
-      gl.disable(gl.DEPTH_TEST);
-      tools.under(u);
-      full.draw();
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      tools.tri({ ...u, u_cast: 1 });
-      paper.draw();
-      gl.disable(gl.BLEND);
+      const net = [];
+      for (let j = Y0; j <= Y1; j++) for (let i = X0; i <= X1; i++) net.push(corner(i, j, t));
+      const at = (i, j) => net[(j - Y0) * cols + i - X0];
+      let o = 0;
+      for (let j = Y0; j < Y1; j++)
+        for (let i = X0; i < X1; i++) {
+          const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], e = [0, 1, 2].map((n) => q[1][n] - q[0][n]), f = [0, 1, 2].map((n) => q[3][n] - q[0][n]);
+          const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1;
+          // a pleat changes its print only while it is turned away from you
+          const side = 1 - odd(i + j), k = when((q[0][4] + q[2][4]) / 2, (q[0][5] + q[2][5]) / 2, t), flip = k > (side ? 0.37 : 0.63) ? 1 : 0, fold = (q[0][3] + q[2][3]) / 2;
+          for (const m of [0, 1, 2, 0, 2, 3]) {
+            const p = q[m];
+            data.set([p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, p[4], p[5], m === 1 || m === 2 ? 1 : 0, m > 1 ? 1 : 0, flip, fold, side], o);
+            o += 13;
+          }
+        }
+      paper.fill(data);
       gl.enable(gl.DEPTH_TEST);
-      tools.tri({ ...u, u_cast: 0 });
+      tools.sheet({ ...base, u_shine: opts.shine });
       paper.draw();
     };
   },
