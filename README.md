@@ -86,13 +86,13 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
  </tr>
  <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/aperture.js"><img src="apps/web/static/tiles/aperture.webp" alt="Aperture" /></a><br /><b>Aperture</b><br />A lens lands on the page and its blades open. What it sees is the other theme.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/marbling.js"><img src="apps/web/static/tiles/marbling.webp" alt="Marbling" /></a><br /><b>Marbling</b><br />A comb crosses the page, pulls it into marbled paper, and leaves the other theme behind it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/downpour.js"><img src="apps/web/static/tiles/downpour.webp" alt="Downpour" /></a><br /><b>Downpour</b><br />The page fogs up behind wet glass. One pass of the wiper and it's night out.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pour.js"><img src="apps/web/static/tiles/pour.webp" alt="Pour" /></a><br /><b>Pour</b><br />The new theme fills the page from below, with a surface that sloshes and settles.</td>
  </tr>
  <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/window-light.js"><img src="apps/web/static/tiles/window-light.webp" alt="Window Light" /></a><br /><b>Window Light</b><br />The light from a window crosses the page as if a whole day passed.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pin-screen.js"><img src="apps/web/static/tiles/pin-screen.webp" alt="Pin Screen" /></a><br /><b>Pin Screen</b><br />Thousands of metal pins push through the page, catch the light, and sink under the other one.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pour.js"><img src="apps/web/static/tiles/pour.webp" alt="Pour" /></a><br /><b>Pour</b><br />The new theme fills the page from below, with a surface that sloshes and settles.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hairline.js"><img src="apps/web/static/tiles/hairline.webp" alt="Hairline" /></a><br /><b>Hairline</b><br />One thin line of light crosses the page, and the theme has changed behind it.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/marbling.js"><img src="apps/web/static/tiles/marbling.webp" alt="Marbling" /></a><br /><b>Marbling</b><br />A comb crosses the page, pulls it into marbled paper, and leaves the other theme behind it.</td>
  </tr>
  <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/portal.js"><img src="apps/web/static/tiles/portal.webp" alt="Portal" /></a><br /><b>Portal</b><br />Draw a circle in the air with sparks. Step through to the other side.</td>
@@ -101,13 +101,13 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
  </tr>
  <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sundae.js"><img src="apps/web/static/tiles/sundae.webp" alt="Sundae" /></a><br /><b>Sundae</b><br />Warm honey runs down the page, clear at its edges and deep where it gathers.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/window-light.js"><img src="apps/web/static/tiles/window-light.webp" alt="Window Light" /></a><br /><b>Window Light</b><br />The light from a window crosses the page as if a whole day passed.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/nebula.js"><img src="apps/web/static/tiles/nebula.webp" alt="Nebula" /></a><br /><b>Nebula</b><br />A front of glowing gas crosses the page. It loosens into dust on one side and gathers as the other theme on the far side.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-glass.js"><img src="apps/web/static/tiles/liquid-glass.webp" alt="Liquid Glass" /></a><br /><b>Liquid Glass</b><br />A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.</td>
  </tr>
  <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-glass.js"><img src="apps/web/static/tiles/liquid-glass.webp" alt="Liquid Glass" /></a><br /><b>Liquid Glass</b><br />A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/liquid-eclipse.js"><img src="apps/web/static/tiles/liquid-eclipse.webp" alt="Liquid Eclipse" /></a><br /><b>Liquid Eclipse</b><br />A drop of glass where the sun and the moon meet, then it floods.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/block-drop.js"><img src="apps/web/static/tiles/block-drop.webp" alt="Block Drop" /></a><br /><b>Block Drop</b><br />The other page falls in pieces, and every piece knows its place. Fill a row and it is the page.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pin-screen.js"><img src="apps/web/static/tiles/pin-screen.webp" alt="Pin Screen" /></a><br /><b>Pin Screen</b><br />Thousands of metal pins push through the page, catch the light, and sink under the other one.</td>
  </tr>
  <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hyperjump.js"><img src="apps/web/static/tiles/hyperjump.webp" alt="Hyperjump" /></a><br /><b>Hyperjump</b><br />Punch it. Every letter stretches into a line of starlight, and the stars shrink back into the other page.</td>
