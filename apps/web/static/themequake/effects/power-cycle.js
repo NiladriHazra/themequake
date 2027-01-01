@@ -36,7 +36,7 @@ void main(){ vec2 p=start(); float tr=t; float tube=ss(0.,.095,t)*ss(1.,.64,t); 
   if(off&&t>.10){ vec2 d=max(abs(q)-vec2(asp*wide,tall),0.); float r=length(d); float heat=ss(.55,.04,fall)*cut; c+=u_glow*heat*(exp(-r*30.)*.42+exp(-r*7.)*.10)*(.35+.65*side+.25*ss(.5,.05,side)); float spot=length(q*vec2(1.,1.12)); float s1=ss(.25,.03,side)*exp(-max(t-.25,0.)*13.); c+=mix(u_glow,vec3(1.),.6)*s1*(exp(-spot*spot*2600.)*3.2+exp(-spot*26.)*.55+exp(-spot*6.)*.07);
   }
   // the phosphor remembers. the old page stays on the glass, green and fading, until the new one is bright enough to take over
-  if(tr>.10){ float seen=off?ss(1.,.0,fall):1.; vec3 gh=look(true,q,1.2+5.*max(tr-.13,0.)); float gl=dot(gh,vec3(.3,.59,.11)); c+=mix(vec3(.42,.80,.64),gh*1.1,.35)*(.02+.98*gl*gl)*.34*seen*exp(-max(tr-.13,0.)*3.)*ss(.64,.47,tr); }
+  if(tr>.10){ float seen=off?ss(1.,.0,fall):1.; vec3 gh=look(true,q,1.2+5.*max(tr-.13,0.)); float gl=dot(gh,vec3(.3,.59,.11)); c+=mix(vec3(.42,.80,.64),gh*1.1,.35)*(.02+.98*gl*gl)*mix(1.,.34,ss(.2,.7,dot(look(true,vec2(0.),9.),vec3(.33))))*seen*exp(-max(tr-.13,0.)*3.)*ss(.64,.47,tr); }
   // dark glass is grey, not black, and it shows the window of the room
   vec2 w=turn(-.10,q-vec2(-.50*asp,.56)); w.x+=w.y*.16*w.y; float pane=box(w,vec2(.20*asp,.20),.02); float win=ss(.03,-.03,pane)*(1.-.75*ss(.014,.004,min(abs(w.x),abs(w.y)))); float idle=tube*(1.-.65*sat(lum*(off?in1*cut:warm)*1.4));
   vec3 room=vec3(.034,.039,.038)+vec3(.016,.018,.018)*(1.-length(nr)*.7)+vec3(.060,.068,.078)*win*(.5+.5*ss(-.3,.3,w.y)); room+=vec3(.05,.055,.06)*ss(.05,.0,abs(rim+.012))*ss(-.2,1.,q.y)*.5; c+=room*idle; c*=mix(1.,1.-.30*pow(dot(nr,nr)*.5,1.6),tube);
