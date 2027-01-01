@@ -23,7 +23,6 @@
 <article>
   <button class="pic" class:mine aria-label="Play {e.name} on this page" onpointerenter={near} onpointerleave={off} onclick={(ev) => stage.show(e.id, ev)}>
     <Film id={e.id} {soon} />
-    <span class="go">Play it on this page</span>
   </button>
   <h3 class="serif">{e.name}</h3>
   <p>{e.line}</p>
@@ -31,7 +30,7 @@
     <button class="tag" onclick={() => onset(e.set)} aria-label="Show only {kind}"><Icon name={iconOf(e.set)} size={14} />{kind}</button>
     <span class="tag">{e.fx.seconds.toFixed(1)} s</span>
     <div class="do">
-      <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}" title="Customize" />
+      <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>
       <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, prefs.how)} label="Copy code" size="s" name="Copy the {how} code for {e.name}" />
     </div>
   </div>
@@ -50,27 +49,6 @@
   .mine {
     box-shadow: 0 0 0 3px var(--ground), 0 0 0 5px var(--ring);
   }
-  .go {
-    position: absolute;
-    left: 12px;
-    bottom: 12px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    background: var(--lamp);
-    color: var(--on);
-    opacity: 0;
-    translate: 0 8px;
-    transition: opacity 0.15s, translate 0.35s var(--spring);
-  }
-  .pic:is(:hover, :focus-visible) .go {
-    opacity: 1;
-    translate: 0 0;
-  }
-  @media (hover: none) {
-    .go {
-      display: none;
-    }
-  }
   h3 {
     margin-top: 12px;
     font-size: 34px;
@@ -79,9 +57,7 @@
   p {
     margin-top: 12px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-wrap: pretty;
   }
   .row {
     display: flex;
@@ -111,10 +87,9 @@
     gap: 2px;
     margin: -4px 0 -4px auto;
   }
-  @media (max-width: 1100px) {
-    p {
-      white-space: normal;
-      text-wrap: pretty;
+  @media (max-width: 480px) {
+    span.tag {
+      display: none;
     }
   }
   @media (max-width: 760px) {

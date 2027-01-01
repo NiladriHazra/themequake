@@ -111,8 +111,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
   ],
   origami: [
-    { name: "Ink table", set: { table: "#1f2a44", folds: 7, slant: 70 } },
-    { name: "Fine pleats", set: { table: "#e9b44c", folds: 16, slant: 58, tight: 0.9 } },
+    { name: "Big folds", set: { folds: 6, wave: 0.3 } },
+    { name: "Fine pleats", set: { folds: 18, slant: 58, tight: 0.9 } },
   ],
   "block-drop": [
     { name: "Handheld", set: { a: "#9bbc0f", b: "#6f9410", c: "#306230", d: "#1d4a1d", shine: 0.5 } },
@@ -287,5 +287,33 @@ export const presets: Record<string, Preset[]> = {
   ticker: [
     { name: "Thin tape", set: { rows: 24 } },
     { name: "Wide bands", set: { rows: 5 } },
+  ],
+  ringfall: [
+    { name: "Ice giant", set: { planet: "#7fb8e8", gaps: 1.4 } },
+    { name: "From above", set: { tilt: 0.7 } },
+  ],
+  clockwork: [
+    { name: "Steel", set: { brass: "#a9b6c6" } },
+    { name: "Watch parts", set: { size: 0.7, turns: 2 } },
+  ],
+  "cube-turn": [
+    { name: "Up close", set: { back: 0.15, lean: 0 } },
+    { name: "Showroom", set: { back: 1, floor: 1 } },
+  ],
+  carousel: [
+    { name: "Cool bulb", set: { bulb: "#dfe8ff" } },
+    { name: "Clean lens", set: { dust: 0, focus: 0.5 } },
+  ],
+  thunderhead: [
+    { name: "Sandstorm", set: { cloud: "#9a7448", bolt: "#ffe2b0" } },
+    { name: "Distant", set: { storm: 0.5 } },
+  ],
+  "first-snow": [
+    { name: "Blizzard", set: { wind: 1.9, flakes: 1.9 } },
+    { name: "Ash", set: { snow: "#a8a5a3", flakes: 0.7 } },
+  ],
+  diff: [
+    { name: "Long lines", set: { rows: 10 } },
+    { name: "Blue and amber", set: { gone: "#f0a030", added: "#3f8cff" } },
   ],
 };
