@@ -273,5 +273,11 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     if (warm > 0) ink({ u_f: sheet.tex, u_v: vel.tex, u_c: way!.tex, u_paint: paint, u_size: size, u_grid: grid, u_em: em, u_sec: sec, u_dark: +dark, u_px: size[0]! / canvas.width }), all.draw();
     return warm > 0;
   }
-  return { heat, draw, resize, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };
+  /** Out at once, for when something bigger happens. */
+  function out() {
+    warm = 0;
+    if (!vel || gl!.isContextLost()) return;
+    for (const t of [vel, velB, way, wayB, p, pB, null]) t === undefined || (into(t), gl!.clearColor(0, 0, 0, 0), gl!.clear(gl!.COLOR_BUFFER_BIT));
+  }
+  return { heat, draw, resize, out, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };
 }

@@ -21,7 +21,6 @@ class Stage {
 
   #hand: Hand | null = null;
   #turn = 0;
-  #tell: ((dark: boolean) => void) | null = null;
 
   start() {
     site.button = "[data-switch]";
@@ -45,15 +44,6 @@ class Stage {
     try {
       localStorage.setItem("theme", dark ? "dark" : "light");
     } catch {}
-    this.#tell?.(dark);
-  }
-  /** Keeps the ready-made switches and this one in step, whichever is pressed. */
-  join(theme: { set(mode: "light" | "dark"): unknown; watch(f: () => void): () => void }) {
-    this.#tell = (dark) => void theme.set(dark ? "dark" : "light");
-    const end = theme.watch(() => {
-      if (!this.held && !this.running) this.x = isDark() ? 1 : 0;
-    });
-    return () => ((this.#tell = null), end());
   }
   #warm = () => !calm() && this.#made().warm().catch(() => {});
 

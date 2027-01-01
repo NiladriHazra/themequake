@@ -7,7 +7,6 @@
   import Kinds from "$lib/site/Kinds.svelte";
   import Find from "$lib/site/Find.svelte";
   import Card from "$lib/site/Card.svelte";
-  import { stage } from "$lib/stage.svelte";
 
   const all = effects;
   const nameOf = (id: string) => sets.find((s) => s.id === id)!.name;
@@ -16,28 +15,6 @@
   let kind = $state<SetId>("all");
   let box: HTMLElement;
 
-  // over a picture the pointer itself says that it plays: it grows into a play button and follows with a little slack
-  let hand: HTMLElement;
-  let over = $state(false);
-  let at = [0, 0];
-  let to = [0, 0];
-  let run = 0;
-  let then = 0;
-  function trail(ms: number) {
-    const k = 1 - Math.exp(-Math.min(0.05, (ms - then) / 1000) * 22);
-    then = ms;
-    at = at.map((v, i) => v + (to[i]! - v) * k);
-    hand.style.transform = `translate(${at[0]!.toFixed(1)}px,${at[1]!.toFixed(1)}px)`;
-    run = Math.hypot(to[0]! - at[0]!, to[1]! - at[1]!) > 0.2 ? requestAnimationFrame(trail) : 0;
-  }
-  function aim(ev: PointerEvent) {
-    if (ev.pointerType !== "mouse") return;
-    const on = !!(ev.target as Element).closest(".pic");
-    to = [ev.clientX, ev.clientY];
-    if (on && !over) at = to;
-    over = on;
-    if (!run && over) (then = performance.now() - 16), (run = requestAnimationFrame(trail));
-  }
   const words = $derived(prefs.find.toLowerCase().split(/\s+/).filter(Boolean));
   const list = $derived(all.filter((e) => (kind === "all" || e.set === kind) && words.every((w) => text.get(e.id)!.includes(w))));
 
@@ -54,8 +31,7 @@
   });
 </script>
 
-<svelte:window onscroll={() => over && (over = false)} />
-<section id="components" aria-label="Effects" bind:this={box} onpointermove={aim} onpointerleave={() => (over = false)}>
+<section id="components" aria-label="Effects" bind:this={box}>
   <div class="tools">
     <Kinds value={kind} onset={pick} />
     <div class="find"><Find /></div>
@@ -70,7 +46,6 @@
       <Button onclick={clear}>Show all {all.length}</Button>
     </div>
   {/if}
-  <div class="hand" class:over={over && !stage.running} data-themequake aria-hidden="true" bind:this={hand}><i><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.200c0-.9 1-1.500 1.800-1l10 6.300c.8.500.8 1.600 0 2.100l-10 6.300c-.8.500-1.800-.1-1.800-1z" fill="currentColor" /></svg></i></div>
 </section>
 
 <style>
@@ -90,35 +65,6 @@
     margin: 0 calc(var(--edge) * -1);
     padding: 0 var(--edge) 12px;
     background: var(--ground);
-  }
-  .hand {
-    position: fixed;
-    z-index: 7;
-    top: 0;
-    left: 0;
-    pointer-events: none;
-    will-change: transform;
-  }
-  .hand i {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    margin: -32px;
-    border-radius: 50%;
-    background: var(--lamp);
-    color: var(--on);
-    opacity: 0;
-    scale: 0.3;
-    transition: scale 0.35s var(--spring), opacity 0.12s;
-  }
-  .over i {
-    opacity: 1;
-    scale: 1;
-  }
-  section :global(.pic) {
-    cursor: pointer;
   }
   .find {
     width: 210px;

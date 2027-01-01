@@ -22,7 +22,7 @@ declare const effect: Effect<{
   flicker?: number;
   /** Spark. The bright edge that runs along as the tubes catch. 0 to 4, 1 as made. */
   strike?: number;
-  /** Spreads. Whether all tubes light at once or one after another from the button. 0 to 0.32, 0.26 as made. */
+  /** Spreads. Whether all tubes light at once or one after another from the button. 0 to 0.32, 0.2 as made. */
   spread?: number;
   /** Buzz. A nervous shimmer while it is on, like an old sign. 0 to 1, 0 as made. */
   buzz?: number;

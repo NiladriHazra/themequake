@@ -8,6 +8,8 @@
     copy: '<rect x="7.2" y="7.2" width="9.6" height="9.6" rx="2.6"/><path d="M12.9 4.3A2.4 2.4 0 0 0 10.7 3H5.6A2.6 2.6 0 0 0 3 5.6v5.1c0 1 .5 1.8 1.3 2.2"/>',
     check: '<path d="m4 10.6 4 4 8-9"/>',
     close: '<path d="m5 5 10 10M15 5 5 15"/>',
+    left: '<path d="M16 10H4.500M9 5.300 4.300 10 9 14.700"/>',
+    right: '<path d="M4 10h11.500M11 5.300 15.700 10 11 14.700"/>',
     down: '<path d="m5.5 8 4.5 4.5L14.5 8"/>',
     loop: '<path d="M3.2 9.4A4.6 4.6 0 0 1 7.8 5H16M13.3 2.3 16 5l-2.7 2.7M16.8 10.6A4.6 4.6 0 0 1 12.2 15H4M6.7 17.7 4 15l2.7-2.7"/>',
     dice: '<rect x="3.2" y="3.2" width="13.6" height="13.6" rx="3.8"/><g fill="currentColor" stroke="none"><circle cx="7" cy="7" r="1.25"/><circle cx="13" cy="7" r="1.25"/><circle cx="10" cy="10" r="1.25"/><circle cx="7" cy="13" r="1.25"/><circle cx="13" cy="13" r="1.25"/></g>',

@@ -2,7 +2,7 @@
 // needs the site running (SITE), ffmpeg, and the fonts: npm i the @fontsource packages of page.mjs somewhere and point FONTS at it
 // one film is day to night, a rest, night to day, a rest. the two stills are the best moment of each half
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { pages } from "./list.mjs";
@@ -36,7 +36,7 @@ for (const id of ids.length ? ids : Object.keys(pages)) {
     if (keep) writeFileSync(`${keep}/${id}-${dark ? "night" : "day"}.png`, shot);
     shots.unshift(shot.toString("base64"));
   }
-  const seconds = await tab.evaluate(async ([id, W, H, DPR, shots, walls, origin]) => {
+  const seconds = await tab.evaluate(async ([id, W, H, DPR, shots, walls, origin, opts]) => {
     const [G, S, { default: fx }, { words, surfaces }] = await Promise.all([import("/themequake/core/gl.js"), import("/themequake/core/show.js"), import(`/themequake/effects/${id}.js`), import("/themequake/core/words.js")]);
     const k = G.stage();
     const pics = await Promise.all(shots.map(async (b) => {
@@ -46,18 +46,18 @@ for (const id of ids.length ? ids : Object.keys(pages)) {
       return i;
     }));
     const rgb = walls.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255));
-    const made = fx();
+    const made = fx(opts);
     const shared = { tex: pics.map((p) => G.picture(k.gl, p)), rgb, w: W, h: H, dpr: DPR, words: surfaces(words(W, H), pics, W, H), origin };
     const at = await Promise.all([true, false].map((toDark) => S.scene(made.fx, made.opts, { ...shared, toDark })));
     const g = document.createElement("canvas").getContext("2d");
     window.shot = (half, t, type, q) => (at[half](t), at[half].onto(g), g.canvas.toDataURL(type, q).split(",")[1]);
     return fx.seconds;
-  }, [id, W, H, DPR, shots, [pages[id].day, pages[id].night], button.has(id) ? [906, 38] : [W * 0.56, H * 0.46]]);
+  }, [id, W, H, DPR, shots, [pages[id].day, pages[id].night], button.has(id) ? [906, 38] : [W * 0.56, H * 0.46], pages[id].opts ?? {}]);
   const shot = async (...a) => Buffer.from(await tab.evaluate((a) => window.shot(...a), a), "base64");
   const move = Math.round(seconds * FPS), half = move + Math.round(REST * FPS);
   for (const n of [0, 1]) writeFileSync(`${out}${id}${n ? "-night" : ""}.webp`, await shot(n, Math.round(best * move) / move, "image/webp", 0.86));
   if (!still) {
-    const film = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", `${FPS}`, "-i", "-", "-c:v", "libx264", "-threads", "1", "-crf", "28", "-maxrate", "4200k", "-bufsize", "8400k", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${out}${id}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
+    const film = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", `${FPS}`, "-i", "-", "-c:v", "libx264", "-threads", "1", "-crf", "28", "-maxrate", "4200k", "-bufsize", "8400k", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `/tmp/${id}.making.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
     let last;
     for (let i = 0; i < half * 2; i++) {
       const n = i % half;
@@ -66,6 +66,9 @@ for (const id of ids.length ? ids : Object.keys(pages)) {
     }
     film.stdin.end();
     await new Promise((ok) => film.on("close", ok));
+    // across disks a file is copied, and only a whole one takes the place of the old
+    copyFileSync(`/tmp/${id}.making.mp4`, `${out}.${id}.mp4`);
+    renameSync(`${out}.${id}.mp4`, `${out}${id}.mp4`);
   }
   console.log(id, still ? "pictured" : "filmed");
 }

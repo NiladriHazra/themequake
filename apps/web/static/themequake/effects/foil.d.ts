@@ -1,9 +1,9 @@
 import type { Effect } from "../index.js";
 
-/** The page tilts like holographic foil, and the sheen carries the change across. */
+/** The page turns to holographic foil under a passing light, and the theme changes along its brightest line. */
 declare const effect: Effect<{
-  /** Tilt. 0.3 to 2, 1 as made. */
-  tilt?: number;
+  /** Spread. 0.4 to 2, 1 as made. */
+  spread?: number;
   /** Colour. 0 to 2, 1 as made. */
   colour?: number;
   /** Pattern. 0.4 to 2.5, 1 as made. */

@@ -44,6 +44,10 @@
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;
+    transition: scale 0.3s var(--ease);
+  }
+  .pic:active {
+    scale: 0.985;
   }
   h3 {
     margin-top: 12px;
@@ -84,8 +88,12 @@
     margin: -4px 0 -4px auto;
   }
   @media (max-width: 480px) {
-    span.tag {
+    /* the kind is in the filter above, and a narrow row has to hold both buttons */
+    .row .tag {
       display: none;
+    }
+    .do {
+      margin-left: -10px;
     }
   }
   @media (max-width: 760px) {

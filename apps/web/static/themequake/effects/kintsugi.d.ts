@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** Fine cracks run through the page, fill with gold, and heal into the other one. */
+/** Cracks run through the page and fill with gold. Each piece turns over on it, and the seams heal. */
 declare const effect: Effect<{
   /** Gold. A hex colour, #f2b23e as made. */
   gold?: string;

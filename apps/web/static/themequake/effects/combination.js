@@ -5,7 +5,7 @@ import { define } from "../core/show.js";
 const body = `uniform vec3 u_metal; uniform float u_rings,u_turns,u_far,u_click;
 vec2 mirror(vec2 q){ q.x=abs(mod(q.x+asp,4.*asp)-2.*asp)-asp; q.y=abs(mod(q.y+1.,4.)-2.)-1.; return -q; }
 // turns, runs a hair past the mark and drops back into it
-float dial(float k){ k=sat(k); float e=k<.5?8.*k*k*k*k:1.-pow(-2.*k+2.,4.)*.5; return e+.010*u_click*sin(ss(.72,1.,k)*PI)*ss(.72,.86,k); }
+float dial(float k){ k=sat(k); float e=k*k*k*(k*(6.*k-15.)+10.); return e+.010*u_click*sin(ss(.72,1.,k)*PI)*ss(.72,.86,k); }
 void main(){ vec2 p=start(); vec2 d=p; float r=length(d),px=2./u_size.y; float w=length(vec2(asp,1.))/u_rings; float i=floor(r/w),f=r/w-i; float way=mod(i,2.)<.5?1.:-1.;
   float lag=(u_rings-1.-i)/u_rings*.26; float k=sat((t-.04-lag)/.66); float e=dial(k); float live=ss(0.,.10,t)*ss(1.,.90,t);
   float a=way*e*TAU*u_turns; vec2 q=turn(a,d); vec2 at=e<=0.||e==1.?d:mirror(q);
@@ -25,7 +25,7 @@ export default define({
   id: "combination",
   name: "Combination",
   line: "The page turns in rings like a safe dial until every ring lines up.",
-  seconds: 2.3,
+  seconds: 2.7,
   controls: {
     rings: { label: "Rings", min: 3, max: 9, step: 1, value: 6 },
     metal: { label: "Metal", type: "color", value: "#c9cdd6" },
