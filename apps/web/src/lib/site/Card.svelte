@@ -30,7 +30,7 @@
     <button class="tag" onclick={() => onset(e.set)} aria-label="Show only {kind}"><Icon name={iconOf(e.set)} size={14} />{kind}</button>
     <span class="tag">{e.fx.seconds.toFixed(1)} s</span>
     <div class="do">
-      <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}" title="Customize" />
+      <Button size="s" kind="bare" icon="tune" on={mine || undefined} onclick={() => stage.tune(e.id)} aria-label="Customize {e.name}">Customize</Button>
       <Copy text={code(e, mine ? stage.opts : e.fx.defaults, null, prefs.how)} label="Copy code" size="s" name="Copy the {how} code for {e.name}" />
     </div>
   </div>
@@ -57,9 +57,7 @@
   p {
     margin-top: 12px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-wrap: pretty;
   }
   .row {
     display: flex;
@@ -89,10 +87,9 @@
     gap: 2px;
     margin: -4px 0 -4px auto;
   }
-  @media (max-width: 1100px) {
-    p {
-      white-space: normal;
-      text-wrap: pretty;
+  @media (max-width: 480px) {
+    span.tag {
+      display: none;
     }
   }
   @media (max-width: 760px) {

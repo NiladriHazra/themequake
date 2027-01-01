@@ -60,7 +60,7 @@ void main(){
   float edge=u_px/u_em,A=ss(-edge,edge,s)*ss(.0,.16,H);
   // it stands a little off the page, and shines on it
   float sh=ss(-.05,.06,field(v_uv-vec2(-.028,.055)*u_em/u_size)+grow)*H*mix(.26,.6,u_dark);
-  float shine=max(exp(min(f+.036*warm0,0.)*15.)-.14,0.)*1.16*warm0*mix(.16,.40,u_dark); vec3 warm=mix(vec3(1.,.46,.16),sqrt(far)+vec3(.25,.05,.05),.55);
+  float shine=max(exp(min(f+.036*warm0,0.)*15.)-.14,0.)*1.16*warm0*mix(.16,.40,u_dark); vec3 lit=textureLod(u_paint,abs(fract(vec2(q.x*1.3,q.y*2.1+.12)*.5+.5)*2.-1.),5.).rgb; vec3 warm=mix(vec3(1.,.46,.16),lit+vec3(.25,.05,.05),.55);
   vec4 under=vec4(mix(vec3(.10,.05,.04),vec3(0.),u_dark)*sh,sh); under=vec4(warm*shine,shine*mix(1.,.25,u_dark))+under*(1.-shine);
   o=vec4(col*A,A)+under*(1.-A); }`;
 
