@@ -47,7 +47,7 @@ export const presets: Record<string, Preset[]> = {
     { name: "Mercury", set: { sun: "#dfe8ff", bend: 1.8, split: 2.6, wobble: 1.8, corona: 0.4 } },
   ],
   departures: [
-    { name: "Terminal 5", set: { rows: 26, flaps: 12, wrong: 1, gap: 0.4 } },
+    { name: "Terminal 5", set: { rows: 22, flaps: 10, wrong: 0.5, gap: 0.4 } },
     { name: "Village halt", set: { rows: 6, flaps: 3, wave: 0.6, wrong: 0.2, accent: "#2fb36d" } },
   ],
   meteor: [
@@ -87,7 +87,7 @@ export const presets: Record<string, Preset[]> = {
     { name: "Big one", set: { rings: 9, silk: 2.4, size: 1.8 } },
   ],
   fetch: [
-    { name: "Small dog", set: { size: 0.6, wild: 1.7, spread: 0.8 } },
+    { name: "Small dog", set: { size: 0.6, wild: 1.7, spread: 0.7 } },
     { name: "Big dog", set: { size: 1.6, wild: 0.5, press: 1.7 } },
   ],
   blind: [
@@ -111,8 +111,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
   ],
   origami: [
-    { name: "Crane", set: { paper: "#f6f1e4", size: 1.5, wave: 0.9, lift: 0.5 } },
-    { name: "Confetti", set: { paper: "#5b7cff", size: 0.55, wave: 2.4 } },
+    { name: "Ink table", set: { table: "#1f2a44", folds: 7, slant: 70 } },
+    { name: "Fine pleats", set: { table: "#e9b44c", folds: 16, slant: 58, tight: 0.9 } },
   ],
   "block-drop": [
     { name: "Handheld", set: { a: "#9bbc0f", b: "#6f9410", c: "#306230", d: "#1d4a1d", shine: 0.5 } },
@@ -127,8 +127,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Desert", set: { sun: "#fff0c2", near: "#ffb03b", far: "#b3262e", bands: 3, size: 1.5, wave: 0.4 } },
   ],
   sundae: [
-    { name: "Chocolate", set: { sauce: "#5a2a18", wide: 1.3, gloss: 1.4 } },
-    { name: "Honey", set: { sauce: "#f0a01c", bits: 0, gloss: 1.8, thick: 0.7 } },
+    { name: "Chocolate", set: { sauce: "#5a2a18", clear: 0.1, wide: 1.3, gloss: 1.3 } },
+    { name: "Mint", set: { sauce: "#22b98a", clear: 0.9, thick: 0.8 } },
   ],
   bubblegum: [
     { name: "Mint", set: { gum: "#4fd8b4", thin: 1, wobble: 1.8 } },

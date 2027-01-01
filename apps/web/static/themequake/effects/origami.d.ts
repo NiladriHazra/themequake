@@ -1,16 +1,16 @@
 import type { Effect } from "../index.js";
 
-/** The page is a sheet of folded paper, and every fold turns over in one long wave. */
+/** Your page creases into a Miura fold, closes like a fan, turns over, and opens as the other one. */
 declare const effect: Effect<{
-  /** Paper. A hex colour, #ff7a59 as made. */
-  paper?: string;
-  /** Fold size. 0.5 to 2, 1 as made. */
-  size?: number;
-  /** Wave. 0.2 to 3, 1.6 as made. */
-  wave?: number;
-  /** Lift. 0 to 2, 0.15 as made. */
-  lift?: number;
-  /** Colour. 0 to 1, 0.85 as made. */
-  tone?: number;
+  /** Table. A hex colour, #e4532f as made. */
+  table?: string;
+  /** Folds. 4 to 16, 10 as made. */
+  folds?: number;
+  /** How tight. 0.4 to 0.95, 0.8 as made. */
+  tight?: number;
+  /** Zigzag. 50 to 80, 64 as made. */
+  slant?: number;
+  /** Shadow. 0 to 2, 1 as made. */
+  shadow?: number;
 }>;
 export default effect;

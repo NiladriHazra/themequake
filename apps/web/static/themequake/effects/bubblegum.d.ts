@@ -8,7 +8,7 @@ declare const effect: Effect<{
   size?: number;
   /** Wobble. 0 to 2.5, 1 as made. */
   wobble?: number;
-  /** See-through. 0 to 1, 0.8 as made. */
+  /** See-through. 0 to 1, 1 as made. */
   thin?: number;
   /** Stretch. 0 to 2, 1 as made. */
   strands?: number;

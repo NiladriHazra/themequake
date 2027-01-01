@@ -7,10 +7,10 @@ float pane(vec3 r,vec2 at,vec2 s,float w){ vec2 q=abs(r.xy-at)-s; return ss(w,-w
 void main(){ vec2 p=start(),C=O*(1.-ss(0.,.55,t)*.75),d=p-C; float px=1.5/u_size.y,r=length(d),a=atan(d.y,d.x); vec3 c=Was(p);
   if(u_pop<=0.){ float R=u_r*(1.+u_wob*(.022*sin(a*2.+T*9.)+.014*sin(a*3.-T*12.))); float s=r-R; float sh=ss(.24,-.10,length(p-C-vec2(.03,-.09)*(.3+u_r))-R); c*=1.-.28*sh*ss(0.,.1,u_r); float k=sat(r/max(R,1e-3)),z=sqrt(max(1.-k*k,0.)); vec3 n=vec3(d/max(R,1e-3),z); 
     // thin gum: what is behind it shows, and it is already the other page
-    vec3 b=Next(C+d*mix(.80,1.,k*k*k*k)); float f=pow(1.-z,1.7); float op=mix(.97,mix(.60,.95,f),u_thin*ss(.1,.75,u_r)); vec3 L=normalize(vec3(-.5,.65,.6)); vec3 g=u_gum*(.66+.44*max(dot(n,L),0.)+.20*f); g+=u_gum*.22*pow(1.-z,3.); g=mix(b*mix(vec3(1.),u_gum,.55),g,op); vec3 v=reflect(vec3(0.,0.,-1.),n); 
+    vec3 b=Next(C+d*mix(.80,1.,k*k*k*k)); float f=pow(1.-z,1.7); float op=mix(.97,mix(.34,.95,f),u_thin*ss(.1,.75,u_r)); vec3 L=normalize(vec3(-.5,.65,.6)); vec3 g=u_gum*(.66+.44*max(dot(n,L),0.)+.20*f); g+=u_gum*.22*pow(1.-z,3.); g=mix(b*mix(vec3(1.),u_gum,.55),g,op); vec3 v=reflect(vec3(0.,0.,-1.),n); 
     g+=(pane(v,vec2(-.52,.60),vec2(.20,.15),.05)*.72+pane(v,vec2(.72,-.45),vec2(.05,.26),.06)*.28)*u_gloss; g*=1.-.20*ss(.2,-1.,n.y)*(1.-f*.4); c=mix(c,g,ss(px,-px,s)); }
   else { // the hole runs out from where it gave way, and the gum is a fat rim round it
-    float n=vn(vec2(a*2.5+3.,1.))*ss(0.,.5,PI-abs(a))+.5*(1.-ss(0.,.5,PI-abs(a))); float lob=.5+.5*sin(a*11.+sin(a*4.)*1.3); float hole=u_reach*u_pop*(1.+.07*(n-.5))+.02; float w=(.24*pow(1.-u_pop,1.4)+.055)*(.72+.55*lob*u_strands); float was_=u_r*(1.-.0*u_pop); float outer=max(hole+w,0.); 
+    float n=vn(vec2(a*2.5+3.,1.))*ss(0.,.5,PI-abs(a))+.5*(1.-ss(0.,.5,PI-abs(a))); float lob=sat(.15+1.1*pow(vn(vec2(cos(a),sin(a))*3.1+7.),1.6)+.35*(vn(vec2(cos(a),sin(a))*7.+2.)-.5)); float hole=u_reach*u_pop*(1.+.07*(n-.5))+.02; float w=(.13*pow(1.-u_pop,1.2)+.028)*(.45+1.5*lob*u_strands); float was_=u_r*(1.-.0*u_pop); float outer=max(hole+w,0.); 
     float in_=r-hole-.030*lob*u_strands*(1.-u_pop),out_=r-outer; float mid=(r-hole)/max(w,1e-3); 
     // the skin that has not snapped back yet
     float film=ss(px,-px,r-was_)*step(0.,in_)*(1.-ss(0.,.24,u_pop)); vec3 skin=u_gum*(.9+.2*(1.-r)); c*=1.-.26*exp(-max(out_,0.)*13.)*ss(-px,px,out_); c=mix(c,skin,film*.9);
@@ -29,7 +29,7 @@ export default define({
     gum: { label: "Gum", type: "color", value: "#ff6fae" },
     size: { label: "Size", min: 0.5, max: 1.4, step: 0.05, value: 1 },
     wobble: { label: "Wobble", min: 0, max: 2.5, step: 0.05, value: 1 },
-    thin: { label: "See-through", min: 0, max: 1, step: 0.05, value: 0.8 },
+    thin: { label: "See-through", min: 0, max: 1, step: 0.05, value: 1 },
     strands: { label: "Stretch", min: 0, max: 2, step: 0.05, value: 1 },
     gloss: { label: "Gloss", min: 0, max: 2, step: 0.05, value: 1 },
   },
