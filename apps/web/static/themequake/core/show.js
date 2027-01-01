@@ -432,5 +432,5 @@ export function define(fx) {
       turn: () => !!now && ((now.dir *= -1), true),
     };
   };
-  return Object.assign(make, { id: fx.id, title: fx.name, line: fx.line, seconds: fx.seconds, controls: fx.controls, defaults });
+  return Object.assign(make, { id: fx.id, title: fx.name, line: fx.line, seconds: fx.seconds, controls: fx.controls, moments: fx.moments || [], defaults });
 }

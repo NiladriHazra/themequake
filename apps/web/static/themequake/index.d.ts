@@ -1,7 +1,13 @@
 export type Setting = number | string;
 export interface Control {
   label: string;
-  type?: "color";
+  /** A slider when left out. A seed is a number with no more or less to it, only other. */
+  type?: "color" | "choice" | "seed";
+  choices?: string[];
+  /** Where it belongs, what it does, and the moment of the film (0 to 1) that shows it best. */
+  group?: string;
+  hint?: string;
+  at?: number;
   min?: number;
   max?: number;
   step?: number;
@@ -24,6 +30,8 @@ export interface Effect<S = Record<string, Setting | undefined>> {
   seconds: number;
   controls: Record<string, Control>;
   defaults: Record<string, Setting>;
+  /** What happens when: [moment of the film, name]. */
+  moments: [number, string][];
 }
 export type Place = "center" | "top" | "bottom" | "left" | "right" | "top left" | "top right" | "bottom left" | "bottom right" | [number, number] | Element | (string & {});
 export interface Options {
@@ -65,7 +73,9 @@ export interface Pictures {
   words: Box[];
 }
 export interface Film {
-  (t: number, seconds?: number): void;
+  (t: number, seconds?: number, shutter?: number): void;
+  /** Draws a few moments very small, so the first real one is not late. */
+  warm(): Film;
   onto(to: CanvasRenderingContext2D): void;
   free(): void;
 }

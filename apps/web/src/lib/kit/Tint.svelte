@@ -1,6 +1,6 @@
 <script lang="ts">
   // a colour: a square for how strong and how bright, a rainbow for which one, and the hex if you know it
-  let { label, value, made, onset }: { label: string; value: string; made?: string; onset: (v: string) => void } = $props();
+  let { label, value, made, onset, onhold }: { label: string; value: string; made?: string; onset: (v: string) => void; onhold?: (held: boolean) => void } = $props();
   let open = $state(false);
   type HSV = [number, number, number];
   const toHsv = (hex: string): HSV => {
@@ -29,8 +29,11 @@
     return {
       onpointerdown: (e: PointerEvent) => {
         (e.currentTarget as Element).setPointerCapture(e.pointerId);
+        onhold?.(true);
         go(e);
       },
+      onpointerup: () => onhold?.(false),
+      onpointercancel: () => onhold?.(false),
       onpointermove: (e: PointerEvent) => e.buttons && go(e),
     };
   }
@@ -53,7 +56,7 @@
 
 <div class="tint" class:open>
   <div class="row">
-    <button class="name" aria-expanded={open} onclick={() => (open = !open)}><i style:background={value}></i>{label}</button>
+    <button class="name" aria-expanded={open} onclick={() => (open = !open)}><i style:background={value}></i><span>{label}</span></button>
     <input aria-label="{label}, hex" spellcheck="false" maxlength="7" value={value.slice(1).toUpperCase()} onfocus={(e) => e.currentTarget.select()} onblur={(e) => say(e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
   </div>
   {#if open}
@@ -67,7 +70,7 @@
         <b style:left="{(mine[0] / 360) * 100}%" style:background="hsl({mine[0]} 100% 50%)"></b>
       </div>
       <div class="ready">
-        {#each all as c (c)}<button style:background={c} class:same={c === value} aria-label={c} onclick={() => onset(c)}></button>{/each}
+        {#each all as c (c)}<button style:background={c} class:same={c === value} aria-label={c} onclick={() => (onhold?.(true), onset(c), onhold?.(false))}></button>{/each}
       </div>
     </div>
   {/if}
@@ -77,8 +80,8 @@
   .row {
     display: flex;
     align-items: center;
-    height: 40px;
-    border-radius: 6px;
+    height: 36px;
+    border-radius: 8px;
     background: var(--soft);
     transition: background-color 0.14s;
   }
@@ -89,21 +92,21 @@
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
     height: 100%;
-    padding-left: 7px;
-    
+    padding-left: 13px;
     text-align: left;
     border-radius: 6px;
   }
   .name i {
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
+    order: 1;
+    width: 22px;
+    height: 22px;
+    margin-left: auto;
+    border-radius: 50%;
     box-shadow: inset 0 0 0 1px #80808059, inset 0 1px #ffffff40;
   }
   input {
-    width: 82px;
+    width: 74px;
     height: 100%;
     padding: 0 12px 0 0;
     border: 0;
@@ -176,6 +179,9 @@
     outline-offset: 2px;
   }
   @media (pointer: coarse) {
+    .row {
+      height: 44px;
+    }
     input {
       font-size: 16px;
       width: 96px;

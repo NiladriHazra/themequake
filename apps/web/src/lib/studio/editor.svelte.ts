@@ -1,0 +1,436 @@
+// the effect on the bench. it owns the moment you are looking at, the settings, and everything that gets drawn:
+// the big picture, the film strip, and the small pictures that show what a setting does
+import { replaceState } from "$app/navigation";
+import { scene, type Control, type Film, type Setting } from "$themequake/index.js";
+import { picture, stage as kit } from "$themequake/core/gl.js";
+import { work } from "$themequake/core/show.js";
+import { calm } from "$themequake/core/page.js";
+import { surfaces } from "$themequake/core/words.js";
+import { effects, find, type Entry } from "$lib/effects";
+import { draw, sizes, type Device, type PageId } from "./pages";
+
+type Opts = Record<string, Setting>;
+type Spot = [number, number];
+interface Kept {
+  opts: Opts;
+  from: Spot | null;
+}
+interface Set {
+  tex: WebGLTexture[];
+  rgb: number[][];
+  words: Awaited<ReturnType<typeof draw>>["words"];
+  button: Spot;
+  w: number;
+  h: number;
+  dpr: number;
+}
+export const SPEED: Control = { label: "Speed", hint: "2 is twice as fast. It changes how long the whole thing takes.", min: 0.25, max: 3, step: 0.05, value: 1 };
+/** How long the page rests between one theme and the other. */
+const REST = 0.55;
+const sat = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+export class Editor {
+  id = $state(effects[0]!.id);
+  opts = $state.raw<Opts>({ ...effects[0]!.fx.defaults });
+  /** Where it starts, 0 to 1 across the page. The button of the page when empty. */
+  from = $state.raw<Spot | null>(null);
+  page = $state<PageId>("launch");
+  device = $state<Device>("desktop");
+  /** Where in the round trip: 0 to 1 goes dark, 1 to 2 comes back. */
+  x = $state(0);
+  playing = $state(false);
+  loop = $state(true);
+  /** Slow motion, only for looking. */
+  slow = $state(1);
+  ready = $state(false);
+  broken = $state(false);
+  past = $state.raw<Kept[]>([]);
+  ahead = $state.raw<Kept[]>([]);
+  button = $state.raw<Spot>([0.9, 0.06]);
+  /** Goes up whenever the small pictures no longer tell the truth. */
+  fresh = $state(0);
+
+  e: Entry = $derived(find(this.id) ?? effects[0]!);
+  seconds = $derived(this.e.fx.seconds / Number(this.opts.speed ?? 1));
+  spot: Spot = $derived(this.from ?? this.button);
+  changed = $derived(Object.entries(this.opts).filter(([k, v]) => v !== this.e.fx.defaults[k]).length + (this.from ? 1 : 0));
+
+  #canvas: CanvasRenderingContext2D | null = null;
+  #set: Set | null = null;
+  #films: (Film | null)[] = [null, null];
+  #built = [-1, -1];
+  #version = 0;
+  #making = [false, false];
+  #dirty = true;
+  /** When the last moving picture was drawn. 0 once a full-size one has taken its place. */
+  #rough = 0;
+  #late: boolean[] = [];
+  #goal: number | null = null;
+  #rest = 0;
+  #last = 0;
+  #raf = 0;
+  #jobs = new Map<string, () => Promise<void>>();
+  #working = false;
+  #kept: Kept = { opts: this.opts, from: null };
+  #settle = 0;
+  #wide = 0;
+  #shots = 0;
+  #strips: (Film | null)[] = [null, null];
+  #turns = [0, 0];
+  #scratch: CanvasRenderingContext2D | null = null;
+  #resume = false;
+  #gone = false;
+
+  start(canvas: HTMLCanvasElement) {
+    this.#gone = false;
+    this.#canvas = canvas.getContext("2d", { alpha: false });
+    this.#scratch = document.createElement("canvas").getContext("2d", { alpha: false });
+    this.#last = performance.now();
+    this.#raf = requestAnimationFrame(this.#tick);
+    return () => {
+      this.#gone = true;
+      cancelAnimationFrame(this.#raf);
+      clearTimeout(this.#settle);
+      this.#jobs.clear();
+      for (const f of [...this.#films, ...this.#strips]) f?.free();
+      this.#strips = [null, null];
+      this.#films = [null, null];
+      this.#built = [-1, -1];
+      if (this.#set) for (const t of this.#set.tex) kit().gl.deleteTexture(t);
+      this.#set = null;
+      this.#shots++;
+    };
+  }
+
+  /** The picture is this many css pixels wide now. */
+  async size(wide: number) {
+    this.#wide = wide;
+    const turn = ++this.#shots;
+    const [w, h] = sizes[this.device];
+    // never more than about two and a half million pixels: past that nobody sees it, and every frame pays for it
+    const dpr = Math.min((wide * Math.min(devicePixelRatio || 1, 2)) / w, Math.sqrt(2.5e6 / (w * h)));
+    const shot = await draw(this.page, this.device, dpr);
+    if (turn !== this.#shots) return;
+    try {
+      const { gl } = kit();
+      const was = this.#set?.tex;
+      this.#set = { tex: shot.pics.map((p, i) => picture(gl, p, was?.[i])), rgb: shot.rgb, words: surfaces(shot.words, shot.pics, w, h), button: shot.button, w, h, dpr };
+      this.button = [shot.button[0] / w, shot.button[1] / h];
+      this.#renew();
+    } catch (err) {
+      // no webgl here: the page itself is still worth showing
+      console.warn("[themequake]", err);
+      this.broken = true;
+      const c = this.#canvas!;
+      c.canvas.width = shot.pics[0].width;
+      c.canvas.height = shot.pics[0].height;
+      c.drawImage(shot.pics[0], 0, 0);
+    }
+  }
+  show(page: PageId, device: Device) {
+    this.page = page;
+    this.device = device;
+  }
+
+  #renew() {
+    this.#version++;
+    clearTimeout(this.#settle);
+    this.#settle = window.setTimeout(() => this.#keep(), 260);
+  }
+  /** One direction of the effect, with the settings of this moment. */
+  async #make(half: 0 | 1) {
+    const set = this.#set;
+    if (!set || this.#making[half] || this.#built[half] === this.#version) return;
+    this.#making[half] = true;
+    const version = this.#version;
+    try {
+      const film = await this.#film(half, this.opts, set.dpr);
+      // the first look is small and unseen, so the one that counts is not late
+      if (!this.ready) film.warm();
+      if (this.#gone) return film.free();
+      this.#films[half]?.free();
+      this.#films[half] = film;
+      this.#built[half] = version;
+      this.#dirty = true;
+      if (!this.ready) {
+        this.ready = true;
+        if (!calm()) this.playing = true;
+      }
+    } catch (err) {
+      console.warn("[themequake]", err);
+      this.#built[half] = version;
+      this.broken = true;
+    } finally {
+      this.#making[half] = false;
+    }
+  }
+  #film(half: 0 | 1, opts: Opts, dpr: number, loose = false) {
+    const set = this.#set!;
+    const made = this.e.fx(opts);
+    return scene(made.fx, made.opts, { tex: set.tex, rgb: set.rgb, w: set.w, h: set.h, dpr, words: set.words, origin: [this.spot[0] * set.w, this.spot[1] * set.h], toDark: half === 0, loose });
+  }
+
+  #tick = (time: number) => {
+    if (this.#gone) return;
+    this.#raf = requestAnimationFrame(this.#tick);
+    const real = (time - this.#last) / 1000;
+    const dt = sat(real, 0, 0.034);
+    this.#last = time;
+    if (!this.#set || this.broken) return;
+    const half = this.x >= 1 ? 1 : 0;
+    void this.#make(half);
+
+    if (this.#goal !== null) {
+      const next = this.x + (this.#goal - this.x) * (1 - Math.exp(-dt * 11));
+      this.x = Math.abs(this.#goal - next) < 0.0015 ? this.#goal : next;
+      if (this.x === this.#goal) this.#goal = null;
+      this.#dirty = true;
+    } else if (this.playing && this.#built[half]! >= 0) {
+      if (this.#rest > 0) this.#rest -= dt * this.slow;
+      else {
+        const next = this.x + (dt * this.slow) / this.seconds;
+        if (next >= half + 1) {
+          // the theme has changed. rest there, then go on or stop
+          this.x = half ? 0 : 1;
+          this.#rest = REST;
+          if (!this.loop) this.stop();
+        } else this.x = next;
+        this.#dirty = true;
+      }
+    }
+    const now = this.x >= 1 ? 1 : 0;
+    const film = this.#films[now];
+    if (this.playing) this.#pace(real);
+    // what stands still is drawn once more at full size, however small this computer needs it while it moves
+    const sharp = !this.#dirty && !this.playing && this.#rough > 0 && time - this.#rough > 140;
+    if (film && (this.#dirty || sharp)) {
+      this.#dirty = false;
+      this.#rough = sharp ? 0 : time;
+      const mine = work(this.id);
+      const { step } = mine;
+      if (sharp) mine.step = 0;
+      const t = this.x - now;
+      // the shutter is open as long as it would be on the real page, so a still shows what you will see
+      film(t, t * this.seconds, 1 / 120 / this.seconds);
+      film.onto(this.#canvas!);
+      mine.step = step;
+    }
+    // the other way is made while nobody is waiting for it, and small pictures only when there is time to spare
+    if (real < 0.024 || Math.random() < 0.2) {
+      if (this.#built[half] === this.#version && this.#built[1 - half] !== this.#version) void this.#make((1 - half) as 0 | 1);
+      else this.#work();
+    }
+  };
+  /** Frames that keep coming late ask for a smaller picture while it moves. */
+  #pace(real: number) {
+    this.#late.push(real > 0.0215 && real < 0.2);
+    if (this.#late.length < 24) return;
+    const mine = work(this.id);
+    if (this.#late.filter(Boolean).length > 8) mine.step = Math.min(4, mine.step + 1);
+    this.#late = [];
+  }
+  #work() {
+    if (this.#working) return;
+    const next = this.#jobs.entries().next().value;
+    if (!next) return;
+    this.#jobs.delete(next[0]);
+    this.#working = true;
+    next[1]()
+      .catch((err) => console.warn("[themequake]", err))
+      .finally(() => (this.#working = false));
+  }
+
+  /** Draws the strip: many moments of one direction side by side, one each time there is room. */
+  strip(half: 0 | 1, to: HTMLCanvasElement, count: number) {
+    const key = `strip ${half}`;
+    for (const k of [...this.#jobs.keys()]) if (k.startsWith(key)) this.#jobs.delete(k);
+    if (!this.#set) return;
+    const { w, h } = this.#set;
+    const c = to.getContext("2d")!;
+    const cell = to.width / count;
+    const dpr = Math.max(to.height / h, cell / w);
+    this.#strips[half]?.free();
+    this.#strips[half] = null;
+    const turn = ++this.#turns[half]!;
+    for (let i = 0; i < count; i++)
+      this.#jobs.set(`${key} ${i}`, async () => {
+        let film = this.#strips[half];
+        if (!film) {
+          film = await this.#film(half, this.opts, dpr, true);
+          // asked for again in the meantime
+          if (turn !== this.#turns[half] || this.#gone) return film.free();
+          this.#strips[half] = film;
+        }
+        const t = (i + 0.5) / count;
+        film(t, t * this.seconds, 1 / 120 / this.seconds);
+        const s = this.#scratch!;
+        film.onto(s);
+        const { width, height } = s.canvas;
+        const k = Math.max(cell / width, to.height / height);
+        const cut = [cell / k, to.height / k] as const;
+        c.drawImage(s.canvas, (width - cut[0]) / 2, (height - cut[1]) / 2, ...cut, i * cell, 0, Math.ceil(cell), to.height);
+        if (i === count - 1) film.free(), (this.#strips[half] = null);
+      });
+  }
+  /** One small picture of a moment with a few other settings. */
+  glance(key: string, to: HTMLCanvasElement, set: Opts, t: number, done: () => void) {
+    this.#jobs.delete(key);
+    this.#jobs.set(key, async () => {
+      if (!this.#set) return;
+      const film = await this.#film(0, { ...this.opts, ...set }, to.width / this.#set.w, true);
+      if (this.#set) {
+        film(t, t * this.seconds, 1 / 120 / this.seconds);
+        film.onto(to.getContext("2d")!);
+      }
+      film.free();
+      done();
+    });
+    return () => this.#jobs.delete(key);
+  }
+  get can() {
+    return !!this.#set;
+  }
+
+  play() {
+    if (this.broken) return;
+    this.#goal = null;
+    this.#resume = false;
+    this.#rest = 0;
+    this.playing = true;
+  }
+  stop() {
+    this.playing = false;
+    this.#resume = false;
+  }
+  toggle = () => (this.playing ? this.stop() : this.play());
+  /** To this moment at once, as under a finger. */
+  to(x: number, glide = false) {
+    this.stop();
+    if (glide) this.#goal = sat(x, 0, 1.9999);
+    else (this.#goal = null), (this.x = sat(x, 0, 1.9999));
+    this.#dirty = true;
+  }
+  /** One frame on or back. */
+  nudge = (by: number) => this.to((this.x + by / 60 / this.seconds + 2) % 2);
+  /** A hand is on this setting: go to the moment where it shows, and carry on afterwards. */
+  hold(c: Control) {
+    const go = this.playing || this.#resume;
+    const half = this.x >= 1 ? 1 : 0;
+    if (c === SPEED) return;
+    const at = c.at ?? this.e.best;
+    // a mirrored effect comes back by running the other way
+    this.to(half + (half && (this.e.fx() as { fx: { mirror?: boolean } }).fx.mirror ? 1 - at : at), true);
+    this.#resume = go;
+  }
+  letGo() {
+    if (this.#resume) window.setTimeout(() => this.#resume && this.play(), 500);
+  }
+
+  load(id: string, opts: Opts = {}, from: Spot | null = null) {
+    const e = find(id);
+    if (!e) return;
+    this.id = id;
+    this.opts = { ...e.fx.defaults, ...opts };
+    this.from = from;
+    this.past = this.ahead = [];
+    this.#kept = { opts: this.opts, from };
+    this.x = 0;
+    this.#rest = 0.25;
+    this.#goal = null;
+    this.#jobs.clear();
+    if (this.ready && !calm()) this.playing = true;
+    this.#renew();
+  }
+  #keep() {
+    const now = { opts: this.opts, from: this.from };
+    if (JSON.stringify(now) !== JSON.stringify(this.#kept)) {
+      this.past = [...this.past.slice(-80), this.#kept];
+      this.ahead = [];
+      this.#kept = now;
+    }
+    this.fresh++;
+    this.#save();
+  }
+  set(key: string, v: Setting) {
+    this.opts = { ...this.opts, [key]: v };
+    this.#renew();
+  }
+  put(from: Spot | null) {
+    // as many digits as the code will have
+    this.from = from && (from.map((v) => +sat(v).toFixed(2)) as Spot);
+    this.#renew();
+  }
+  look(set: Opts) {
+    this.opts = { ...this.e.fx.defaults, speed: this.opts.speed ?? 1, ...set };
+    this.#renew();
+  }
+  reset(keys?: string[]) {
+    if (!keys) return (this.opts = { ...this.e.fx.defaults }), this.put(null);
+    this.opts = { ...this.opts, ...Object.fromEntries(keys.map((k) => [k, this.e.fx.defaults[k]!])) };
+    this.#renew();
+  }
+  back(by: 1 | -1) {
+    const [take, give] = by < 0 ? [this.past, this.ahead] : [this.ahead, this.past];
+    const to = take.at(-1);
+    if (!to) return;
+    const rest = take.slice(0, -1);
+    const more = [...give, this.#kept];
+    this.past = by < 0 ? rest : more;
+    this.ahead = by < 0 ? more : rest;
+    this.#kept = to;
+    this.opts = to.opts;
+    this.from = to.from;
+    this.#renew();
+  }
+  dice() {
+    const next: Opts = {};
+    for (const [key, c] of Object.entries(this.e.fx.controls)) {
+      const { min = 0, max = 1, step = 0.01 } = c;
+      if (c.type === "color") {
+        const h = Math.random() * 360;
+        const l = 0.45 + Math.random() * 0.35;
+        const ch = (n: number) => { const k = (n + h / 30) % 12; return Math.round((l - 0.85 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, "0"); };
+        next[key] = `#${ch(0)}${ch(8)}${ch(4)}`;
+      } else if (c.type === "choice") next[key] = c.choices![Math.floor(Math.random() * c.choices!.length)]!;
+      else if (c.type === "seed") next[key] = min + Math.floor(Math.random() * (max - min + 1));
+      else {
+        // close to how it was made more often than not
+        const v = Number(c.value) + (Math.random() + Math.random() - 1) * (max - min) * 0.55;
+        next[key] = +Math.min(max, Math.max(min, Math.round(v / step) * step)).toFixed(3);
+      }
+    }
+    this.look(next);
+    this.x = this.x >= 1 ? 1 : 0;
+    if (!calm()) this.play();
+  }
+
+  /** The address carries what you changed, so it can be sent to somebody. */
+  #save() {
+    if (this.#gone) return;
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(this.opts)) if (v !== this.e.fx.defaults[k]) p.set(k, String(v));
+    if (this.from) p.set("from", this.from.join(","));
+    const q = String(p);
+    replaceState(`/studio/${this.id}${q ? `#${q}` : ""}`, {});
+  }
+  /** Opens an effect the way such an address says. */
+  read(id: string, hash: string) {
+    const e = find(id);
+    if (!e) return;
+    const opts: Opts = {};
+    let from: Spot | null = null;
+    for (const [k, v] of new URLSearchParams(hash.replace(/^#/, ""))) {
+      if (k === "from") {
+        const at = v.split(",").map(Number);
+        if (at.length === 2 && at.every((n) => n >= 0 && n <= 1)) from = at as Spot;
+        continue;
+      }
+      const c = k === "speed" ? SPEED : e.fx.controls[k];
+      if (!c || !v) continue;
+      if (c.type === "color") /^#[0-9a-f]{6}$/i.test(v) && (opts[k] = v);
+      else if (c.type === "choice") c.choices!.includes(v) && (opts[k] = v);
+      else if (Number.isFinite(+v)) opts[k] = sat(+v, c.min ?? 0, c.max ?? 1);
+    }
+    this.load(id, opts, from);
+  }
+}

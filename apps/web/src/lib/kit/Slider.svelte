@@ -1,5 +1,6 @@
 <script lang="ts">
-  // drag it, tap it, type it, or nudge it with the arrows. the notch is where it was made
+  // the whole row is the slider. drag it anywhere, tap it, type into the number, or nudge it with the arrows.
+  // the small mark is where it was made, and a double click goes back there. past its end it gives a little, like rubber
   interface Props {
     label: string;
     value: number;
@@ -8,173 +9,269 @@
     step: number;
     made?: number;
     onset: (v: number) => void;
+    onhold?: (held: boolean) => void;
   }
-  let { label, value, min, max, step, made, onset }: Props = $props();
+  let { label, value, min, max, step, made, onset, onhold }: Props = $props();
   let bar: HTMLDivElement;
-  let grip = 0;
   let held = $state(false);
+  let sliding = $state(false);
+  let over = $state(0);
   let typed = $state<string | null>(null);
+  let wide = $state(0);
+  let word = $state(0);
+  let num = $state(0);
+  let from = { x: 0, v: 0, moved: false };
 
   const places = $derived(String(step).split(".")[1]?.length ?? 0);
   const part = (v: number) => (v - min) / (max - min);
-  const set = (v: number) => onset(+Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(places));
-  const R = 11;
-  function under(x: number) {
+  const steps = $derived(Math.round((max - min) / step));
+  const set = (v: number) => {
+    const next = +Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(places);
+    if (next !== value) onset(next);
+  };
+  const PAD = 7;
+  // never a handle through the words
+  const at = $derived(PAD + part(value) * (wide - PAD * 2));
+  const hidden = $derived(wide > 0 && (at < word + 19 || at > wide - num - 10));
+  const under = (x: number) => {
     const b = bar.getBoundingClientRect();
-    return min + ((x - b.x - R) / (b.width - R * 2)) * (max - min);
-  }
+    return min + ((x - b.x - PAD) / (b.width - PAD * 2)) * (max - min);
+  };
   function down(e: PointerEvent) {
-    if (e.button) return;
+    if (e.button || (e.target as Element).closest("input")) return;
     bar.setPointerCapture(e.pointerId);
+    bar.focus({ preventScroll: true });
     held = true;
-    const v = under(e.clientX);
-    // on the knob it stays under your finger, anywhere else it comes to you
-    grip = Math.abs(part(v) - part(value)) * bar.clientWidth < 16 ? value - v : 0;
-    set(v + grip);
+    onhold?.(true);
+    from = { x: e.clientX, v: value, moved: false };
+  }
+  function move(e: PointerEvent) {
+    if (!held) return;
+    const dx = e.clientX - from.x;
+    if (!from.moved && Math.abs(dx) < 3) return;
+    if (!from.moved) (from.moved = true), (from.x = e.clientX), (sliding = true);
+    const wide = bar.clientWidth - PAD * 2;
+    // it goes as far as your hand does, and shift makes it ten times as fine
+    const want = from.v + ((e.clientX - from.x) / wide) * (max - min) * (e.shiftKey ? 0.1 : 1);
+    const past = ((want - Math.min(max, Math.max(min, want))) / (max - min)) * wide;
+    over = Math.sign(past) * 9 * (1 - Math.exp(-Math.abs(past) / 90));
+    set(want);
+  }
+  function up(e: PointerEvent) {
+    if (!held) return;
+    if (!from.moved && e.type === "pointerup") set(under(e.clientX));
+    held = sliding = false;
+    over = 0;
+    onhold?.(false);
   }
   function key(e: KeyboardEvent) {
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-    if (e.key === "Home" || e.key === "End") return e.preventDefault(), set(e.key === "Home" ? min : max);
+    if (e.key === "Home" || e.key === "End") return e.preventDefault(), e.stopPropagation(), set(e.key === "Home" ? min : max);
     if (!by) return;
     e.preventDefault();
     e.stopPropagation();
     set(value + by * step * (e.shiftKey ? 10 : 1));
   }
   function say() {
-    const v = parseFloat(typed ?? "");
+    const v = parseFloat((typed ?? "").replace(",", "."));
     typed = null;
     if (Number.isFinite(v)) set(v);
   }
 </script>
 
-<div class="slider" style:--p={part(value)}>
-  <span>{label}</span>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+  class="bar"
+  class:held
+  class:sliding
+  class:hidden
+  bind:this={bar}
+  bind:clientWidth={wide}
+  style:--p={part(value)}
+  style:--give="{over}px"
+  style:transform-origin={over > 0 ? "left" : "right"}
+  role="slider"
+  tabindex="0"
+  aria-label={label}
+  aria-valuemin={min}
+  aria-valuemax={max}
+  aria-valuenow={value}
+  onpointerdown={down}
+  onpointermove={move}
+  onpointerup={up}
+  onpointercancel={up}
+  onkeydown={key}
+  ondblclick={(e) => made !== undefined && !(e.target as Element).closest("input") && onset(made)}
+>
+  <span class="clip"><i></i></span>
+  {#if steps <= 14}<span class="ticks">{#each { length: steps + 1 }, n (n)}<s></s>{/each}</span>{/if}
+  {#if made !== undefined && value !== made}<span class="made" style:--m={part(made)}></span>{/if}
+  <span class="grip"><b></b></span>
+  <span class="label" bind:clientWidth={word}>{label}</span>
   <input
+    bind:clientWidth={num}
     aria-label="{label}, typed"
     inputmode="decimal"
+    class:mine={made !== undefined && value !== made}
     value={typed ?? value.toFixed(places)}
+    size={Math.max(3, (typed ?? value.toFixed(places)).length)}
     onfocus={(e) => e.currentTarget.select()}
     oninput={(e) => (typed = e.currentTarget.value)}
     onblur={say}
-    onkeydown={(e) => (e.key === "Enter" ? e.currentTarget.blur() : e.key.startsWith("Arrow") && !e.key.match(/Left|Right/) && key(e))}
+    onkeydown={(e) => {
+      if (e.key === "Enter") e.currentTarget.blur();
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") key(e);
+      else e.stopPropagation();
+    }}
   />
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div
-    class="bar"
-    class:held
-    bind:this={bar}
-    role="slider"
-    tabindex="0"
-    aria-label={label}
-    aria-valuemin={min}
-    aria-valuemax={max}
-    aria-valuenow={value}
-    onpointerdown={down}
-    onpointermove={(e) => held && set(under(e.clientX) + grip)}
-    onpointerup={() => (held = false)}
-    onpointercancel={() => (held = false)}
-    onkeydown={key}
-    ondblclick={() => made !== undefined && onset(made)}
-  >
-    <span class="track"><i></i></span>
-    {#if made !== undefined}<span class="made" style:--m={part(made)}></span>{/if}
-    <span class="knob"></span>
-  </div>
 </div>
 
 <style>
-  .slider {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
-  input {
-    width: 52px;
-    height: 24px;
-    padding: 0 6px;
-    margin-right: -6px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    text-align: right;
-    
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-  }
-  input:hover {
-    background: var(--soft);
-  }
-  input:focus {
-    background: var(--soft);
-    color: var(--ink);
-    outline: none;
-  }
   .bar {
-    grid-column: 1 / -1;
     position: relative;
-    height: 28px;
-    border-radius: 10px;
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 6px 0 13px;
+    border-radius: 8px;
+    cursor: ew-resize;
     touch-action: pan-y;
     user-select: none;
+    -webkit-user-select: none;
+    transform: scaleX(calc(1 + var(--give) / 280px));
+    transition: transform 0.5s var(--spring);
   }
-  .track {
+  .sliding {
+    transition: none;
+  }
+  .clip {
     position: absolute;
-    inset: 10px 0;
-    border-radius: 4px;
-    background: var(--press);
+    inset: 0;
     overflow: hidden;
+    border-radius: inherit;
+    background: var(--soft);
+    transition: background-color 0.15s;
   }
-  .track i {
+  .clip i {
     position: absolute;
-    inset: 0 auto 0 0;
-    width: calc(11px + (100% - 22px) * var(--p));
+    inset: 0;
+    background: var(--fill, color-mix(in oklab, var(--ink) 10%, var(--soft)));
+    translate: calc((100% - 14px) * (var(--p) - 1) - 7px * (1 - var(--p))) 0;
+    transition: translate 0.4s var(--ease), background-color 0.15s;
+  }
+  .sliding .clip i,
+  .sliding .grip {
+    transition-duration: 0s, 0.15s;
+  }
+  .held {
+    --fill: color-mix(in oklab, var(--lamp) var(--lit, 100%), var(--soft));
+  }
+  :global(.dark) .held {
+    --lit: 34%;
+  }
+  .grip {
+    position: absolute;
+    inset: 0 7px;
+    translate: calc((100%) * (var(--p) - 1)) 0;
+    transition: translate 0.4s var(--ease);
+    pointer-events: none;
+  }
+  .grip b {
+    position: absolute;
+    right: -1.5px;
+    top: 50%;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
     background: var(--ink);
+    opacity: 0.38;
+    translate: 0 -50%;
+    transition: height 0.35s var(--spring), opacity 0.15s;
+  }
+  .held .grip b {
+    height: 26px;
+    opacity: 1;
+  }
+  .hidden .grip b {
+    opacity: 0 !important;
+  }
+  .ticks {
+    position: absolute;
+    inset: auto 7px 4px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .ticks s {
+    width: 2px;
+    height: 2px;
+    margin: 0 -1px;
+    border-radius: 1px;
+    background: var(--ink);
+    opacity: 0.28;
   }
   .made {
     position: absolute;
-    top: 12px;
-    left: calc(9px + (100% - 22px) * var(--m));
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--act);
+    bottom: 0;
+    left: calc(6px + (100% - 14px) * var(--m));
+    width: 2px;
+    height: 6px;
+    border-radius: 2px 2px 0 0;
+    background: var(--ink);
+    opacity: 0.55;
+    pointer-events: none;
   }
-  .knob {
-    position: absolute;
-    top: 3px;
-    left: calc((100% - 22px) * var(--p));
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 0 0.5px #3333, 0 3px 8px #3333;
-    transition: scale 0.35s var(--spring);
+  .label {
+    position: relative;
+    display: block;
+    pointer-events: none;
   }
-  .held .knob {
-    scale: 1.18;
+  input {
+    position: relative;
+    field-sizing: content;
+    min-width: 34px;
+    height: 24px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    cursor: text;
+  }
+  .mine,
+  input:focus {
+    color: var(--ink);
+  }
+  input:focus {
+    background: var(--ground);
+    outline: none;
   }
   @media (hover: hover) {
-    .bar:hover:not(.held) .knob {
-      scale: 1.08;
+    .bar:hover .grip b {
+      height: 20px;
+      opacity: 0.8;
+    }
+    .held:hover .grip b {
+      height: 26px;
+      opacity: 1;
+    }
+    input:hover {
+      background: color-mix(in oklab, var(--ground) 60%, transparent);
     }
   }
   @media (pointer: coarse) {
-    input {
-      font-size: 16px;
-      height: 30px;
+    .label {
+      font-size: 14px;
     }
     .bar {
-      height: 36px;
+      height: 44px;
     }
-    .track {
-      inset: 14px 0;
-    }
-    .knob {
-      top: 7px;
-    }
-    .made {
-      top: 16px;
+    input {
+      font-size: 16px;
+      height: 32px;
     }
   }
 </style>

@@ -4,7 +4,6 @@
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
   import Stars from "$lib/site/Stars.svelte";
-  import { stage } from "$lib/stage.svelte";
 
   // another page brings its own switch
   let { at, children }: { at?: "switches"; children?: Snippet } = $props();
@@ -20,9 +19,7 @@
     <a class="serif" href="/"><Logo size={24} />Themequake</a>
     <Stars />
   </div>
-  {#if !stage.panel}
-    <div class="theme">{#if children}{@render children()}{:else}<Switch />{/if}</div>
-  {/if}
+  <div class="theme">{#if children}{@render children()}{:else}<Switch />{/if}</div>
 </header>
 
 <style>

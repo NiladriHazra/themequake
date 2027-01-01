@@ -1,4 +1,4 @@
-// makes the live page: one html file with everything in it, for a place that only takes a page. node build.mjs <out dir>
+// makes the live page: one html file with everything in it, for a place that only takes a page. node build.mjs <out dir> [effect the editor opens with]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -9,7 +9,7 @@ const load = (n) => import(pathToFileURL(need.resolve(n)).href);
 const { build } = await load("vite");
 const { svelte, vitePreprocess } = await load("@sveltejs/vite-plugin-svelte");
 const web = here("../../apps/web/");
-const out = process.argv[2];
+const [out, first = ""] = process.argv.slice(2);
 
 // the parts the library would fetch while it runs come along as text
 const near = {
@@ -42,14 +42,14 @@ const made = await build({
   resolve: {
     alias: { "$lib/tiles": here("shims/tiles.js"), $lib: `${web}src/lib`, $themequake: `${web}static/themequake`, "$app/state": here("shims/state.js"), "$app/navigation": here("shims/navigation.js") },
   },
-  build: { write: false, assetsInlineLimit: 0, cssCodeSplit: false, modulePreload: false, rollupOptions: { output: { codeSplitting: false } } },
+  build: { write: false, assetsInlineLimit: 1e7, cssCodeSplit: false, modulePreload: false, rollupOptions: { output: { codeSplitting: false } } },
 });
 const list = made.output;
 let css = list.filter((f) => f.fileName.endsWith(".css")).map((f) => f.source).join("\n");
 css = css.replace(/url\(["']?\/fonts\/([\w.-]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(`${web}static/fonts/${f}`).toString("base64")})`);
 const js = list.filter((f) => f.type === "chunk").map((f) => f.code).join("\n");
 const text = Object.entries(files).map(([n, p]) => `${JSON.stringify(n)}:"${readFileSync(p).toString("base64")}"`).join(",\n");
-const tell = `const __FILES={${text}},__TYPES=${JSON.stringify(types)};window.__file=(n)=>{const s=atob(__FILES[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new Response(b,{headers:{"content-type":__TYPES[n.split(".").pop()]}})};`;
+const tell = `window.__first=${JSON.stringify(first)};const __FILES={${text}},__TYPES=${JSON.stringify(types)};window.__file=(n)=>{const s=atob(__FILES[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new Response(b,{headers:{"content-type":__TYPES[n.split(".").pop()]}})};`;
 const safe = (s) => s.replaceAll("</script", "<\\/script").replaceAll("<!--", "<\\!--");
 const html = readFileSync(here("index.html"), "utf8")
   .replace("</head>", () => `<style>${css}</style>\n  </head>`)
