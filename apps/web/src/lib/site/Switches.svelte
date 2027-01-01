@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import Button from "$lib/kit/Button.svelte";
   import Look from "$lib/site/Look.svelte";
+  import { rested } from "$lib/rested";
   import { looks } from "$lib/switches";
   import { isDark } from "$themequake/core/page.js";
 
@@ -10,6 +11,14 @@
   let night = $state(false);
   let box: HTMLElement;
   onMount(() => {
+    // what they are drawn with is got ready in a quiet moment, long before anyone is down there
+    const early = setTimeout(async () => {
+      for (const l of looks.slice(0, 3)) {
+        await rested();
+        const made = await import("$themequake/switches/studio.js");
+        for (let n = 0; n < 40 && made.ready(l.look) === false; n++) await new Promise((ok) => setTimeout(ok, 50));
+      }
+    }, 2500);
     // they come in just before they are needed, each time as light or as dark as the page is by then
     const eye = new IntersectionObserver(async ([x]) => {
       if (!x!.isIntersecting) return;
@@ -18,7 +27,7 @@
       ready = true;
     }, { rootMargin: "600px" });
     eye.observe(box);
-    return () => eye.disconnect();
+    return () => (clearTimeout(early), eye.disconnect());
   });
 </script>
 

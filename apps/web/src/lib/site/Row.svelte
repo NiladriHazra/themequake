@@ -52,7 +52,7 @@
     at = to + (off + v * dt) * e;
     speed = (speed - k * v * dt) * e;
     frame = 0;
-    if (Math.abs(at - to) < 0.0004 && Math.abs(speed) < 0.004) (at = to), (speed = 0);
+    if (Math.abs(at - to) < 0.0004 && Math.abs(speed) < 0.004) (at = to), (speed = 0), rest();
     else frame = requestAnimationFrame(tick);
     lay();
   }
@@ -61,11 +61,14 @@
     if (calm()) return (at = to), (speed = 0), lay();
     if (!frame) (last = performance.now()), (frame = requestAnimationFrame(tick));
   }
+  // a card that came to lie under a still pointer was never entered
+  const rest = () => track.children[now]?.matches(":hover") && stage.near(list[now]!);
   const stop = () => (cancelAnimationFrame(frame), (frame = 0));
 
   // wheel: a scroll is the row's or the page's, and that is settled once, at its start. in doubt it is the page's.
   // every small push adds up, and once it is quiet the row goes on to the card it was pushed towards
   let whose: "" | "row" | "page" = "";
+  let fresh = false; // a swipe of its own, and not the last one going on after a short pause
   let [sx, sy, began, pushed, done, quiet] = [0, 0, 0, 0, 0, 0];
   function wheel(ev: WheelEvent) {
     if (ev.ctrlKey) return;
@@ -81,7 +84,7 @@
     if (whose === "row" && sy > 12 && sy > sx * 2) whose = "page";
     if (!whose && Math.hypot(sx, sy) >= 3) {
       whose = Math.abs(sx) > Math.abs(sy) * 1.3 ? "row" : "page";
-      if (whose === "row") (sx = Math.abs(sx)), (sy = Math.abs(sy));
+      if (whose === "row") (fresh = true), (sx = Math.abs(sx)), (sy = Math.abs(sy));
     }
     if (whose === "page") return;
     ev.preventDefault();
@@ -102,9 +105,10 @@
     quiet = window.setTimeout(() => {
       quiet = 0;
       const on = Math.sign(pushed);
-      if (Math.abs(pushed) < Math.min(70, step * 0.12)) return go(to);
-      // a push on the way to a card helps it there. one from a card at rest goes at least one further
-      const least = Math.abs(began - to) < 0.25 ? to + on : to;
+      if (Math.abs(pushed) < Math.min(70, step * 0.12)) return (fresh = false), go(to);
+      // the same swipe going on helps the card there. a new one, or one from a card at rest, goes at least one further
+      const least = fresh || Math.abs(began - to) < 0.25 ? to + on : to;
+      fresh = false;
       go(on > 0 ? Math.max(least, Math.ceil(at - 0.12)) : Math.min(least, Math.floor(at + 0.12)));
     }, 90);
   }
