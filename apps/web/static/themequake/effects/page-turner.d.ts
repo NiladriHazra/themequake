@@ -2,7 +2,7 @@ import type { Effect } from "../index.js";
 
 /** The page curls over like the page of a book. Night is the next chapter. */
 declare const effect: Effect<{
-  /** Spare sheets. 0 to 2, 1 as made. */
+  /** Spare sheets. 0 to 2, 0 as made. */
   sheets?: number;
   /** First sheet. A hex colour, #d9cfbd as made. */
   one?: string;
