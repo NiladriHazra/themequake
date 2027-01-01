@@ -1,12 +1,12 @@
 import type { Effect } from "../index.js";
 
-/** A shield thrown once. It cuts the page on every bounce, and turns from sun to moon on the way. */
+/** A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go. */
 declare const effect: Effect<{
   /** Cut. A hex colour, #ffc46b as made. */
   sparks?: string;
   /** Shield. 0.5 to 1.8, 1 as made. */
   size?: number;
-  /** Bounces. 2 to 6, 4 as made. */
+  /** Bounces. 1 to 6, 3 as made. */
   bounces?: number;
   /** Spin. 0 to 3, 1 as made. */
   spin?: number;

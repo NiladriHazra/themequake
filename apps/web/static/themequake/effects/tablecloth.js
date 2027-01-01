@@ -7,7 +7,7 @@ const F = `in vec2 v_uv; in vec3 v_n,v_w; uniform float u_cast,u_weave,u_shine; 
 void main(){ if(u_cast>.5){ float z=v_w.z/u_size.y; o=vec4(1.,sat(z*3.),0.,1.); return; }
   vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n); bool bk=dot(n,V)<0.; if(bk) n=-n; vec3 c=texture(u_old,v_uv).rgb;
   float on=ss(0.,.02,length(n.xy))*1.; vec3 g=mix(u_ink,vec3(.93,.92,.9),.35); if(bk) c=mix(g,texture(u_old,v_uv,2.).rgb,.16)*.86;
-  vec2 th=v_uv*u_size/u_unit*1.6; float wv=sin(th.x*2.4)*sin(th.y*2.4); n=normalize(n+vec3(cos(th.x*2.4),cos(th.y*2.4),0.)*.05*u_weave*on);
+  vec2 th=v_uv*u_size/u_unit*.62; on*=ss(1.3,.5,max(length(dFdx(th)),length(dFdy(th)))*2.4); float wv=sin(th.x*2.4)*sin(th.y*2.4); n=normalize(n+vec3(cos(th.x*2.4),cos(th.y*2.4),0.)*.05*u_weave*on);
   vec3 L=normalize(vec3(-.42,-.62,.66)); float df=dot(n,L)/.66,wrap=dot(n,L)*.5+.5; vec3 r=reflect(-V,n);
   float li=mix(1.,.34+.66*df,.8); li=mix(li,wrap*1.15,.25); c*=mix(1.,li,sat(length(n.xy)*7.)); c*=1.+.035*wv*u_weave*on;
   float lum=dot(c,vec3(.33)); c+=(pow(max(dot(r,L),0.),9.)*.22+pow(1.-max(dot(n,V),0.),3.)*.22)*u_shine*on*mix(1.,.55,lum); o=vec4(max(c,0.),1.); }`;
@@ -17,9 +17,9 @@ export default define({
   id: "tablecloth",
   name: "Tablecloth",
   line: "One hand, one pull, and the page is a sheet of silk leaving the room.",
-  seconds: 1.52,
-  // the last thing to move is gone by here
-  ends: 0.8,
+  seconds: 1.9,
+  // the last thing to move is gone by the end
+  beats: [[0, 0.01], [0.22, 0.25], [1, 0.755]],
   rust: true,
   solid: true,
   mirror: true,

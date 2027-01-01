@@ -17,8 +17,8 @@ export default define({
   id: "spectrum",
   name: "Spectrum",
   line: "A laser meets a glass prism. The rainbow sweeps round once and repaints the page.",
-  seconds: 2.9,
-  ends: 0.96,
+  seconds: 2.7,
+  beats: [[0, 0], [0.13, 0.14], [0.165, 0.27], [0.8, 0.765], [0.855, 0.865], [1, 0.965]],
   controls: {
     beam: { label: "Beam", min: 0.3, max: 2.5, step: 0.05, value: 1 },
     fan: { label: "Spread", min: 0.15, max: 1.6, step: 0.05, value: 0.6 },

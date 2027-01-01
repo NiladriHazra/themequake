@@ -39,6 +39,12 @@ export function words(w, h, max = 420) {
     for (const n of el.childNodes) n.nodeType === 1 ? walk(n) : n.nodeType === 3 && n.textContent.trim() && text(n, parseFloat(s.fontSize));
   };
   walk(document.body);
+  // text printed on a button or a picture that is lifted whole goes with it
+  const whole = out.filter((b) => !b.ink);
+  for (let i = out.length; i--; ) {
+    const t = out[i];
+    if (t.ink && whole.some((b) => Math.abs(t.x - b.x) <= b.hx && Math.abs(t.y - b.y) <= b.hy)) out.splice(i, 1);
+  }
   // too much to carry: the small print stays where it is
   if (out.length > max) out.sort((a, b) => b.hx * b.hy - a.hx * a.hy).splice(max);
   return out.sort((a, b) => a.y - b.y || a.x - b.x);

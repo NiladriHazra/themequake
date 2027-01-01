@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A rock comes in hot, lands where you clicked, and the page burns away from it. */
+/** A rock falls right across your page, lands by your switch, and the page burns away from it. */
 declare const effect: Effect<{
   /** Fire. A hex colour, #ff7a1c as made. */
   fire?: string;

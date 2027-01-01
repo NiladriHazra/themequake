@@ -28,7 +28,8 @@ export default define({
   id: "departures",
   name: "Departures",
   line: "An old airport board clatters through every wrong page to find the right one.",
-  seconds: 3,
+  seconds: 2.7,
+  beats: [[0, 0.02], [0.5, 0.45], [1, 0.9]],
   controls: {
     rows: { label: "Rows", min: 5, max: 32, step: 1, value: 14 },
     flaps: { label: "Flaps", min: 1, max: 14, step: 1, value: 7 },

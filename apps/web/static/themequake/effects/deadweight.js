@@ -10,7 +10,8 @@ export default define({
   id: "deadweight",
   name: "Deadweight",
   line: "Twenty kilos of iron lands on the page. Everything on it falls off.",
-  seconds: 3.6,
+  seconds: 3.3,
+  beats: [[0, 0], [0.12, 0.085], [0.32, 0.28], [0.47, 0.5], [0.6, 0.64], [1, 0.94]],
   rust: true,
   cast: ["kettlebell"],
   controls: {

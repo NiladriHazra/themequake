@@ -218,7 +218,8 @@ export function stage() {
     // too bright goes the way film does: orange to yellow to white, never orange to pink
     float m=max(c.r,max(c.g,c.b)); if(m>1.){ vec3 k=min(mix(c/m,c,.6),1.); c=mix(k,vec3(1.),1.-1./(1.+max(m-1.6,0.)*.3)); }
     o=vec4(c,1.); }`));
-  kit = { canvas, gl, full, down, up, last, sets: new Map(), made: new Map() };
+  const page = quad(gl, `uniform float u_which,u_rest; void main(){ vec2 p=v_uv*u_size; o=vec4((u_which>.5?next(p):was(p))*u_rest,u_rest); }`);
+  kit = { canvas, gl, full, down, up, last, page, sets: new Map(), made: new Map() };
   return kit;
 }
 

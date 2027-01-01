@@ -16,8 +16,8 @@ export default define({
   id: "liquid-glass",
   name: "Liquid Glass",
   line: "A drop of clear glass with the other theme inside. It swells, beads up, and takes the page.",
-  seconds: 2.7,
-  ends: 0.97,
+  seconds: 2.6,
+  beats: [[0, 0], [0.16, 0.14], [0.42, 0.44], [1, 0.97]],
   controls: {
     tint: { label: "Tint", type: "color", value: "#e9f3ff" },
     bend: { label: "Bend", min: 0, max: 2.5, step: 0.05, value: 1 },
