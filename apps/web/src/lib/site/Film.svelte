@@ -3,7 +3,7 @@
   // exactly there, all the way round, and stops where it began
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
-  import { cards } from "$lib/cards";
+  import { cards, moment } from "$lib/cards";
   import { find } from "$lib/effects";
   import { done, hush, point, seen } from "$lib/reel";
   import Cover from "$lib/site/Cover.svelte";
@@ -27,7 +27,7 @@
     new Promise<unknown>((ok) => {
       const e = find(id)!;
       const move = Math.round(e.fx.seconds * FPS);
-      start = (Math.round((cards[id]?.at ?? e.best) * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
+      start = (Math.round(moment(id, e.best, stage.x > 0.5) * move) + (stage.x > 0.5 ? move + Math.round(REST * FPS) : 0) + 0.5) / FPS;
       film.addEventListener("seeked", ok, { once: true });
       film.currentTime = start;
     });

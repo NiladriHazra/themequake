@@ -1,12 +1,15 @@
 // the effects that have a card made in the studio (tools/cards): one thing on a quiet wall. at: the moment in the picture,
+// or two of them where the way back has another one,
 // film: whether it moves yet. the others still show the small page they were filmed over
-export const cards: Record<string, { at: number; film: boolean }> = {
+export const cards: Record<string, { at: number | [number, number]; film: boolean }> = {
   hammerfall: { at: 0.4, film: false },
   tide: { at: 0.24, film: false },
   "page-turner": { at: 0.36, film: false },
   kintsugi: { at: 0.5, film: false },
   origami: { at: 0.36, film: false },
   "power-cycle": { at: 0.3, film: false },
-  aperture: { at: 0.18, film: false },
+  aperture: { at: [0.18, 0.82], film: false },
   zip: { at: 0.34, film: false },
 };
+/** The moment in the picture of an effect. back: on the way from dark to light. */
+export const moment = (id: string, best: number, back: boolean) => [cards[id]?.at ?? best].flat()[back ? 1 : 0] ?? [cards[id]?.at ?? best].flat()[0]!;

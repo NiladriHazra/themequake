@@ -203,6 +203,10 @@
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;
+    transition: scale 0.09s linear;
+  }
+  li button[tabindex="0"]:active {
+    scale: 0.988;
   }
   li button:focus-visible {
     outline-offset: -4px;

@@ -89,7 +89,7 @@ WALL = mat('wall', rough=.92); _w = bpy.data.meshes.new('wall'); _w.from_pydata(
 GLIDE = []          # what goes from one colour to another along with the light
 def light(n, day, night):
     """n: 0 is day, 1 is night. the lamp goes down and the wall is another wall by then"""
-    KEY.energy = mix(1750, 1150, n); STRIP.energy = mix(90, 430, n); LOW.energy = mix(36, 40, n); AIR.inputs[1].default_value = float(mix(.66, .17, n))
+    up = {'hammerfall': 1.45, 'tide': 1.5, 'zip': 1.2, 'aperture': 1.2}.get(CARD, 1); KEY.energy = mix(1750, 1150 * up, n); STRIP.energy = mix(90, 430 * up, n); LOW.energy = mix(36, 40, n); AIR.inputs[1].default_value = float(mix(.66, .17, n))
     for m, a, b in [(WALL, day, night)] + GLIDE: body(m).inputs['Base Color'].default_value = rgba(mix(lin(a), lin(b), n))
 
 CREAM, COAL = '#f4efe4', '#24262b'
@@ -118,12 +118,13 @@ def cells(hit, poly, rng):
             cuts = np.cumsum(rng.uniform(.26, .62, 3)) * rng.uniform(.8, 1.25); skew = rng.uniform(-.16, .16, 3)
             if split is None:
                 p0 = p1 = 0.
-                for c, w in zip(list(cuts) + [4.4], list(skew) + [0]): u, v = max(c + w, p0 + .05), max(c - w, p1 + .05); piece(j, k, p0, u, p1, v); p0, p1 = u, v
+                for c, w in [(c, w) for c, w in zip(cuts, skew) if c < .95] + [(4.4, 0)]: u, v = max(c + w, p0 + .05), max(c - w, p1 + .05); piece(j, k, p0, u, p1, v); p0, p1 = u, v
             else:
                 piece(j, k, 0., split, 0., split); m = mid[0]
                 for x, y in ((j, m), (m, k)):
                     p0 = p1 = split
-                    for c, w in zip([split + rng.uniform(.3, .8), 4.4], [rng.uniform(-.15, .15), 0]): u, v = max(c + w, p0 + .05), max(c - w, p1 + .05); piece(x, y, p0, u, p1, v); p0, p1 = u, v
+                    c = split + rng.uniform(.3, .8); w = rng.uniform(-.15, .15)
+                    for c, w in ([(c, w)] if c < .95 else []) + [(4.4, 0)]: u, v = max(c + w, p0 + .05), max(c - w, p1 + .05); piece(x, y, p0, u, p1, v); p0, p1 = u, v
     done = []
     for q in out:
         for a, b in zip(poly, np.roll(poly, -1, 0)):          # kept inside the outline
@@ -141,6 +142,8 @@ def cells(hit, poly, rng):
 def hammerfall(dark):
     S_ = .92; look(0, 0, 6.2, (.02, -.12, 0)); poly = outline(3.1, 2.1, .2); hit = np.array((-.42, .24)); rng = np.random.default_rng(11); top, under = (COAL, CREAM) if dark else (CREAM, COAL)
     low = plate('under', poly * .985, .0, .13, clay('under', under), .025); skin = clay('top', top); parts = []
+    if dark:          # where it broke it is paler, so every edge can be read
+        raw = node(skin, 'ShaderNodeTexCoord'); z = node(skin, 'ShaderNodeSeparateXYZ'); wire(skin, raw.outputs['Normal'], z.inputs[0]); wire(skin, ramp(skin, z.outputs['Z'], (.25, '#9a9da6'), (.80, '#4a4d56'), (.97, top)), body(skin).inputs['Base Color'])
     for q in cells(hit, poly, rng):
         c = q.mean(0); o = plate('piece', c + (q - c) * .996, .115, .245, skin, .007, c, 2); d = c - hit; r = float(np.hypot(*d)); parts.append((o, c, d / max(r, .05), r, rng.normal(size=3), rng.random()))
     whole = plate('whole', poly, .115, .245, skin, .025); h = hammer(); h.scale = (S_,) * 3
@@ -172,13 +175,13 @@ def page_turner(dark):
         m = mat(n, c, .62); g = node(m, 'ShaderNodeNewGeometry'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(c), rgba(back); wire(m, g.outputs['Backfacing'], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 130, 4), .10, .004); return m
     def leaf(n, m, lift): return thing(n, np.stack([X, Y, 0 * X + lift], -1), F, m)
     for i in range(3): leaf('pile', paper('p', b, b), .012 + i * .012)
-    warm = leaf('warm', paper('warm', '#e2622b', '#f2c4a2'), .055); top = leaf('top', paper('top', a, '#55585f' if dark else '#fffaf0'), .07); ang = math.radians(-38)
+    top = leaf('top', paper('top', a, '#e2622b'), .06); ang = math.radians(-38)
     def put(t):
-        for o, late, R, z in ((top, 0, .30, .07), (warm, .13, .24, .055)):
-            k = ss(0, 1, (t - late) / (1 - .16)) ; far = mix(1.86, -3.6, k); reshape(o, curl(X, Y, far, R, ang, z) + (np.array([-1.2, .95, 1.2]) * ss(.62, 1, k) * 3.4)); o.hide_render = bool(k >= 1)
+        for o, late, R, z in ((top, 0, .30, .06),):
+            k = ss(0, 1, t / .94) ; far = mix(1.86, -3.6, k); reshape(o, curl(X, Y, far, R, ang, z) + (np.array([-1.2, .95, 1.2]) * ss(.62, 1, k) * 3.4)); o.hide_render = bool(k >= 1)
     return put, ('#d8d2c6', '#1a1815')
 def kintsugi(dark):
-    look(38, 0, 5.2, (0, .0, .52)); rng = np.random.default_rng(5); n, m = 900, 420
+    look(38, 0, 5.2, (0, .0, .52)); rng = np.random.default_rng(5); n, m = 1500, 700
     # the line of half a bowl, outside up and inside down again
     R = 1.30; th = np.linspace(.0, 1, 200); base = [(0, .10), (.40, .10), (.42, .0), (.50, .0), (.53, .09)]; side = [(.53 + (R - .53) * math.sin(k * math.pi / 2) ** .92, .09 + 1.02 * (1 - math.cos(k * math.pi / 2)) ** .86 + .02 * k) for k in np.linspace(.03, 1, 60)]
     lip = [(R + .0, side[-1][1] + .03), (R - .035, side[-1][1] + .055), (R - .075, side[-1][1] + .03)]; inner = [(max(r - .085, 0), z + .05) for r, z in side[::-1]][1:]; L = np.array(base + side + lip + inner + [(.25, .145), (0, .14)])
@@ -188,11 +191,27 @@ def kintsugi(dark):
     i = np.arange(n * m).reshape(m, n); F = np.stack([i[:-1], np.roll(i[:-1], -1, 1), np.roll(i[1:], -1, 1), i[1:]], -1).reshape(-1, 4)
     # pieces of it, by the nearest of a few places. the seams wander a little
     from scipy.spatial import cKDTree
-    wob = np.stack([sum(.045 / k * np.sin(P @ v * k * 2.6 + o) for k, v, o in zip((1, 2, 3.7), rng.normal(size=(3, 3)), rng.random(3) * 7)) for _ in range(3)], -1); u = rng.normal(size=(40, 3)); u[:, 2] = -abs(u[:, 2]); u /= np.linalg.norm(u, axis=1)[:, None]
-    keep = [u[0]]
+    wob = np.stack([sum(.11 / k ** 1.05 * np.sin(P @ v * k * 2.6 + o) for k, v, o in zip((1, 2, 3.7, 6.1), rng.normal(size=(4, 3)), rng.random(4) * 7)) for _ in range(3)], -1); u = rng.normal(size=(900, 3)); u[:, 2] = -abs(u[:, 2]); u /= np.linalg.norm(u, axis=1)[:, None]
+    blow = np.array([.52, .62, -.58]); blow /= np.linalg.norm(blow); keep = [u[0]]          # it was hit in one place: small pieces there, large ones far from it
     for v in u[1:]:
-        if min(np.linalg.norm(v - w) for w in keep) > .52: keep.append(v)
+        if min(np.linalg.norm(v - w) for w in keep) > .20 + .46 * np.linalg.norm(v - blow) ** 1.15: keep.append(v)
     seeds = np.array(keep) * [1.25, 1.25, 1.1] + [0, 0, 1.15]; D, I = cKDTree(seeds).query(P + wob, k=2); gap = (D[:, 1] ** 2 - D[:, 0] ** 2) / (2 * np.linalg.norm(seeds[I[:, 0]] - seeds[I[:, 1]], axis=1))
+    # every seam has a width of its own, and it swells and thins along the way
+    pair = np.sort(I, 1) @ [1, 97]; own = .55 + .75 * np.modf(np.sin(pair * 12.9898) * 43758.5453)[0].__abs__() ** 1.6; own = own * (1 + .28 * np.sin(P @ [5.1, 3.7, 6.3]) * np.sin(P @ [-2.9, 7.1, 3.3] + 1))
+    # and some cracks leave a seam and die out inside a piece
+    face = np.where(gap < .006)[0]; ends = []
+    for _ in range(300):
+        if len(ends) == 9: break
+        k = rng.choice(face); p0 = P[k]
+        if any(np.linalg.norm(p0 - e[0][0]) < .5 for e in ends): continue
+        go = rng.normal(size=3); go /= np.linalg.norm(go); walk = [p0]; long = rng.uniform(.28, .6); q = p0
+        for j in range(60):
+            go = go + rng.normal(0, .16, 3); go /= np.linalg.norm(go); q = q + go * long / 60; walk.append(q)
+        ends.append((np.array(walk), long))
+    tree = cKDTree(P)
+    for walk, long in ends:          # kept on the skin of the bowl
+        walk = P[tree.query(walk)[1]]; walk[1:-1] = (walk[:-2] + walk[1:-1] * 2 + walk[2:]) / 4; fine = np.stack([np.interp(np.linspace(0, 60, 600), range(61), walk[:, j]) for j in range(3)], -1); d, j = cKDTree(fine).query(P, distance_upper_bound=.05); thin = np.maximum(.62 * (1 - np.minimum(j, 599) / 599) ** .7, .02); near = np.where(np.isfinite(d), d, 9) / thin
+        own, gap = np.where(near < gap / own, thin, own), np.where(near < gap / own, np.where(np.isfinite(d), d, 9), gap)
     way = (P @ np.array([-.55, .62, .25])); way = (way - way.min()) / (way.max() - way.min()); mine = np.array([way[I[:, 0] == k].mean() if (I[:, 0] == k).any() else 0 for k in range(len(seeds))])
     N = None; m0 = mat('glaze', CREAM, .2, coat=.8, coat_rough=.05); gold = mat('gold', '#f0b24a', .16, 1); bump(gold, noise(gold, 28, 3), .25, .01)
     c = attr(m0, 'night'); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba('#f0e9da'), rgba('#20242d'); wire(m0, c.outputs['Fac'], x.inputs[0]); sp = noise(m0, 55, 2); dots = ramp(m0, sp, (.68, '#ffffff'), (.72, '#b9ab94')); y = node(m0, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); y.inputs[0].default_value = .55; wire(m0, x.outputs[2], y.inputs[6]); wire(m0, dots, y.inputs[7]); wire(m0, y.outputs[2], body(m0).inputs['Base Color'])
@@ -200,43 +219,54 @@ def kintsugi(dark):
     bm = node(m0, 'ShaderNodeBump', Strength=.3, Distance=.012); wire(m0, noise(m0, 24, 3), bm.inputs['Height']); wire(m0, bm.outputs[0], shine.inputs['Normal']); wire(m0, g.outputs['Fac'], both.inputs[0]); wire(m0, body(m0).outputs[0], both.inputs[1]); wire(m0, shine.outputs[0], both.inputs[2]); wire(m0, both.outputs[0], out.inputs['Surface'])
     o = thing('bowl', P, F, m0, night=0 * gap, gold=0 * gap); o.data.calc_loop_triangles(); N = np.empty(len(P) * 3, np.float32); o.data.vertices.foreach_get('normal', N); N = N.reshape(-1, 3); o.rotation_euler = (0, 0, .5)
     def put(t):
-        run = ss(0, .03, (ss(0, .62, t) * 1.15 - way)); gone = ss(.80, 1, t); w = .024 * run * (1 - gone); line = np.clip((w - gap) / .0045, 0, 1) * (w > .001); rise = np.sqrt(np.clip(1 - (gap / np.maximum(w, 1e-4)) ** 2, 0, 1)) * .017 * run * (1 - gone)
+        run = ss(0, .03, (ss(0, .62, t) * 1.15 - way)); gone = ss(.80, 1, t); w = .024 * own * run * (1 - gone); line = np.clip((w - gap) / .007, 0, 1) * (w > .001); rise = np.sqrt(np.clip(1 - (gap / np.maximum(w, 1e-4)) ** 2, 0, 1)) * .017 * run * (1 - gone)
         on = ss(0, .16, ss(.16, .86, t) * 1.2 - mine[I[:, 0]] - .02); reshape(o, P + N * rise[:, None], night=1 - on if dark else on, gold=line)
     return put, ('#b9c4bd', '#151917')
 def tide(dark):
-    look(24, 0, 5.6, (0, 0, .12)); w, h, r = 2.5, 2.5, 1.249; X, Y, F = sheet(w, h, r, 560, 520)
+    look(24, 0, 5.6, (0, 0, .12)); w, h, r = 2.5, 2.5, 1.249; nx, ny = 820, 760; X, Y, F = sheet(w, h, r, nx, ny)
     # a shallow dish of glazed clay round it
     pr = np.array([(0, .0), (1.05, .0), (1.20, .03), (1.34, .16), (1.415, .33), (1.405, .375), (1.365, .38), (1.335, .34), (1.285, .20), (1.24, .12), (0, .10)]); q = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]; u = np.linspace(0, q[-1], 240); pr = np.stack([np.convolve(np.pad(np.interp(u, q, pr[:, j]), 6, 'edge'), np.ones(13) / 13, 'valid') for j in (0, 1)], -1); pr[[0, -1], 0] = 0
     an = np.linspace(0, math.tau, 300, endpoint=False); ii = np.arange(240 * 300).reshape(240, 300); pot = mat('pot', CREAM, .3, coat=.6, coat_rough=.1); GLIDE.append((pot, CREAM, COAL)); bump(pot, noise(pot, 9, 3), .12, .02)
     thing('dish', np.stack([np.outer(pr[:, 0], np.cos(an)), np.outer(pr[:, 0], np.sin(an)), np.repeat(pr[:, 1:], 300, 1)], -1).reshape(-1, 3), np.stack([ii[:-1], np.roll(ii[:-1], -1, 1), np.roll(ii[1:], -1, 1), ii[1:]], -1).reshape(-1, 4), pot); rng = np.random.default_rng(3); rim = lambda e: np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1))
     qx, qy = np.abs(X) - w / 2 + r, np.abs(Y) - h / 2 + r; inside = -(np.minimum(np.maximum(qx, qy), 0) + np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - r)
     lines = np.sin((Y * 1.0 + .10 * np.sin(X * 1.7 + .6) + .05 * np.sin(X * 3.9 + Y * 2)) * 46) * .5 + .5; ground = .20 - .07 * ss(.25, 0, inside) + .014 * lines ** 1.6 * ss(.05, .16, inside)
-    m0 = mat('sand', CREAM, .95); c = attr(m0, 'night'); gr = noise(m0, 260, 2); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); day = ramp(m0, gr, (.3, '#cdb48c'), (.5, '#ecd9b6'), (.72, '#fff3da')); nig = ramp(m0, gr, (.3, '#1a2336'), (.55, '#2b374e'), (.75, '#62718c'))
-    wire(m0, c.outputs['Fac'], x.inputs[0]); wire(m0, day, x.inputs[6]); wire(m0, nig, x.inputs[7]); wire(m0, x.outputs[2], body(m0).inputs['Base Color']); bump(m0, gr, .55, .012); wet = attr(m0, 'wet'); rr = node(m0, 'ShaderNodeMapRange'); wire(m0, wet.outputs['Fac'], rr.inputs[0]); rr.inputs[3].default_value = .95; rr.inputs[4].default_value = .32; wire(m0, rr.outputs[0], body(m0).inputs['Roughness'])
+    m0 = mat('sand', CREAM, .95); c = attr(m0, 'night'); gr = noise(m0, 260, 2); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); day = ramp(m0, gr, *([(.3, '#dcdcd6'), (.5, '#f4f4ee'), (.72, '#ffffff')] if dark else [(.3, '#cdb48c'), (.5, '#ecd9b6'), (.72, '#fff3da')])); nig = ramp(m0, gr, (.3, '#1a2336'), (.55, '#2b374e'), (.75, '#62718c'))
+    wire(m0, c.outputs['Fac'], x.inputs[0]); wire(m0, day, x.inputs[6]); wire(m0, nig, x.inputs[7]); bump(m0, gr, .55, .012); wet = attr(m0, 'wet'); soaked = node(m0, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); wire(m0, wet.outputs['Fac'], soaked.inputs[0]); wire(m0, x.outputs[2], soaked.inputs[6]); soaked.inputs[7].default_value = rgba('#d8cdbd'); wire(m0, soaked.outputs[2], body(m0).inputs['Base Color']); rr = node(m0, 'ShaderNodeMapRange'); wire(m0, wet.outputs['Fac'], rr.inputs[0]); rr.inputs[3].default_value = .95; rr.inputs[4].default_value = .32; wire(m0, rr.outputs[0], body(m0).inputs['Roughness'])
     sand = thing('sand', np.stack([X, Y, ground], -1), F, m0, night=0 * X, wet=0 * X)
     # clear water. light goes through it, tinted, or it would stand in a black shadow
-    sea = mat('sea', '#ffffff', .03, **{'Transmission Weight': 1., 'IOR': 1.33}); out = sea.node_tree.nodes['Material Output']; path = node(sea, 'ShaderNodeLightPath'); clear = node(sea, 'ShaderNodeBsdfTransparent', Color=rgba('#b4e8ec')); both = node(sea, 'ShaderNodeMixShader'); wire(sea, path.outputs['Is Shadow Ray'], both.inputs[0]); wire(sea, body(sea).outputs[0], both.inputs[1]); wire(sea, clear.outputs[0], both.inputs[2])
+    sea = mat('sea', '#ffffff', .07, **{'Transmission Weight': 1., 'IOR': 1.33}); out = sea.node_tree.nodes['Material Output']; path = node(sea, 'ShaderNodeLightPath'); clear = node(sea, 'ShaderNodeBsdfTransparent', Color=rgba('#b4e8ec')); both = node(sea, 'ShaderNodeMixShader'); wire(sea, path.outputs['Is Shadow Ray'], both.inputs[0]); wire(sea, body(sea).outputs[0], both.inputs[1]); wire(sea, clear.outputs[0], both.inputs[2])
     fo = attr(sea, 'foam'); white = node(sea, 'ShaderNodeBsdfPrincipled'); white.inputs['Base Color'].default_value = rgba('#ffffff'); white.inputs['Roughness'].default_value = .7; white.inputs['Subsurface Weight'].default_value = .3; white.inputs['Subsurface Radius'].default_value = (.05, .06, .06); last = node(sea, 'ShaderNodeMixShader'); wire(sea, fo.outputs['Fac'], last.inputs[0]); wire(sea, both.outputs[0], last.inputs[1]); wire(sea, white.outputs[0], last.inputs[2]); wire(sea, last.outputs[0], out.inputs['Surface'])
-    soak = node(sea, 'ShaderNodeVolumeAbsorption', Color=rgba('#22b6d0'), Density=3.6); wire(sea, soak.outputs[0], out.inputs['Volume'])
-    k = len(X); flip = F[:, ::-1] + k; i = np.arange(k).reshape(520, 560); edge = np.r_[i[0], i[1:, -1], i[-1, -2::-1], i[-2:0, 0]]; nxt = np.roll(edge, -1); skirt = np.stack([edge + k, nxt + k, nxt, edge], -1)
+    soak = node(sea, 'ShaderNodeVolumeAbsorption', Color=rgba('#52d2ea' if dark else '#22b6d0'), Density=1.9 if dark else 3.2); wire(sea, soak.outputs[0], out.inputs['Volume'])
+    k = len(X); flip = F[:, ::-1] + k; i = np.arange(k).reshape(ny, nx); edge = np.r_[i[0], i[1:, -1], i[-1, -2::-1], i[-2:0, 0]]; nxt = np.roll(edge, -1); skirt = np.stack([edge + k, nxt + k, nxt, edge], -1)
     water = thing('water', np.zeros((2 * k, 3)), np.vstack([F, flip, skirt]), sea, foam=np.zeros(2 * k))
     wave = lambda x, s: .11 * np.sin(x * 1.9 + s) + .05 * np.sin(x * 4.3 - s * 1.7) + .022 * np.sin(x * 9.1 + s * 2.3)
     from scipy.spatial import cKDTree
-    fx, fy = np.meshgrid(np.arange(-1.7, 1.7, .042), np.arange(-.05, .3, .036)); froth = cKDTree(np.stack([fx, fy], -1).reshape(-1, 2) + rng.uniform(-.018, .018, (fx.size, 2)))
-    gx, gy = np.meshgrid(np.arange(-2.2, 2.2, .165), np.arange(-.4, 2.6, .14)); nets = cKDTree(np.stack([gx, gy], -1).reshape(-1, 2) + rng.uniform(-.095, .095, (gx.size, 2)))
+    from scipy.ndimage import map_coordinates
+    # clouds of chance, as large and as small as you like, that repeat every 8
+    f = np.hypot(*np.meshgrid(np.fft.fftfreq(1024, 1 / 1024), np.fft.fftfreq(1024, 1 / 1024))); cloud = np.fft.ifft2(np.fft.fft2(rng.normal(size=(1024, 1024))) * np.where(f < 6, 0, np.maximum(f, 1) ** -1.75)).real; cloud /= cloud.std(); cloud = np.pad(cloud, ((0, 2), (0, 2)), 'wrap')
+    from scipy.ndimage import gaussian_filter
+    calm = gaussian_filter(cloud, 7); calm /= calm.std()
+    chance = lambda x, y, k=1., of=cloud: map_coordinates(of, np.mod(np.array(np.broadcast_arrays(y, x)) * k * 128., 1024), order=3 if of is calm else 1)
+    # bubbles lie in nets, fine in one place and coarse in another
+    pts = rng.uniform((-2.4, -.3), (2.4, 3.2), (26000, 2)); size = .050 + .030 * np.clip(chance(pts[:, 0], pts[:, 1], .5), -1, 1.6) + .035 * ss(.3, 1.4, pts[:, 1]); keep, grid = [], {}
+    for p, s_ in zip(pts, size):
+        g = (int(p[0] // .12), int(p[1] // .12))
+        if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > s_ * s_ for a in (-1, 0, 1) for b in (-1, 0, 1) for q in grid.get((g[0] + a, g[1] + b), ())): keep.append(p); grid.setdefault(g, []).append(p)
+    nets = cKDTree(np.array(keep))
     def put(t):
-        in_, back = ss(.0, .46, t), ss(.54, 1, t); reach = mix(1.55, -1.5, in_) if t < .5 else mix(-1.5, 1.55, back); s = t * 2.2; line = reach + wave(X, s); d = Y - line            # how far behind the front
-        body_ = rim(d / .16) * (.105 + .05 * np.exp(-((d - .16) / .14) ** 2)) + .010 * np.sin(d * 15 - s * 6 + 1.5 * np.sin(X * 2.3)) * ss(.1, .5, d) + .006 * np.sin(X * 11 + d * 7 + s * 5) * ss(.1, .5, d)
-        high = np.where(d > 0, body_, 0) * ss(0, .04, inside); top = ground + high
-        # foam is a net of thin walls that opens up further behind the front
-        q = np.stack([X * 1.0 + .05 * np.sin(Y * 9 + X * 5) + .02 * np.sin(Y * 23), d * (1.5 - .5 * ss(0, .7, d)) + .04 * np.sin(X * 11 + 1)], -1); near, _ = nets.query(q + .09 * np.stack([np.sin(q[:, 1] * 4.7 + q[:, 0] * 2.1), np.sin(q[:, 0] * 3.9 + 1.7)], -1), k=4); wall = -np.log(np.exp(-near[:, 1:] / .022).sum(1)) * .022 - near[:, 0]
-        patch = .55 + .6 * np.sin(X * 3.3 + 1.1 + 1.3 * np.sin(d * 4.1)) * np.sin(d * 6.3 + X * 2.2 + .6) + .35 * np.sin(X * 8.9 + d * 7.1); thin = (.060 * np.exp(-np.maximum(d, 0) / .24) + .003) * np.clip(patch + .9 * np.exp(-np.maximum(d, 0) / .10), .02, 1.7); net = ss(thin, thin * .4, wall) * ss(.95, .30, d + .18 * np.sin(X * 4.1 + 1.3) + .1 * np.sin(X * 9.7)) * ss(.03, .10, d)
-        small, _ = froth.query(np.stack([X + .01 * np.sin(Y * 40), d], -1), k=3); pop = -np.log(np.exp(-small[:, 1:] / .008).sum(1)) * .008 - small[:, 0]
-        wide = .055 + .030 * np.sin(X * 3.1 + 1) + .018 * np.sin(X * 8.3); front = ss(wide + .03, wide, d + .012 * np.sin(X * 31 + np.sin(X * 13) * 2)) * np.maximum(ss(.016, .006, pop), ss(.045, .02, d))
-        foam = np.clip(net + front, 0, 1) * ss(0, .012, d) * ss(.0, .05, inside) * (1 - ss(.9, 1, abs(t * 2 - 1))); top = np.where(d > 0, top, ground - .03)
-        co = np.vstack([np.stack([X, Y, top + foam * .009], -1), np.stack([X, Y, ground - .05], -1)]); reshape(water, co, foam=np.r_[foam, foam]); water.hide_render = bool(high.max() < .004)
-        was = ss(.02, .95, Y - (mix(1.55, -1.5 - ss(.3, 1, in_) * 1.1, in_) + wave(X, min(s, 1.1)))) if t < .5 else np.ones_like(X); wet = was * (1 - ss(.9, 1, t)); reshape(sand, np.stack([X, Y, ground], -1), night=1 - was if dark else was, wet=wet)
-    return put, ('#c3d8d8', '#13181b')
+        in_, back = ss(.0, .46, t), ss(.54, 1, t); reach = mix(1.55, -1.5, in_) if t < .5 else mix(-1.5, 1.55, back); s = t * 2.2
+        edge_ = wave(X, s) + .050 * chance(X + 3, .3 * s + 1, .8) + .007 * chance(X + 1, .5 * s, 2.6); d = Y - reach - edge_            # how far behind the front. it runs out in lobes
+        deep = ss(0, .75, d) * .085 + rim(d / .05) * .016; swell = .008 * np.sin(d * 13 - s * 6 + 1.6 * chance(X, Y * .4, .5, calm)) * ss(.15, .7, d) + .0032 * chance(X + s * .2, Y - s * .5, 1.5, calm) * ss(.05, .4, d)
+        high = np.where(d > 0, deep + swell, 0) * ss(0, .04, inside); top = ground + high
+        bx, by = X + .030 * chance(X, d, 1.3), d * (1.25 - .2 * ss(0, .8, d)) + .030 * chance(X + 4, d + 2, 1.3); near, _ = nets.query(np.stack([bx, by], -1), k=4); wall = -np.log(np.exp(-near[:, 1:] / .010).sum(1)) * .010 - near[:, 0]
+        # much of it at the front, then torn into patches and streaks with clear water between
+        torn = chance(X * 1.15 + 2, d * .7 + 5, .62); much = np.clip(1.15 * np.exp(-np.maximum(d, 0) / .10) + .80 * np.exp(-np.maximum(d, 0) / .62) * ss(-.7, 1.0, torn) * 1.25 - .14 * ss(.5, 1, d), 0, 1)
+        thick = .0015 + .034 * much ** 1.5; net = ss(thick + .004, thick * .45, wall) * ss(.10, .30, much) * (.35 + .65 * much)
+        lace = ss(.042 + .018 * np.clip(chance(X, 9, 1.2), -1, 2), .012, d + .004 * chance(X, d, 4)) * (.72 + .28 * ss(-.6, .4, chance(X, d, 6)))
+        foam = np.clip(np.maximum(net, lace), 0, 1) * ss(0, .006, d) * ss(.0, .05, inside) * (1 - ss(.9, 1, abs(t * 2 - 1))); top = np.where(d > 0, top, ground - .03)
+        co = np.vstack([np.stack([X, Y, top + foam * .006], -1), np.stack([X, Y, ground - .05], -1)]); reshape(water, co, foam=np.r_[foam, foam]); water.hide_render = bool(high.max() < .004)
+        was = ss(.02, .30, d) if t < .5 else np.ones_like(X); damp = ss(-.14 - .05 * np.clip(chance(X, 3, .9), -1, 2), -.05, d) if t < .5 else 1; wet = np.maximum(was, damp) * (1 - ss(.9, 1, t)); reshape(sand, np.stack([X, Y, ground], -1), night=1 - was if dark else was, wet=wet)
+    return put, ('#c3d8d8', '#0f1417')
 
 def part(name, poly, z0, z1, m, edge=.0, at=(0, 0), seg=4): return plate(name, poly + np.array(at), z0, z1, m, edge, at, seg)
 def origami(dark):
@@ -328,7 +358,7 @@ def zipper(dark):
         for s_, o, y, half in halves:
             g_ = gap(y)[:, None]; full = half[:, None]; flat = u[None] * full; x = g_ + flat * (1 - .0) ; shove = off * 2.9; g0 = g_ - shove; x = shove + g0 + u[None] * np.maximum(full - g0 * (1 - .10 * u[None]), .004); yy = np.repeat(y[:, None], 110, 1); e0 = edge(u[None] * full, yy); z = .20 + .17 * rim(e0 / .30) - .17 * 0 + .30 * np.minimum(g_, .8) * np.exp(-((u[None] * full) / .22) ** 2) - .025 * np.exp(-((u[None] * full) / .05) ** 2) - .17
             reshape(o, np.stack([s_ * x, yy, z + .03], -1).reshape(-1, 3)); o.hide_render = bool(off > .97)
-        fits = y[gap(y) - off * 2.9 < halves[0][3] - .10]; high_ = min(float(fits.max()) if len(fits) else -h / 2, h / 2 - .045)
+        fits = y[gap(y) - off * 2.9 < halves[0][3] - .10]; high_ = min(float(fits.max()) if len(fits) else -h / 2, h / 2 - .10)
         for s_, o in tapes:
             yt = np.clip(y, -h / 2 + .16, high_); g_ = gap(yt)[:, None]; reshape(o, np.stack([s_ * (g_ + np.array([.0, .035, .075, .10])[None]), np.repeat(yt[:, None], 4, 1), .232 + .30 * np.minimum(g_, .8) + np.array([0, .004, .002, -.02])[None] - .0 * g_], -1).reshape(-1, 3)); o.hide_render = bool(off > .97)
         for j, s_, o in teeth:
@@ -345,7 +375,7 @@ def develop(path):
     import PIL.Image; PIL.Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(path)
 cards = {'hammerfall': hammerfall, 'page-turner': page_turner, 'kintsugi': kintsugi, 'tide': tide}
 cards |= {'origami': origami, 'power-cycle': power_cycle, 'aperture': aperture, 'zip': zipper}
-DIM = {'origami': (.45, .9), 'power-cycle': (.3, .8), 'aperture': (.4, .8), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
+DIM = {'origami': (.45, .9), 'power-cycle': (.3, .8), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
 if __name__ == '__main__':
     made = None
     for shot in SHOTS:
