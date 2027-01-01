@@ -8,12 +8,14 @@
       @font-face { font-family: Inter; src: url(inter-tight.woff2); font-weight: 100 900; }
       * { margin: 0; box-sizing: border-box; }
       body { width: 1660px; height: 960px; overflow: hidden; position: relative; background: var(--ground); color: var(--ink); }
-      .word { position: absolute; left: 0; top: 0; white-space: nowrap; font: 800 400px/400px Archivo; letter-spacing: -18px; transform-origin: 0 0; }
-      .note { position: absolute; left: 57px; right: 57px; display: flex; justify-content: space-between; font: 650 27px/28px Inter; letter-spacing: -0.02em; }
+      .light { position: absolute; inset: 0; background: radial-gradient(circle 1000px at 50% 50% in oklab, var(--ground-lit) 12%, var(--ground)); }
+      .word { position: absolute; left: 0; top: 0; white-space: nowrap; font: 800 400px/400px Archivo; letter-spacing: -18px; transform-origin: 0 0; color: transparent; padding-right: 60px; background: radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy) in oklab, var(--ink-lit) 26%, var(--ink)); -webkit-background-clip: text; background-clip: text; }
+      .note { position: absolute; color: var(--ink-lit); left: 57px; right: 57px; display: flex; justify-content: space-between; font: 650 27px/28px Inter; letter-spacing: -0.02em; }
       [data-switch] { position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; opacity: 0; }
     </style>
   </head>
   <body>
+    <div class="light"></div>
     <button data-switch></button>
     <script type="module">
       // a page that is nothing but the effect's own name, for the effect to take apart
@@ -59,12 +61,18 @@
         const r = document.createRange(); r.selectNodeContents(e);
         ctx.fontStretch = m.stretch;
         const f = ctx.measureText("H"), base = (400 - (f.fontBoundingBoxAscent + f.fontBoundingBoxDescent)) / 2 + f.fontBoundingBoxAscent;
-        e.style.transform = `translate(${OUT + EDGE + m.left * sx}px, ${OUT + y + tall - base * sy}px) scale(${sx}, ${sy})`;
+        const x = OUT + EDGE + m.left * sx, top = OUT + y + tall - base * sy;
+        e.style.transform = `translate(${x}px, ${top}px) scale(${sx}, ${sy})`;
+        // the effect is the lamp: the letters are lit from the middle of the page, whatever size they were set in
+        const lit = { cx: (OUT + W / 2 - x) / sx, cy: (OUT + H / 2 - top) / sy, rx: 1000 / sx, ry: 1000 / sy };
+        for (const k in lit) e.style.setProperty("--" + k, lit[k] + "px");
       }
 
       window.lay = async ({ words, say, day, night }, dark) => {
         const s = document.head.appendChild(document.createElement("style"));
-        s.textContent = `:root{--ground:${day[0]};--ink:${day[1]}}.dark{--ground:${night[0]};--ink:${night[1]}}`;
+        // ground, ink, and the same two where the light of the effect falls on them
+        const set = ([ground, ink, groundLit = ground, inkLit = ink]) => `{--ground:${ground};--ink:${ink};--ground-lit:${groundLit};--ink-lit:${inkLit}}`;
+        s.textContent = `:root${set(day)}.dark${set(night)}`;
         document.documentElement.classList.toggle("dark", dark);
         await Promise.all([document.fonts.load("800 400px Archivo"), document.fonts.load("650 27px Inter")]);
         const up = words.map((w) => w.toUpperCase()), { m, tall, k } = share(up);
@@ -73,7 +81,7 @@
         if (!up[1]) return;
         put(up[1], m[1], H - EDGE - tall[1] * k, tall[1] * k);
         const mid = EDGE + tall[0] * k + GAP / 2;
-        document.body.insertAdjacentHTML("beforeend", `<div class="note" style="top:${OUT + mid - 14}px"><svg viewBox="0 0 52 28" width="52" height="28"><rect width="52" height="28" rx="14" fill="currentColor"/><circle cx="${dark ? 38 : 14}" cy="14" r="9.5" fill="var(--ground)"/></svg><span>${say}</span></div>`);
+        document.body.insertAdjacentHTML("beforeend", `<div class="note" style="top:${OUT + mid - 14}px"><svg viewBox="0 0 52 28" width="52" height="28"><path fill="currentColor" fill-rule="evenodd" d="M14 0h24a14 14 0 0 1 0 28h-24a14 14 0 0 1 0-28zM${dark ? 28.5 : 4.5} 14a9.5 9.5 0 0 0 19 0a9.5 9.5 0 0 0-19 0z"/></svg><span>${say}</span></div>`);
       };
       window.take = async (id, dark, { opts = {}, from = "center", bloom = 1 }) => {
         const { default: fx } = await import(`/themequake/effects/${id}.js`);
