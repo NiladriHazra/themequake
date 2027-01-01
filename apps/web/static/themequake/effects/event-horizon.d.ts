@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A black hole swallows your page, shuts, and spits the other one back out. */
+/** A black hole swallows your page, draws itself in, and opens again with the other one inside. */
 declare const effect: Effect<{
   /** Size. How big the hole grows. 0.4 to 1.8, 1 as made. */
   size?: number;
