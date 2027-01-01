@@ -4,7 +4,7 @@ import { shapes } from "./shapes.js";
 import { draw, ready } from "./studio.js";
 
 const clip = (v, a, b) => Math.min(b, Math.max(a, v));
-const LINKS = 14, LINK = 0.075, TOP = -0.42, PULL = 0.36;
+const LINKS = 14, TOP = -0.42, PULL = 0.36;
 export const isMade = (look) => Object.hasOwn(shapes, look);
 /** True for the ones with a third choice, for what the device does. */
 export const isThree = (look) => !!shapes[look]?.stops;
@@ -14,16 +14,18 @@ const safe = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 export function markup(look, id, say) {
   const s = shapes[look];
   const size = `--w:${s.w};--h:${s.h ?? 1};--ax:${s.air[0]};--ay:${s.air[1]}`;
-  if (!s.stops) return `<button type="button" class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${s.names ? `<span class="names" aria-hidden="true"><i>${safe(say.light)}</i><i>${safe(say.dark)}</i></span>` : ""}</button>`;
-  return `<fieldset class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${look === "dial" || s.grip ? '<i class="grip"></i>' : ""}${["light", "system", "dark"].map((v) => `<label data-v="${v}"><input type="radio" name="${id}" value="${v}"><span>${safe(say[v])}</span></label>`).join("")}</fieldset>`;
+  if (!s.stops) return `<button type="button" class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${s.names ? `<span class="names ${s.names}" aria-hidden="true"><i>${safe(say.light)}</i><i>${safe(say.dark)}</i></span>` : ""}</button>`;
+  return `<fieldset class="tq-made ${look}" style="${size}">${look === "glass" ? '<i class="lens"></i>' : ""}<canvas aria-hidden="true"></canvas>${look === "dial" || s.grip ? '<i class="grip"></i>' : ""}${["light", "system", "dark"].map((v) => `<label data-v="${v}"><input type="radio" name="${id}" value="${v}"><span>${safe(say[v])}</span></label>`).join("")}</fieldset>`;
 }
 
 /** Brings the markup to life. `pick(dark | mode)` is called when somebody uses it, `fail` when this browser cannot draw it. */
-export function make(box, look, say, pick, fail) {
+export function make(box, look, say, pick, fail, tell) {
   const shape = shapes[look], pic = box.querySelector("canvas"), to = pic.getContext("2d");
-  const s = { x: 0, y: 0, night: 0, press: 0, time: 0, lean: [0, 0], mid: [0, 0], unit: 1, room: 1, words: null, pts: shape.way === "pull" ? new Float32Array(LINKS * 2) : null };
-  let goal = null, dark = false, vx = 0, vy = 0, nv = 0, ring = 0, lean = [0, 0], held = 0, grab = null, frame = 0, last = 0, late = 0, on = false, drawn = false, out = 0, ov = 0, tug = 0, pv = 0, skip = false, gone = false;
+  const s = { x: 0, y: 0, night: 0, press: 0, time: 0, lean: [0, 0], mid: [0, 0], unit: 1, room: 1, words: null, tiny: 0, pts: shape.way === "pull" ? new Float32Array(LINKS * 2) : null };
+  let goal = null, dark = false, vx = 0, vy = 0, nv = 0, ring = 0, lean = [0, 0], held = 0, grab = null, frame = 0, last = 0, late = 0, on = false, drawn = false, told = -1, out = 0, ov = 0, tug = 0, pv = 0, skip = false, gone = false;
   const old = s.pts && new Float32Array(LINKS * 2);
+  // what it measures, which is not the same below 64 pixels
+  let geo = shape, LINK = 0.075;
   const rest = (i) => (i === LINKS - 1 ? 0.15 : LINK);
   const hang = () => {
     let y = TOP;
@@ -42,13 +44,22 @@ export function make(box, look, say, pick, fail) {
   };
 
   function size() {
+    const tiny = box.clientHeight / (geo.h ?? 1) < 64 ? 1 : 0;
+    if (tiny !== s.tiny) {
+      s.tiny = tiny;
+      geo = tiny ? { ...shape, ...shape.small } : shape;
+      box.toggleAttribute("data-small", !!tiny);
+      for (const [k, v] of [["w", geo.w], ["h", geo.h ?? 1], ["ax", geo.air[0]], ["ay", geo.air[1]]]) box.style.setProperty(`--${k}`, v);
+      LINK = tiny ? 0.05 : 0.075;
+      if (s.pts) hang();
+    }
     // a very big one is drawn a little smaller, so that it never costs more than a frame has
     const d = Math.min(2, devicePixelRatio || 1, Math.sqrt(1.6e6 / (pic.clientWidth * pic.clientHeight || 1))), w = Math.round(pic.clientWidth * d), h = Math.round(pic.clientHeight * d);
     if (!w || !h) return false;
-    box.toggleAttribute("data-small", box.clientHeight < 72);
     if (pic.width !== w || pic.height !== h) (pic.width = w), (pic.height = h), (drawn = false);
-    s.unit = h / ((shape.h ?? 1) + shape.air[1] * 2) / 2;
-    s.mid = [w / 2, h / 2 - (shape.rise ?? 0) * s.unit];
+    const half = h / ((geo.h ?? 1) + geo.air[1] * 2) / 2;
+    s.unit = half * (geo.zoom ?? 1);
+    s.mid = [w / 2 + (geo.ox ?? 0) * half, h / 2 - (geo.rise ?? 0) * half];
     return true;
   }
 
@@ -57,8 +68,8 @@ export function make(box, look, say, pick, fail) {
   function write() {
     if (!shape.words) return;
     // side by side under the glass, round the wheel, or one behind the other on the flaps. sizes are in half switch heights
-    const all = shape.words === "flap" ? [say.light, say.dark] : [say.light, say.system, say.dark];
-    const [W, H, big, fit] = { true: [shape.w * 2, 2, 0.6, 2.37], wheel: [2.2, 1.8, 0.37, 1.9], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
+    const all = /flap|rocker/.test(shape.words) ? [say.light, say.dark] : [say.light, say.system, say.dark];
+    const [W, H, big, fit] = { true: [shape.w * 2, 2, s.tiny ? 0.68 : 0.6, 2.5], wheel: s.tiny ? [2.68, 3.2, 0.78, 2.5] : [2.2, 1.8, 0.37, 1.9], rocker: [1.2, 1.84, 0.26, 0.96], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
     const c = getComputedStyle(pic), w = Math.round(W * s.unit), h = Math.round(H * s.unit);
     const key = [c.color, c.fontFamily, c.fontWeight, w, h, ...all].join();
     if (key === was) return;
@@ -81,6 +92,38 @@ export function make(box, look, say, pick, fail) {
     all.forEach((t, i) => (shape.words === true ? g.fillText(t, w / 2 + (i - 1) * cell, h / 2 + px * 0.34) : g.fillText(t, w / 2, row * (i + 0.5) + px * 0.35)));
     s.fresh = true;
   }
+
+  // the drop bends the page under it as well, where the browser can do that to a page (Chromium). elsewhere the drop is only clear
+  const lens = box.querySelector(".lens");
+  let ground = "";
+  function grind() {
+    if (!lens || !("userAgentData" in navigator)) return;
+    const u = box.clientHeight / 2, w = Math.round(((shape.w - 0.11) / 3) * 2 * u), h = Math.round(0.89 * 2 * u), key = w + "x" + h;
+    if (key === ground || !w) return;
+    ground = key;
+    const c = document.createElement("canvas"), g = c.getContext("2d"), r = h / 2, most = u * 1.1;
+    (c.width = w), (c.height = h);
+    const m = g.createImageData(w, h);
+    for (let j = 0, i = 0; j < h; j++)
+      for (let k = 0; k < w; k++, i += 4) {
+        const X = k + 0.5 - w / 2, Y = j + 0.5 - r, x = X - clip(X, r - w / 2, w / 2 - r), l = Math.hypot(x, Y) || 1;
+        // flat in the middle, steep at the rim
+        const steep = clip(1 - (r - l) / (0.62 * r), 0, 1) ** 2;
+        m.data[i] = 127.5 + (255 * (-X * 0.12 + (x / l) * steep * u * 0.5)) / most;
+        m.data[i + 1] = 127.5 + (255 * (-Y * 0.12 + (Y / l) * steep * u * 0.5)) / most;
+        m.data[i + 3] = 255;
+      }
+    g.putImageData(m, 0, 0);
+    const id = `${box.querySelector("input").name}-lens`;
+    lens.innerHTML = `<svg width="0" height="0" aria-hidden="true"><filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${most}" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+    lens.style.cssText = `width:${w}px;height:${h}px;backdrop-filter:url(#${id})`;
+  }
+  const slide = () => {
+    if (!ground) return;
+    const u = box.clientHeight / 2, cell = ((shape.w - 0.11) / 3) * 2, go = Math.min(Math.abs(s.y), 6) * 0.045, big = s.press * 0.1;
+    const x = (shape.w - cell + 2 * cell * s.x) * u;
+    lens.style.transform = `translate(${x - (cell * u) / 2}px,${0.11 * u}px) scale(${1 + (go + big) / (cell / 2)},${1 + (big * 1.35 - go * 0.35) / 0.89})`;
+  };
 
   // a chain of fixed links, let go under its own weight
   function chain(t) {
@@ -121,8 +164,8 @@ export function make(box, look, say, pick, fail) {
       s.time += t;
       s.press = ring * Math.cos(s.time * 30) + held * 0.35;
     } else {
-      // a leaf that is called back halfway goes back the way it came
-      if (shape.words === "flap") s.y = s.x < 0.02 && goal > 0.5 ? 1 : s.x > 0.98 && goal < 0.5 ? 0 : s.y;
+      // which word is next is settled while the leaves lie flat, as soon as a finger is on them. one that is called back halfway goes back the way it came
+      if (shape.words === "flap") s.y = s.x < 0.02 && (goal > 0.5 || held) ? 1 : s.x > 0.98 && (goal < 0.5 || held) ? 0 : s.y;
       else if (shape.words) s.y = vx;
       const hold = held || tug > 0 ? 1 : 0;
       if (shape.push) (pv += ((hold - s.press) * shape.push[0] - pv * shape.push[1]) * t), (s.press += pv * t);
@@ -132,6 +175,8 @@ export function make(box, look, say, pick, fail) {
     const nk = look === "lamp" ? 700 : 190;
     nv += ((dark ? 1 : 0) - s.night) * nk * t - nv * 2 * Math.sqrt(nk) * t;
     s.night = clip(s.night + nv * t, 0, 1);
+    // some are the light themselves: it goes as far as they have closed
+    if (shape.dusk) s.night = clip(s.x, 0, 1) ** shape.dusk;
     for (const i of [0, 1]) s.lean[i] += (lean[i] - s.lean[i]) * Math.min(1, t * 9);
     if (s.pts) {
       const pull = grab?.chain ? grab.pull : tug > 0 ? 1 : 0;
@@ -166,11 +211,14 @@ export function make(box, look, say, pick, fail) {
     if (can === null) return (gone = true), fail();
     if (can === false || !size()) return void (frame = requestAnimationFrame(tick));
     write();
+    grind();
     if (calm()) settle();
     else for (let i = 0; i < 6; i++) step(t / 6);
     const still = calm() || quiet();
     if (still && !held) settle();
     drawn = draw(look, to, s, still);
+    slide();
+    if (Math.abs(told - s.night) > 0.004 || (still && told !== s.night)) tell?.((told = s.night));
     if (!still || !drawn) frame = requestAnimationFrame(tick);
   }
 

@@ -41,7 +41,7 @@
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 3 / 2;
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;

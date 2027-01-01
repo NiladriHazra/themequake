@@ -7,7 +7,7 @@ in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 
 const HEAD = `#version 300 es
 precision highp float;precision highp int;
-uniform vec2 res,mid,lean;uniform float unit,x,y,night,press,time;uniform int fine;uniform vec3 ink;uniform vec2 pts[14];uniform sampler2D words;
+uniform vec2 res,mid,lean;uniform float unit,x,y,night,press,time,tiny;uniform int fine,edge;uniform vec3 ink;uniform vec2 pts[14];uniform sampler2D words;
 out vec4 o;
 float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
 float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return min(max(q.x,max(q.y,q.z)),0.)+length(max(q,0.))-r;}
@@ -43,7 +43,9 @@ vec3 room(vec3 d,float r){
 float shadow(vec3 p,vec3 l){float t=.03,k=1.;for(int i=0;i<22;i++){float h=map(p+l*t).x;k=min(k,.5+.5*h/(.13*t));if(k<0.||t>3.2)break;t+=clamp(h,.025,.22);}k=max(k,0.);return k*k*(3.-2.*k);}
 float hollow(vec3 p,vec3 n){float a=0.,w=1.;for(int i=1;i<6;i++){float h=.015+.07*float(i);a+=(h-map(p+n*h).x)*w;w*=.72;}return clamp(1.-1.5*a,0.,1.);}
 vec3 slope(vec3 p){const vec2 e=vec2(1,-1)*.0012;return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
-float march(vec3 a,vec3 d,float t,float far,int n){for(int i=0;i<n;i++){float h=map(a+d*t).x;if(h<.0007*(1.+t*.1))return t;t+=h*STEP;if(t>far)break;}return -1.;}
+float march(vec3 a,vec3 d,float t,float far,int n){for(int i=0;i<n;i++){float h=map(a+d*t).x;if(h<.0007*(1.+t*.1))return t;t+=h*STEP;if(t>far)return -1.;}
+  // it ran out of steps while skimming along an edge: that is the edge, not a hole in it
+  return map(a+d*t).x<.012?t:-1.;}
 vec3 lit(vec3 p,vec3 n,vec3 v,Mat m,bool deep){
   vec3 K=key();float ao=hollow(p,n),sh=shadow(p+n*.006,K),nl=max(dot(n,K),0.);
   float fr=pow(1.-clamp(dot(n,v),0.,1.),5.);
@@ -68,7 +70,7 @@ vec3 lit(vec3 p,vec3 n,vec3 v,Mat m,bool deep){
 vec3 tone(vec3 c){c=max(c,0.);c=c*(1.+c*.12)/(1.+c*.38);return pow(min(c*1.06,1.),vec3(1./2.2));}
 vec4 ray(vec2 q){
   vec3 a=vec3(0,0,EYE),d=normalize(vec3(q,0)-a);
-  float t=march(a,d,(EYE-TOP)/-d.z,(EYE+1.2)/-d.z,84);
+  float t=march(a,d,(EYE-TOP)/-d.z,(EYE+1.2)/-d.z,120);
   vec2 h=t>0.?map(a+d*t):vec2(0);
   if(t>0.&&h.y>.5){vec3 p=a+d*t,n=slope(p);Mat m=mat(h.y,p,n);return vec4(tone(lit(p,n,-d,m,true)),1);}
   // the page itself: only what the object does to it
@@ -77,9 +79,12 @@ vec4 ray(vec2 q){
   vec4 g=spill(q);return vec4(g.rgb*g.a,1.-(1.-k)*(1.-g.a));
 }
 void main(){
-  vec4 s=vec4(0);
-  for(int i=0;i<fine;i++)for(int j=0;j<fine;j++){vec2 e=(vec2(i,j)+.5)/float(fine)-.5;s+=ray((gl_FragCoord.xy+e-mid)/unit);}
+  vec4 s=vec4(0),lo=vec4(9),hi=vec4(-9);
+  for(int i=0;i<fine;i++)for(int j=0;j<fine;j++){vec2 e=(vec2(i,j)+.5)/float(fine)-.5;vec4 c=ray((gl_FragCoord.xy+e-mid)/unit);s+=c;lo=min(lo,c);hi=max(hi,c);}
   o=s/float(fine*fine);
+  // at rest, a pixel that an edge runs through is looked at again, much closer. walls thinner than a pixel would leave specks
+  vec4 gap=hi-lo;
+  if(edge>0&&max(max(gap.r,gap.g),max(gap.b,gap.a))>.07){s=vec4(0);for(int i=0;i<25;i++)s+=ray((gl_FragCoord.xy+vec2((float(i)+.5)/25.,fract(float(i*7)/25.+.02))-.5-mid)/unit);o=s/25.;}
   // a little grain, so that soft shadows never show steps
   o+=(hash(gl_FragCoord.xy)-.5)/255.*vec4(o.a,o.a,o.a,1);
 }`;
@@ -150,12 +155,13 @@ export function draw(name, to, s, still) {
   const { at } = it;
   gl.uniform2f(at("mid"), s.mid[0], h - s.mid[1]);
   gl.uniform1f(at("unit"), s.unit);
-  for (const k of ["x", "y", "night", "press", "time"]) gl.uniform1f(at(k), s[k] ?? 0);
+  for (const k of ["x", "y", "night", "press", "time", "tiny"]) gl.uniform1f(at(k), s[k] ?? 0);
   gl.uniform2f(at("res"), w, h);
   gl.uniform2f(at("lean"), s.lean[0], s.lean[1]);
   gl.uniform3fv(at("ink"), s.ink ?? [0, 0, 0]);
   if (s.pts) gl.uniform2fv(at("pts"), s.pts);
   gl.uniform1i(at("fine"), still ? (w * h * 9 < MOST * 4 ? 3 : 2) : w * h * 4 < MOST * s.room ? 2 : 1);
+  gl.uniform1i(at("edge"), still ? 1 : 0);
   if (s.words) {
     if (s.room3d !== gl) (s.room3d = gl), (s.tex = gl.createTexture()), (s.fresh = true);
     gl.bindTexture(gl.TEXTURE_2D, s.tex);
