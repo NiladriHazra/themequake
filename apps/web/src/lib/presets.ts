@@ -27,8 +27,8 @@ export const presets: Record<string, Preset[]> = {
     { name: "Canvas", set: { stiff: 0.9, flutter: 0.3, shine: 0.2, weave: 1.4 } },
   ],
   "nine-lives": [
-    { name: "Ginger", set: { eyes: "#4fd6c1", fur: "#c8641c", curl: 1.5, slant: 0.1 } },
-    { name: "Demon", set: { eyes: "#ff2a1c", fur: "#0a0a0c", claws: 1.5, slant: 1 } },
+    { name: "Black cat", set: { fur: "#4a4748", slant: 0.1 } },
+    { name: "Big cat", set: { fur: "#c98a45", claws: 1.4, curl: 1.5 } },
   ],
   downpour: [
     { name: "Drizzle", set: { rain: 0.35, drops: 0.6, mist: 0.9, storm: 0 } },

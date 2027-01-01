@@ -1,8 +1,13 @@
 // @ts-nocheck
 // a jumping spider, drawn from the real thing: slate coat, pale bands, green jaws. joints: 0 step, 1 front legs up, 2 tuck, 3 chew
 // where every leg bends is the same for the whole picture, so it is worked out once: hip, knee, ankle, heel, toe, and a ball around them all
+/** @param {any} j */
 function bones(j) {
-  const out = new Float32Array(192), mix = (a, b, k) => a.map((v, n) => v + (b[n] - v) * k), add = (a, b, k = 1) => a.map((v, n) => v + b[n] * k);
+  const out = new Float32Array(192);
+  /** @type {(a: any, b: any, k: number) => any} */
+  const mix = (a, b, k) => a.map((/** @type {number} */ v, /** @type {number} */ n) => v + (b[n] - v) * k);
+  /** @type {(a: any, b: any, k?: number) => any} */
+  const add = (a, b, k = 1) => a.map((/** @type {number} */ v, /** @type {number} */ n) => v + b[n] * k);
   const on = Math.abs(j[0]) >= 0.001 ? 1 : 0, tuck = j[2];
   for (let side = 0; side < 2; side++)
     for (let i = 0; i < 4; i++) {
