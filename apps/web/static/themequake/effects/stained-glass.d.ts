@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A rose window leads itself over the page, and its panes light up one by one. */
+/** A rose window leads itself over the page, its panes light up one by one, and then clear one by one. */
 declare const effect: Effect<{
   /** First glass. A hex colour, #c2183c as made. */
   one?: string;

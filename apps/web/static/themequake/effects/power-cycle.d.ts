@@ -22,5 +22,7 @@ declare const effect: Effect<{
   burn?: number;
   /** Last spot. The dot that stays in the middle after the picture is gone. 0 to 3, 1 as made. */
   spot?: number;
+  /** Afterglow. How long the old page stays on the glass, green and fading. 0 to 3, 1 as made. */
+  ghost?: number;
 }>;
 export default effect;
