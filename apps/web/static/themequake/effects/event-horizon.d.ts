@@ -24,7 +24,7 @@ declare const effect: Effect<{
   glow?: number;
   /** Stars. The stars you see where your page used to be. 0 to 4, 1 as made. */
   stars?: number;
-  /** Flash. The burst when the hole shuts. 0 to 3, 1 as made. */
+  /** Flash. A burst of light as the other page breaks through. 0 to 3, 1 as made. */
   flash?: number;
   /** Unwind. How much the new page turns as it opens up. 0 to 2.5, 1 as made. */
   unwind?: number;

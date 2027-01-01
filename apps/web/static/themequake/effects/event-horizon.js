@@ -35,7 +35,7 @@ export default define({
   seconds: 3.8,
   // it never just hangs there, and the new page takes its time to unroll
   beats: [[0, 0], [0.36, 0.44], [0.5, 0.645], [0.585, 0.735], [1, 0.985]],
-  moments: [[0, "Open"], [0.2, "Swallow"], [0.5, "Shut"], [0.6, "Other side"]],
+  moments: [[0, "Open"], [0.2, "Swallow"], [0.5, "Draws in"], [0.6, "Other side"]],
   controls: {
     size: { group: "Black hole", label: "Size", hint: "How big the hole grows.", at: 0.36, ends: ["Pinhole", "Giant"], min: 0.4, max: 1.8, step: 0.05, value: 1 },
     lens: { group: "Black hole", label: "Bend light", hint: "How far light curves around the hole. Above 1 the ring folds over the top.", at: 0.36, near: 1.6, eye: [0.5, 0.48], ends: ["Almost straight", "Strongly bent"], min: 0.3, max: 1.4, step: 0.05, value: 1 },
@@ -48,7 +48,7 @@ export default define({
     ring: { group: "Ring", label: "Inner ring", hint: "The thin bright circle right at the edge of the black.", at: 0.36, near: 2.4, eye: [0.5, 0.48], ends: ["None", "Blazing"], min: 0, max: 3, step: 0.05, value: 1 },
     glow: { group: "Light", label: "Glow", hint: "How bright everything burns.", at: 0.36, ends: ["Dim embers", "Blinding"], min: 0.2, max: 2, step: 0.05, value: 1 },
     stars: { group: "Light", label: "Stars", hint: "The stars you see where your page used to be.", at: 0.42, near: 1.5, eye: [0.25, 0.3], ends: ["Empty space", "Full of stars"], min: 0, max: 4, step: 0.1, value: 1 },
-    flash: { group: "Light", label: "Flash", hint: "The burst when the hole shuts.", at: 0.592, ends: ["None", "Huge"], min: 0, max: 3, step: 0.05, value: 1 },
+    flash: { group: "Light", label: "Flash", hint: "A burst of light as the other page breaks through.", at: 0.6, ends: ["None", "Huge"], min: 0, max: 3, step: 0.05, value: 1 },
     unwind: { group: "Other side", label: "Unwind", hint: "How much the new page turns as it opens up.", at: 0.68, ends: ["Opens straight", "Spins open"], min: 0, max: 2.5, step: 0.05, value: 1 },
   },
   make: (gl) => ({
@@ -73,7 +73,8 @@ ${F}`),
       // the page grows out of the hole itself: same place, same size, same ring
       const seed = (2.6 * hole) / far, born = b0 > 0 ? seed + (1 - seed) * curve : 0;
       const life = 1 - ss(0.02, 0.3, curve), R = b0 > 0 ? (life > 0 ? (born * far) / 2.6 : 0) : hole;
-      tools.hole({ ...base, u_tint: hex(opts.disc), u_at: at, u_R: R, u_eat: eat, u_swirl: opts.swirl * 1.6, u_tilt: (opts.tilt * Math.PI) / 180, u_roll: (opts.roll * Math.PI) / 180, u_glow: opts.glow, u_lens: opts.lens, u_wide: opts.wide, u_star: ss(0.08, 0.34, t), u_born: born, u_pin: pin * opts.flash, u_far: far, u_spin: opts.spin, u_ring: opts.ring, u_stars: opts.stars, u_unwind: opts.unwind, u_life: life, u_wake: ss(0, 0.07, curve) });
+      tools.hole({ ...base, u_tint: hex(opts.disc), u_at: at, u_R: R, u_eat: eat, u_swirl: opts.swirl * 1.6, u_tilt: (opts.tilt * Math.PI) / 180, u_roll: (opts.roll * Math.PI) / 180, u_glow: opts.glow, u_lens: opts.lens, u_wide: opts.wide, u_star: ss(0.08, 0.34, t), u_born: born, // past its own strength it bursts out over the page that is opening
+        u_pin: pin * (opts.flash + Math.max(opts.flash - 1, 0) * 12), u_far: far, u_spin: opts.spin, u_ring: opts.ring, u_stars: opts.stars, u_unwind: opts.unwind, u_life: life, u_wake: ss(0, 0.07, curve) });
       full.draw();
       return { bloom: 0.55 * opts.glow * (1 - born * born), split: 0.01 * grow * (1 - gone) + 0.012 * knock(b0, 45, 6), from: [at[0] / w, at[1] / h] };
     };
