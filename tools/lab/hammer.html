@@ -15,7 +15,7 @@ main>*{border-radius:18px;padding:clamp(16px,2.4vw,36px);overflow:hidden;positio
 .big{grid-row:span 2;background:var(--a);color:var(--on);display:flex;flex-direction:column;justify-content:space-between}
 h1{font:400 clamp(44px,9.2vw,150px)/.9 News,Georgia,serif;letter-spacing:-.035em;margin:0}
 .big p{max-width:34ch;margin:0}
-.sun{background:var(--c);color:#16181d}.sun svg{position:absolute;right:-8%;bottom:-30%;width:70%}
+.sun{background:var(--c);color:#16181d}.sun svg{position:absolute;right:-6%;bottom:-38%;width:min(56%,46vh)}
 .half{background:var(--b);color:#16181d;display:flex;flex-direction:column;justify-content:flex-end}
 h2{font:400 clamp(28px,3.6vw,58px)/1 News,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
 .half p,.sun p{margin:0;max-width:30ch}
@@ -25,7 +25,7 @@ button{font:600 17px Azeret,ui-monospace,monospace;height:56px;padding:0 28px;bo
 button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:3px}
 label{display:flex;gap:10px;align-items:center;height:44px;cursor:pointer}input{width:20px;height:20px;accent-color:var(--a)}
 output{flex:1 1 260px;font-size:14px;line-height:1.45}
-@media(max-width:640px){main{grid-template-columns:1fr;grid-template-rows:1.5fr 1fr 1fr}.big{grid-row:auto}.sun svg{width:42%;right:-6%}button{padding:0 14px;flex:1}label{white-space:nowrap}}
+@media(max-width:640px){main{grid-template-columns:1fr;grid-template-rows:1.5fr 1fr 1fr}.big{grid-row:auto}.sun svg{width:38%}button{padding:0 14px;flex:1}label{white-space:nowrap}}
 </style></head><body>
 <main><section class="big"><h1>Hit the page</h1><p>Press Before, then After. The same hammer, drawn two ways.</p></section>
 <section class="sun"><h2>Day, then night</h2><p>Each hit switches the theme.</p><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#ef7449"/><circle cx="100" cy="100" r="62" fill="#f4f1e8"/><circle cx="100" cy="100" r="30" fill="#2f4fe0"/></svg></section>
