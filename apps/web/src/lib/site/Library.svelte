@@ -100,6 +100,11 @@
       display: none;
     }
     .find {
+      width: 170px;
+    }
+  }
+  @media (max-width: 420px) {
+    .find {
       width: 130px;
     }
   }

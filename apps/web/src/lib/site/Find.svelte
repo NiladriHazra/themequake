@@ -75,6 +75,11 @@
   label:focus-within kbd {
     visibility: hidden;
   }
+  @media (max-width: 420px) {
+    kbd {
+      display: none;
+    }
+  }
   @media (pointer: coarse) {
     /* anything smaller and a phone zooms in on the field */
     input {
