@@ -22,13 +22,18 @@ theme-switch .tq-made{all:unset;box-sizing:border-box;position:relative;display:
 theme-switch .tq-made canvas{position:absolute;left:calc(var(--s)*var(--ax)*-1);top:calc(var(--s)*var(--ay)*-1);width:calc(var(--s)*(var(--w) + 2*var(--ax)));height:calc(var(--s)*(var(--h) + 2*var(--ay)));pointer-events:none}
 theme-switch .tq-made:is(.lever,.rocker,.lamp){touch-action:pan-x}
 theme-switch .tq-made:is(button):focus-visible{outline-offset:6px;border-radius:calc(var(--s)*.3)}
-/* the two words beside a lever, as on the front of an amplifier. a small one goes without */
-theme-switch .tq-made .names{position:absolute;left:calc(100% + var(--s)*.02);top:50%;height:calc(var(--s)*.92);translate:0 -50%;display:flex;flex-direction:column;justify-content:space-between;font-size:max(11px,calc(var(--s)*.1));pointer-events:none}
-theme-switch .tq-made[data-small] .names{display:none}
+/* the words printed beside a lever and under a groove, as on the front of an amplifier. a small one says only where it stands */
+theme-switch .tq-made .names{position:absolute;display:flex;justify-content:space-between;font-size:max(11px,calc(var(--s)*.1));line-height:1;pointer-events:none}
+theme-switch .tq-made .side{left:calc(100% + var(--s)*.02);top:50%;height:calc(var(--s)*.92);translate:0 -50%;flex-direction:column}
+theme-switch .tq-made .under{left:calc(var(--s)*.3);right:calc(var(--s)*.3);top:calc(100% + var(--s)*.16);font-size:max(11px,calc(var(--s)*.14))}
 theme-switch .names i{font-style:normal;transition:opacity .25s}
-theme-switch[data-mode]:not([data-dark]) .names i+i,theme-switch[data-dark] .names i:first-child{opacity:.45}
+theme-switch:not([data-dark]) .names i+i,theme-switch[data-dark] .names i:first-child{opacity:.45}
+theme-switch .tq-made[data-small] .names{inset:0 0 0 auto;height:auto;translate:none;width:calc(var(--s)*1.35);display:grid;align-items:center;font-size:calc(var(--s)*.37)}
+theme-switch .tq-made[data-small] .names i{grid-area:1/1}
+theme-switch:not([data-dark]) [data-small] .names i+i,theme-switch[data-dark] [data-small] .names i:first-child{opacity:0}
 theme-switch .tq-made.mercury:focus-visible{border-radius:99px}
 theme-switch .tq-made.glass{display:grid;grid-template-columns:repeat(3,1fr);font-weight:500}
+theme-switch .tq-made .lens{position:absolute;left:0;top:0;border-radius:99px;pointer-events:none}
 theme-switch .tq-made label{cursor:pointer;display:grid}
 theme-switch .tq-made.glass input:focus-visible+span{outline-color:var(--ring,#4c8dff)}
 theme-switch .tq-made.glass span{color:transparent;border-radius:99px;margin:calc(var(--s)*.055);overflow:hidden}
@@ -46,6 +51,11 @@ theme-switch .tq-made.dial label:hover,theme-switch .tq-made.dial label:has(:che
 theme-switch .tq-made.dial [data-v=light]{right:calc(50% + var(--s)*.4);top:calc(var(--s)*.33)}
 theme-switch .tq-made.dial [data-v=dark]{left:calc(50% + var(--s)*.4);top:calc(var(--s)*.33)}
 theme-switch .tq-made.dial [data-v=system]{left:50%;bottom:calc(var(--s)*.9);translate:-50% 0}
+
+theme-switch .tq-made.dial[data-small] .grip{left:calc(var(--s)*.5);width:var(--s);height:var(--s);translate:-50% 0}
+theme-switch .tq-made.dial[data-small] label{inset:0 0 0 auto;translate:none;width:calc(var(--s)*1.35);padding:0;align-items:center;font-size:calc(var(--s)*.37);opacity:0;pointer-events:none}
+theme-switch .tq-made.dial[data-small] label:has(:checked){opacity:1}
+theme-switch .tq-made.rocker{font-weight:600}
 
 /* button: the sun draws its rays in and a moon is bitten out of it */
 theme-switch .tq-button{width:var(--s);height:var(--s);border-radius:50%;transition:background .2s,scale .25s var(--glide)}

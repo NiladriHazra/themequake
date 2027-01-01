@@ -7,7 +7,7 @@ in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 
 const HEAD = `#version 300 es
 precision highp float;precision highp int;
-uniform vec2 res,mid,lean;uniform float unit,x,y,night,press,time;uniform int fine,edge;uniform vec3 ink;uniform vec2 pts[14];uniform sampler2D words;
+uniform vec2 res,mid,lean;uniform float unit,x,y,night,press,time,tiny;uniform int fine,edge;uniform vec3 ink;uniform vec2 pts[14];uniform sampler2D words;
 out vec4 o;
 float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
 float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return min(max(q.x,max(q.y,q.z)),0.)+length(max(q,0.))-r;}
@@ -155,7 +155,7 @@ export function draw(name, to, s, still) {
   const { at } = it;
   gl.uniform2f(at("mid"), s.mid[0], h - s.mid[1]);
   gl.uniform1f(at("unit"), s.unit);
-  for (const k of ["x", "y", "night", "press", "time"]) gl.uniform1f(at(k), s[k] ?? 0);
+  for (const k of ["x", "y", "night", "press", "time", "tiny"]) gl.uniform1f(at(k), s[k] ?? 0);
   gl.uniform2f(at("res"), w, h);
   gl.uniform2f(at("lean"), s.lean[0], s.lean[1]);
   gl.uniform3fv(at("ink"), s.ink ?? [0, 0, 0]);

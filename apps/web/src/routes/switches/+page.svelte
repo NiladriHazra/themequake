@@ -47,7 +47,7 @@
   <section>
     <div class="head">
       <h2 class="title">Small enough for a header</h2>
-      <p>The same twelve, 34 to 54 pixels high. Set <code>--switch-size</code> to what your page needs.</p>
+      <p>The same ten, 34 to 40 pixels high. At this size each one is drawn again, simpler and bolder. Set <code>--switch-size</code> to what your page needs.</p>
     </div>
     <ul class="row">
       {#each looks as l (l.look)}<li><Look {l} {ready} small /></li>{/each}
@@ -92,7 +92,7 @@
   }
   .row {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
   }
   section {
