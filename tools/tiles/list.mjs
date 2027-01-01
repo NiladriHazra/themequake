@@ -73,6 +73,13 @@ iron-filings|Drill_01|20|l|rammetto|#2f6df0|#ffffff|#0d1b4d|#d6e2ff|#6f9cff|Spar
 star-chart|dutch_ship_medium|60|l|instrument|#f0d6a0|#3b240a|#14213f|#ffe9bf|#8fb4ff|Long Way|Ships,Charts,Crew|Turn left<br>at Orion|Slow crossings, no signal, good soup.|Climb aboard|108
 glitch|security_camera_01|30|l|schibsted|#ff6f4a|#3d0b02|#3a0d1c|#ffd0c0|#ff7a5a|Blink|Cameras,Locks,Help|We saw<br>nothing|Security, with excellent manners.|Look away|96
 ticker|cardboard_box_01|30|l|bagel|#57c98a|#07321c|#0d2f2c|#c8ffdf|#6affb0|Doorstep|Send,Track,Prices|Left with<br>a neighbour|We did knock. Twice, in fact.|Track it|72
+ringfall|dartboard|15|l|schibsted|#ff8a3c|#421300|#3a1232|#ffd6b8|#ff9a5a|Oche|Boards,Rounds,Tables|Close<br>enough|A darts bar for generous scorers.|Have a throw|100
+clockwork|portable_generator|25|l|familjen|#7bcf9a|#0d3a22|#10302f|#cdf7dc|#7affb0|Plan B|Engines,Hire,Help|Starts on<br>the third pull|Generators with a sense of timing.|Give it a go|70
+cube-turn|wooden_crate_01|30|l|rammetto|#8f7bff|#170a4f|#1f1550|#ddd5ff|#a890ff|Dockside|Crates,Ropes,Storage|This way<br>up|Or that way. It is a very strong box.|Ship it|74
+carousel|postcard_set_01|0|l|gloock|#f6a9c0|#5a0f30|#36123a|#ffd2e0|#ff8ac0|Elsewhere|Places,Cards,Stamps|Wish you<br>were here|Postcards, actually sent by post.|Send one|84
+thunderhead|fishermans_hat|20|l|bagel|#8cc3ea|#0e3350|#142447|#d5ecff|#7ac0ff|Brim|Hats,Sizes,Weather|Hold on<br>to it|Hats for places with opinions.|Try it on|100
+first-snow|plastic_thermos|20|l|dm|#e0524a|#fff1e6|#3a0e1c|#ffd0c6|#ff8a7a|Out There|Walks,Huts,Kit|Pack<br>a flask|You will be glad of it by three.|Wrap up|116
+diff|standing_chalkboard_01|20|l|instrument|#ff9a72|#471103|#38152a|#ffd5c2|#ff9a7a|Red Pen|Edits,Rates,Hello|Say it<br>shorter|We fix sentences. This one was longer.|Cut it|116
 tone|dining_chair_02|30|l|instrument|#cfc6ba|#2a231b|#29242a|#eae2d6|#d0a8ff|Four Legs|Chairs,Wood,Makers|It's just<br>a chair|But look at it.|See all four|108
 `;
 export const pages = Object.fromEntries(

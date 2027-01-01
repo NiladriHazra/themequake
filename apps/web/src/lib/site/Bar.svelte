@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  // where to go on the left and the theme switch on the right, which stay with you
+  // where to go on the left and the code and the theme switch on the right, which stay with you
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
   import Stars from "$lib/site/Stars.svelte";
 
   // another page brings its own switch
   let { at, children }: { at?: "switches"; children?: Snippet } = $props();
+  let wide = $state(68);
 </script>
 
 <header>
@@ -17,9 +18,9 @@
   </nav>
   <div class="brand">
     <a class="serif" href="/"><Logo size={24} />Themequake</a>
-    <Stars />
   </div>
-  <div class="theme">{#if children}{@render children()}{:else}<Switch />{/if}</div>
+  <div class="code" style:right="calc(var(--edge) + {wide + 10}px)"><Stars /></div>
+  <div class="theme" bind:clientWidth={wide}>{#if children}{@render children()}{:else}<Switch />{/if}</div>
 </header>
 
 <style>
@@ -33,7 +34,6 @@
     padding: 4px;
     border-radius: 8px;
     background: var(--bar);
-    backdrop-filter: blur(40px) saturate(1.4);
   }
   nav a {
     display: flex;
@@ -45,6 +45,11 @@
   }
   nav a:hover {
     background: var(--bar);
+  }
+  .code {
+    position: fixed;
+    z-index: 10;
+    top: calc(var(--edge) + 4px);
   }
   .theme {
     position: fixed;
@@ -77,20 +82,12 @@
       display: flex;
       padding: 0 12px;
     }
-    /* the small logo is in the bar, so only GitHub is left, next to it */
+    /* the small logo is in the bar */
     .brand {
-      left: 268px;
-      translate: none;
-    }
-    .brand .serif {
       display: none;
     }
   }
   @media (max-width: 760px) {
-    .brand {
-      left: auto;
-      right: calc(var(--edge) + 84px);
-    }
     nav a:not(.home) {
       padding: 0 8px;
     }
@@ -101,7 +98,7 @@
     }
   }
   @media (max-width: 348px) {
-    .brand {
+    .code {
       display: none;
     }
   }

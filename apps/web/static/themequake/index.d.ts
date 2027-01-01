@@ -75,7 +75,7 @@ export interface Pictures {
 export interface Film {
   (t: number, seconds?: number, shutter?: number): void;
   /** Draws a few moments very small, so the first real one is not late. */
-  warm(): Film;
+  warm(stop?: () => boolean): Promise<Film>;
   onto(to: CanvasRenderingContext2D): void;
   free(): void;
 }

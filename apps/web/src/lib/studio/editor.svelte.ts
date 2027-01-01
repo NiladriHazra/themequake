@@ -3,7 +3,7 @@
 import { replaceState } from "$app/navigation";
 import { scene, type Control, type Film, type Setting } from "$themequake/index.js";
 import { picture, stage as kit } from "$themequake/core/gl.js";
-import { work } from "$themequake/core/show.js";
+import { rested, watch, work } from "$themequake/core/show.js";
 import { calm } from "$themequake/core/page.js";
 import { surfaces } from "$themequake/core/words.js";
 import { effects, find, type Entry } from "$lib/effects";
@@ -64,7 +64,6 @@ export class Editor {
   #dirty = true;
   /** When the last moving picture was drawn. 0 once a full-size one has taken its place. */
   #rough = 0;
-  #late: boolean[] = [];
   #goal: number | null = null;
   #rest = 0;
   #last = 0;
@@ -146,7 +145,7 @@ export class Editor {
     try {
       const film = await this.#film(half, this.opts, set.dpr);
       // the first look is small and unseen, so the one that counts is not late
-      if (!this.ready) film.warm();
+      if (!work(this.id).known) await film.warm(() => this.#gone);
       if (this.#gone) return film.free();
       this.#films[half]?.free();
       this.#films[half] = film;
@@ -194,13 +193,16 @@ export class Editor {
           this.x = half ? 0 : 1;
           this.#rest = REST;
           if (!this.loop) this.stop();
-        } else this.x = next;
+          rested(work(this.id));
+        } else {
+          this.x = next;
+          if (this.slow === 1) watch(work(this.id), real);
+        }
         this.#dirty = true;
       }
     }
     const now = this.x >= 1 ? 1 : 0;
     const film = this.#films[now];
-    if (this.playing) this.#pace(real);
     // what stands still is drawn once more at full size, however small this computer needs it while it moves
     const sharp = !this.#dirty && !this.playing && this.#rough > 0 && time - this.#rough > 140;
     if (film && (this.#dirty || sharp)) {
@@ -221,14 +223,6 @@ export class Editor {
       else this.#work();
     }
   };
-  /** Frames that keep coming late ask for a smaller picture while it moves. */
-  #pace(real: number) {
-    this.#late.push(real > 0.0215 && real < 0.2);
-    if (this.#late.length < 24) return;
-    const mine = work(this.id);
-    if (this.#late.filter(Boolean).length > 8) mine.step = Math.min(4, mine.step + 1);
-    this.#late = [];
-  }
   #work() {
     if (this.#working) return;
     const next = this.#jobs.entries().next().value;
@@ -287,10 +281,6 @@ export class Editor {
     });
     return () => this.#jobs.delete(key);
   }
-  get can() {
-    return !!this.#set;
-  }
-
   play() {
     if (this.broken) return;
     this.#goal = null;
@@ -364,8 +354,7 @@ export class Editor {
     this.opts = { ...this.e.fx.defaults, speed: this.opts.speed ?? 1, ...set };
     this.#renew();
   }
-  reset(keys?: string[]) {
-    if (!keys) return (this.opts = { ...this.e.fx.defaults }), this.put(null);
+  reset(keys: string[]) {
     this.opts = { ...this.opts, ...Object.fromEntries(keys.map((k) => [k, this.e.fx.defaults[k]!])) };
     this.#renew();
   }
