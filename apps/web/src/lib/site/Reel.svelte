@@ -11,9 +11,9 @@
   import Film from "$lib/site/Film.svelte";
   import { stage } from "$lib/stage.svelte";
 
-  // the strongest lies open in the middle, with the next ones on both sides of it
+  // the strongest lies open, the next ones follow to its right, and the last few wait on its left
   let { best }: { best: Entry[] } = $props();
-  const list = $derived(best.reduce<Entry[]>((to, e, i) => (i % 2 ? [...to, e] : [e, ...to]), []));
+  const list = $derived([...best.slice(-3), ...best.slice(0, -3)]);
   const first = $derived(list.indexOf(best[0]!));
   let track: HTMLElement;
   let now = $state(untrack(() => first));

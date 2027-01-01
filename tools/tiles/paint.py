@@ -24,9 +24,13 @@ L=np.array([.3,.55,.15],np.float32)
 
 def rockets():
     # the launch by day
-    p=load('a',0,60); save('page-turner-day.png',p)
+    p=load('a',0,60)
+    # the deep blue of it becomes the blue of a morning
+    blue=soft(ss(.0,.10,p[...,2]-p[...,0]),2)*(1-ss(.35,.75,p@L)); k=np.clip((p@L)/.30,0,1.3)[...,None]; g=yy[...,None]
+    dawn=(np.array([.42,.68,.92])*(1-g)+np.array([.80,.88,.93])*g)*(.80+.24*k)
+    was=p; p=mix(p,np.clip(dawn,0,1),blue[...,None]*.92); save('page-turner-day.png',p)
     d=(230-60)/1944
-    cool=p[...,2]-p[...,0]
+    cool=was[...,2]-was[...,0]
     m=soft(1-ss(.02,.13,cool),1)
     col=np.maximum(np.maximum(ss(.465,.475,xx)*(1-ss(.56,.60,xx)),np.maximum(ss(.268,.274,xx)*(1-ss(.303,.308,xx))*ss(.46,.475,yy),ss(.288,.290,xx)*(1-ss(.302,.304,xx))*ss(.32,.33,yy))),ss(.622,.628,xx)*(1-ss(.702,.708,xx)))
     col=np.maximum(col,poly([(.69,.28+d),(.78,.285+d),(.78,.33+d),(.69,.33+d)]))
@@ -62,7 +66,7 @@ def kuwahara(p,r):
             else: k=v<best; best=np.where(k,v,best); out=np.where(k[...,None],c,out)
     return out
 raw=np.asarray(Image.open(f'{SRC}/c.png').convert('RGB').crop((2150,40,3240,653)).resize((W,H),Image.LANCZOS),np.float32)/255@L
-strokes=np.clip(raw/G(raw,14)-1,-.16,.16)*.8          # the brushwork of an empty sky
+brush=strokes=np.clip(raw/G(raw,14)-1,-.16,.16)*.8          # the brushwork of an empty sky
 def cloud(x,y,w,h,flip=False,size=(1,1),key=(.20,.40),mid=False):
     i=Image.open(f'{SRC}/b.png').convert('RGB').crop((x,y,x+w,y+h)).resize((int(W*size[0]),int(H*size[1])),Image.LANCZOS)
     if flip:i=i.transpose(Image.FLIP_LEFT_RIGHT)
@@ -111,6 +115,7 @@ def hills(seed,C,n=4,low=.52):
         d=yy-y[None]; lit=np.exp(-np.maximum(d,0)/.045)*.55+.30*(1-f)+.10; col=ramp(np.clip(lit+strokes*.8,0,1),C['near']); out.append((col,ss(0,.003,d)))
     return out
 def world(p,day):
+    global strokes; strokes=brush*(.4 if day else .8)     # a bright sky shows every stroke
     C={k:[hexed(c) for c in v] if isinstance(v,list) else v for k,v in palette(p,day).items()}; seed=sum(map(ord,p['id'])); r=np.random.default_rng(seed); kind=p.get('world','clouds'); sun=p.get('sunAt',[.5,.5])
     base=ramp(np.clip(yy*1.1+strokes*.5,0,1),C['sky'])*(1+strokes*.8)[...,None]; dump=np.zeros((H,W),np.float32); d=np.hypot((xx-sun[0])*1.78,yy-sun[1])
     flip=bool(seed%2); big=(0,880,1500,1360)
@@ -132,6 +137,8 @@ def world(p,day):
     for col,a in hs[:2]: lay(base,dump,col,a)
     front[:]=base
     h,cx,bottom=p.get('at',[.8,.5,1.02]); t,a=thing(f"{CUT}/{p['id']}-{'day' if day else 'night'}.png",h,cx,bottom,None,p.get('lift',1.0),p.get('wide',.62))
+    # the light of the world comes up onto it from below, so white things keep their form
+    low=ss(bottom-h,bottom,yy)[...,None]; t=t*mix(np.float32(1),np.clip(mix(hx(C['near'][1]),hx('#ffffff'),.25),0,1),low*(.75 if day else .35))
     if kind=='plume':
         g=grey('d',820,1290,1760,950,(int(W*p.get('jet',.34)),int(H*.62))); gh,gw=g.shape; ex=np.linspace(-1,1,gw)[None]; ey=np.linspace(0,1,gh)[:,None]
         al=ss(1,.55,np.abs(ex)/(.62+.38*ey))*ss(0,.10,ey)*ss(.12,.42,g); put(front,m,(np.clip(g*1.05+np.exp(-(ex/.35)**2)*(1-ey)*.5,0,1),al),(cx-gw/W/2,bottom-.06),[C['near'][1],hexed(mix(hx(C['near'][2]),hx('#ff9a4a'),.35)),'#ffd58a','#fffdf2'],(.2,.85))

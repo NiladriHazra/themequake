@@ -16,7 +16,7 @@
   const words = TITLE.split(" ");
   const ID = "hammerfall";
   // it fills its canvas, with room left to turn in
-  const FIT = { big: 1.3, up: 0.015, x: -0.02 };
+  const FIT = { big: 1.24, up: 0.03, x: -0.015 };
 
   let box: HTMLElement;
   let head: HTMLElement;
@@ -233,9 +233,11 @@
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     };
   });
+  // a page that has only just changed is left alone for a moment
+  let still = 0;
   const aim = (ev: PointerEvent) => {
     // the page sliding away under a still pointer also counts as a move, but of no distance
-    if (ev.pointerType !== "mouse" || !(ev.movementX || ev.movementY)) return;
+    if (ev.pointerType !== "mouse" || !(ev.movementX || ev.movementY) || performance.now() < still) return;
     const o = box.getBoundingClientRect();
     const at: [number, number] = [ev.clientX - o.left, ev.clientY - o.top];
     const by = mouse ? [at[0] - mouse[0], at[1] - mouse[1]] : [0, 0];
@@ -257,8 +259,9 @@
   const taken = $derived(stage.running || stage.held);
   $effect.pre(() => {
     if (!taken) return;
+    hot?.out();
     // whatever was still warm cools down, and no ember starts on a page that has only just come to rest
-    return () => ((walks = 1), wake());
+    return () => ((walks = 1), (mouse = null), (still = performance.now() + 1400), wake());
   });
   const press = (ev: PointerEvent) => {
     if (thing.contains(ev.target as Node)) return;
