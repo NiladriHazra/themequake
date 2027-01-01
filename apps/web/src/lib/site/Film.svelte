@@ -76,7 +76,7 @@
   onMount(() => {
     if (calm()) return;
     const e = find(id)!;
-    const eye = new IntersectionObserver(([x]) => (stage.sight(e, x!.intersectionRatio > 0.6), (inside = !gone && x!.intersectionRatio > 0.6)), { threshold: [0, 0.6, 0.61] });
+    const eye = new IntersectionObserver(([x]) => (stage.sight(self, x!.intersectionRatio > 0.6 ? e : null), (inside = !gone && x!.intersectionRatio > 0.6)), { threshold: [0, 0.6, 0.61] });
     eye.observe(film);
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
@@ -89,7 +89,7 @@
     if (mouse) for (const k of ["pointerenter", "pointerleave"]) host?.addEventListener(k, aim);
     return () => {
       eye.disconnect();
-      stage.sight(e, false);
+      stage.sight(self, null);
       seen(self, false);
       if (over) point(self, false);
       for (const k of ["pointerenter", "pointerleave"]) host?.removeEventListener(k, aim);

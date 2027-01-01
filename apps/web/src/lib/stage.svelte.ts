@@ -100,13 +100,13 @@ class Stage {
     if (!this.running && !this.held && !this.panel && !calm()) e.fx().warm().catch(() => {});
   }
   /** It is on screen, or no longer: what can be seen is got ready in quiet moments. */
-  #sight = new Set<Entry>();
+  #sight = new Map<object, Entry>();
   #look = 0;
-  sight(e: Entry, yes: boolean) {
-    if (yes === this.#sight.has(e)) return;
-    yes ? this.#sight.add(e) : this.#sight.delete(e);
+  sight(film: object, e: Entry | null) {
+    if (!!e === this.#sight.has(film)) return;
+    e ? this.#sight.set(film, e) : this.#sight.delete(film);
     clearTimeout(this.#look);
-    this.#look = window.setTimeout(() => calm() || early([...this.#sight].map((s) => s.fx())), 400);
+    this.#look = window.setTimeout(() => calm() || early([...new Set(this.#sight.values())].map((s) => s.fx())), 400);
   }
   /** Plays it on this page. With the panel open it is loaded into that instead. */
   async show(id: string, ev: MouseEvent) {
