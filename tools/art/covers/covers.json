@@ -15,7 +15,6 @@
   "sentinel": { "words": ["Senti", "nel"], "say": "Thrown once.", "day": ["#d08a00", "#0e0700", "#ffdf80", "#2f1a02"], "night": ["#0e0700", "#d08a00", "#2f1a02", "#ffdf80"], "t": [0.71, 0.71], "opts": { "size": 1.15 } },
   "joyride": { "words": ["Joy", "Ride"], "say": "Back by never.", "day": ["#dc0a28", "#120003", "#ff6a50", "#38060d"], "night": ["#120003", "#dc0a28", "#38060d", "#ff6a50"], "t": [0.46, 0.46], "opts": { "size": 1.6 } },
   "paint-job": { "words": ["Paint", "Job"], "say": "One coat.", "day": ["#ff3d12", "#130300", "#ff9468", "#390d02"], "night": ["#130300", "#ff3d12", "#390d02", "#ff9468"], "t": [0.55, 0.55], "opts": { "strips": 3 } },
-  "chomp": { "words": ["Chomp"], "say": "Ate the lot.", "day": ["#1216f0", "#00020f", "#5a7cff", "#060c40"], "night": ["#00020f", "#1216f0", "#060c40", "#5a7cff"], "t": [0.28, 0.28], "opts": { "lanes": 2 } },
   "meteor": { "words": ["Met", "eor"], "say": "Look up.", "day": ["#ff3c00", "#0c0200", "#ffc26a", "#2a0802"], "night": ["#0c0200", "#ff3c00", "#2a0802", "#ffc26a"], "t": [0.34, 0.34], "opts": { "size": 1.6 } },
   "dusk": { "words": ["Dusk"], "say": "Slowly, then all at once.", "day": ["#b83a7c", "#100310", "#ffa673", "#34102c"], "night": ["#100310", "#b83a7c", "#34102c", "#ffa673"], "t": [0.47, 0.47] },
   "sundae": { "words": ["Sun", "dae"], "say": "Extra sauce.", "day": ["#cc0e48", "#120006", "#ff8fa9", "#380416"], "night": ["#120006", "#cc0e48", "#380416", "#ff8fa9"], "t": [0.36, 0.36] },
