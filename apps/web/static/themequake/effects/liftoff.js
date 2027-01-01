@@ -14,12 +14,14 @@ void main(){ float asp=u_size.x/u_size.y; float age=max(u_t-a_to.w,0.); float si
   // the face of each cloud turns over as it goes, up the front and back over the top
   vec2 go=vec2(side*(p.x*side+far*.5),-p.y*.5-up*.4); v_roll=a_id.zw*7.3-go*.42-vec2(side*.08,-.15)*u_sec*(.5+a_id.x); 
   gl_Position=vec4(v_p/vec2(asp,1.),0.,1.); if(age<=0.||c>=1.) gl_Position=vec4(3.,3.,0.,1.); }`;
+// the same bumps, softened, with their slopes worked out once: the height, which way it leans, and a streaky mark for the brush
+const SOFT = `uniform sampler2D u_bumps; float L1(vec2 u){ return textureLod(u_bumps,u,3.2).x; }
+void main(){ vec2 u=v_uv; float e=.020; o=vec4(L1(u),L1(u+vec2(e,0.))-L1(u-vec2(e,0.)),L1(u+vec2(0.,e))-L1(u-vec2(0.,e)),textureLod(u_bumps,u,2.9).y); }`;
 // one light, in the flame. near it the smoke is pale gold, further off it goes orange, then rose. the edges are thin, so the light comes through them
 const PUFFED = `in vec2 v_q,v_roll,v_p; in vec4 v_s; uniform sampler2D u_tile; uniform vec3 u_lamp,u_fire,u_plume; uniform float u_power,u_cool,u_brush;
-float L1(vec2 u,float l){ return textureLod(u_tile,u,l).x; }
 void main(){ float d=length(v_q); if(d>1.25) discard; float r=v_s.z; vec2 uv=v_roll*.6+v_q*(.15+.34*r)*(.75+.5*v_s.x); uv+=.020*vec2(sin(uv.y*17.+v_s.x*6.),sin(uv.x*15.+v_s.x*9.));
   // big soft swellings first, and only a little of the small stuff
-  float far=length(u_lamp-vec3(v_p,.1)); float crisp=mix(.55,.16,ss(.5,2.2,far))*(1.-.5*u_cool); float big=L1(uv,3.6),sm=L1(uv*1.9+.3,2.4); float e1=.020; vec2 gb=vec2(L1(uv+vec2(e1,0.),3.6)-L1(uv-vec2(e1,0.),4.3),L1(uv+vec2(0.,e1),3.6)-L1(uv-vec2(0.,e1),3.6)); vec2 gs=vec2(L1(uv*1.9+vec2(.3+e1,.3),2.4)-L1(uv*1.9+vec2(.3-e1,.3),3.2),L1(uv*1.9+vec2(.3,.3+e1),2.4)-L1(uv*1.9+vec2(.3,.3-e1),2.4));
+  float far=length(u_lamp-vec3(v_p,.1)); float crisp=mix(.55,.16,ss(.5,2.2,far))*(1.-.5*u_cool); vec4 B=textureLod(u_tile,uv,0.),S=textureLod(u_tile,uv*1.9+.3,0.); float big=B.x,sm=S.x; vec2 gb=B.yz,gs=S.yz;
   float e=1.-d+(big-.60)*1.05+(sm-.60)*.34; float al=ss(0.,mix(.46,.80,v_s.y),e-v_s.y*1.25); al*=al*(3.-2.*al); al*=v_s.w*ss(1.25,.95,d); if(al<=.002) discard;
   float z=sqrt(max(1.-d*d*.62,.05)); vec3 N=normalize(vec3(v_q*1.15-gb*3.8-gs*2.8*crisp,z)); 
   vec3 l=u_lamp-vec3(v_p,.05+.3*r*z); l/=length(l); float fall=1./(1.+pow(far/1.10,2.2)); float face=ss(-.45,1.,dot(N,l)); float warm=u_power*fall; 
@@ -31,7 +33,7 @@ void main(){ float d=length(v_q); if(d>1.25) discard; float r=v_s.z; vec2 uv=v_r
   // thin edges glow
   float thin=ss(.55,.0,e); c=mix(c,hot*1.15,thin*.55*sat(warm*1.6)); c+=u_plume*.10*warm*thin; c=mix(c,mix(vec3(.86,.77,.77),vec3(.97,.92,.88),sun),thin*.6*u_cool); 
   // strokes that follow the cloud round
-  float an=atan(v_q.x,-v_q.y)/TAU; float st=textureLod(u_tile,vec2(an+v_s.x,d*.95+v_s.x*7.),2.9).y-.56; c*=1.+st*.20*u_brush*(.5+.5*al); 
+  float an=atan(v_q.x,-v_q.y)/TAU; float st=textureLod(u_tile,vec2(an+v_s.x,d*.95+v_s.x*7.),0.).w-.56; c*=1.+st*.20*u_brush*(.5+.5*al); 
   o=vec4(min(c,1.)*al,al); }`;
 const PAINT = `uniform sampler2D u_smoke; uniform float u_r,u_y,u_brush,u_gone,u_long; uniform vec3 u_plume,u_fire;
 vec4 cloud(vec2 p){ vec2 P=toP(p); vec4 m=texture(u_smoke,vec2(P.x,u_size.y-P.y)/u_size); m.rgb/=max(m.a,1e-3); m.a=1.-pow(1.-min(m.a,1.),1.+7.*ss(.55,.61,t)*ss(.75,.67,t)); return m; }
@@ -79,7 +81,7 @@ export default define({
     brush: { label: "Brush", min: 0, max: 2, step: 0.05, value: 1 },
     smoke: { label: "Smoke", min: 0.6, max: 1.6, step: 0.05, value: 1 },
   },
-  make: (gl) => ({ tile: quad(gl, TILE), puff: solid(gl, PUFF, PUFFED), paint: painted(gl, PAINT), skin: null }),
+  make: (gl) => ({ tile: quad(gl, TILE), soft: quad(gl, SOFT), puff: solid(gl, PUFF, PUFFED), paint: painted(gl, PAINT), skin: null }),
   scene({ k, gl, tools, full, mesh, w, h, opts }) {
     const asp = w / h;
     const R = Math.min(0.37, asp * 0.6);
@@ -89,7 +91,7 @@ export default define({
     const low = -1.06 - top;
     const climb = (t) => low + (1.2 + R * 0.5 - low) * (Math.max(t - 0.015, 0) / (gone - 0.015)) ** 1.5;
     // the smoke is soft, so it is worked out at a fixed, modest size however sharp the screen is
-    const W = Math.round(Math.min(960, w * 0.72));
+    const W = Math.round(Math.min(640, w * 0.5 + 120));
     const H = Math.round(W / asp);
     const lit = target(gl, W, H);
     // a cloud for every part of the page, in three sizes. the low ones stand in front
@@ -126,15 +128,24 @@ export default define({
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        tools.skin = { tex, fbo, w: 512, h: 512, free: () => (gl.deleteTexture(tex), gl.deleteFramebuffer(fbo)) };
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        into({ fbo, w: 512, h: 512 });
+        tools.tile(base);
+        full.draw();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        tools.skin = target(gl, 256, 256);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
         into(tools.skin);
-        tools.tile(base);
+        tools.soft({ ...base, u_bumps: tex });
         full.draw();
-        gl.bindTexture(gl.TEXTURE_2D, tools.skin.tex);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.deleteTexture(tex);
+        gl.deleteFramebuffer(fbo);
       }
       const y = climb(t);
       const u = { ...base, u_r: R, u_y: y, u_gone: gone, u_brush: opts.brush, u_plume: hex(opts.plume), u_fire: hex(opts.fire), u_tile: tools.skin.tex };
