@@ -94,4 +94,198 @@ export const presets: Record<string, Preset[]> = {
     { name: "Baby", set: { size: 0.6, sag: 0.4, swing: 1.8 } },
     { name: "Heavy", set: { size: 1.5, sag: 2.2, wood: "#5a3a28" } },
   ],
+  iris: [
+    { name: "Plain", set: { bend: 0, soft: 0.3 } },
+    { name: "Big lens", set: { bend: 2.6, soft: 2.4 } },
+  ],
+  dusk: [
+    { name: "Dawn", set: { light: "#ffc7d6", warm: 1.3, soft: 1.5, tilt: -0.4 } },
+    { name: "Plain", set: { light: "#ffffff", warm: 0, soft: 0.8, tilt: 0 } },
+  ],
+  "soft-focus": [
+    { name: "Blink", set: { blur: 0.5, breath: 0, speed: 1.6 } },
+    { name: "Dreamy", set: { blur: 2.2, breath: 2.4, speed: 0.7 } },
+  ],
+  "page-turner": [
+    { name: "Old atlas", set: { one: "#2f6f6a", two: "#e9d9b0", curl: 1.5, pattern: 1 } },
+    { name: "Flat colour", set: { one: "#3f5bff", two: "#ff8fc4", pattern: 0, lean: 1.5 } },
+  ],
+  origami: [
+    { name: "Crane", set: { paper: "#f6f1e4", size: 1.5, wave: 0.9, lift: 0.5 } },
+    { name: "Confetti", set: { paper: "#5b7cff", size: 0.55, wave: 2.4 } },
+  ],
+  "block-drop": [
+    { name: "Handheld", set: { a: "#9bbc0f", b: "#6f9410", c: "#306230", d: "#1d4a1d", shine: 0.5 } },
+    { name: "Big bricks", set: { size: 1.7, shine: 1.6 } },
+  ],
+  "first-bloom": [
+    { name: "Daisies", set: { a: "#ffffff", b: "#ffd23f", c: "#fff3c9", petals: 9, size: 0.8 } },
+    { name: "Midnight", set: { a: "#3b2f8f", b: "#8f6bff", c: "#1f6f8b", size: 1.4, turn: 2 } },
+  ],
+  sundown: [
+    { name: "Arctic", set: { sun: "#f4fbff", near: "#8fe0e6", far: "#23408f", bands: 7 } },
+    { name: "Desert", set: { sun: "#fff0c2", near: "#ffb03b", far: "#b3262e", bands: 3, size: 1.5, wave: 0.4 } },
+  ],
+  sundae: [
+    { name: "Chocolate", set: { sauce: "#5a2a18", wide: 1.3, gloss: 1.4 } },
+    { name: "Honey", set: { sauce: "#f0a01c", bits: 0, gloss: 1.8, thick: 0.7 } },
+  ],
+  bubblegum: [
+    { name: "Mint", set: { gum: "#4fd8b4", thin: 1, wobble: 1.8 } },
+    { name: "Grape", set: { gum: "#7a4dff", thin: 0.3, strands: 1.8 } },
+  ],
+  "paint-job": [
+    { name: "In a hurry", set: { strips: 3, rough: 2, wet: 1.8, speed: 1.4 } },
+    { name: "Tidy", set: { strips: 7, rough: 0.2, grip: "#2f6bff" } },
+  ],
+  "pop-art": [
+    { name: "Blueprint", set: { a: "#2b5cff", b: "#bfe3ff", line: "#0b1440", spikes: 18 } },
+    { name: "Only dots", set: { burst: 0, dot: 1.8 } },
+  ],
+  hairline: [
+    { name: "Laser", set: { light: "#ff3b3b", lean: 0, glow: 1.6 } },
+    { name: "Moonbeam", set: { light: "#9fc4ff", lean: 0.4, glow: 0.7 } },
+  ],
+  mercury: [
+    { name: "Rose gold", set: { metal: "#ffc9b0", ripple: 0.6 } },
+    { name: "Thin film", set: { thick: 0.5, beads: 0.3, ripple: 1.6 } },
+  ],
+  "pin-screen": [
+    { name: "Brass", set: { metal: "#ffd58a", size: 1.4, tone: 0.5 } },
+    { name: "Bare steel", set: { tone: 0, tall: 1.6 } },
+  ],
+  sheet: [
+    { name: "Square", set: { round: 0, dim: 0.6 } },
+  ],
+  kintsugi: [
+    { name: "Silver", set: { gold: "#dfe6ef", size: 0.8 } },
+    { name: "Big pieces", set: { size: 1.7, wide: 1.8 } },
+  ],
+  "fluted-glass": [
+    { name: "Wide reed", set: { ribs: 2.2, bend: 1.3 } },
+    { name: "Amber", set: { tint: "#ffdca8", wide: 0.6 } },
+  ],
+  tone: [
+    { name: "Half way", set: { depth: 0.7 } },
+  ],
+  aurora: [
+    { name: "Solar storm", set: { low: "#ff4d6d", mid: "#ff8f3d", top: "#7a3bff", glow: 1.2 } },
+    { name: "Faint", set: { glow: 0.55, rays: 0.6, tall: 1.5 } },
+  ],
+  redaction: [
+    { name: "Classified", set: { match: 0, bar: "#0b0b0c", edge: 0 } },
+    { name: "Marker", set: { match: 0, bar: "#ff5a36" } },
+  ],
+  split: [
+    { name: "Flat", set: { deep: 0 } },
+  ],
+  basalt: [
+    { name: "Sandstone", set: { stone: "#c9a27a", size: 1.5 } },
+    { name: "Shallow", set: { tall: 0.45, size: 0.7, wave: 1.8 } },
+  ],
+  louvre: [
+    { name: "Shutters", set: { slats: 0.5, shade: 1.4 } },
+    { name: "All at once", set: { wave: 0 } },
+  ],
+  "read-through": [
+    { name: "Soft", set: { ease: 0.8 } },
+  ],
+  "flip-card": [
+    { name: "Close up", set: { lift: 0.5, round: 0.03 } },
+  ],
+  "pixel-settle": [
+    { name: "Fine", set: { size: 4, grid: 0 } },
+  ],
+  aperture: [
+    { name: "Brass", set: { metal: "#a8783a", blades: 7 } },
+    { name: "Twelve blades", set: { blades: 12, turn: 1.6 } },
+  ],
+  darkroom: [
+    { name: "Amber lamp", set: { lamp: "#ff9a1f" } },
+    { name: "Still bath", set: { bath: 0.2, grain: 1.4 } },
+  ],
+  "ink-drop": [
+    { name: "Crimson", set: { ink: "#a3123a" } },
+    { name: "Slow smoke", set: { ink: "#5b6270", curl: 1.6, dense: 0.6 } },
+  ],
+  "ice-over": [
+    { name: "Big crystals", set: { size: 1.8 } },
+    { name: "Hoarfrost", set: { size: 0.6, thick: 1.4, frost: "#f2f6ff" } },
+  ],
+  marbling: [
+    { name: "Endpaper", set: { one: "#7a1f2b", two: "#21402f", three: "#c8a04a", comb: 0.7 } },
+    { name: "No paint", set: { paint: 0 } },
+  ],
+  kaleidoscope: [
+    { name: "Ten mirrors", set: { mirrors: 10 } },
+    { name: "Triangle", set: { mirrors: 3, turn: 0.6 } },
+  ],
+  neon: [
+    { name: "Open late", set: { tube: "#ff5a1f", second: "#ffd23d" } },
+    { name: "One colour", set: { tube: "#7dff6a", second: "#7dff6a", flicker: 0 } },
+  ],
+  "window-light": [
+    { name: "Tall window", set: { panes: 1, soft: 0.6 } },
+    { name: "Cold morning", set: { sun: "#dfe8ff", moon: "#7f9cff", panes: 3 } },
+  ],
+  tide: [
+    { name: "Night surf", set: { sea: "#123a6b", foam: 1.4 } },
+    { name: "Shallow", set: { sea: "#5fd0c5", swell: 0.6, foam: 0.6 } },
+  ],
+  tectonic: [
+    { name: "Deep ice", set: { heat: "#2aa8ff" } },
+    { name: "Hairline cracks", set: { drift: 0.35, glow: 0.7 } },
+  ],
+  "day-line": [
+    { name: "Red planet", set: { air: "#ff8a5c", size: 0.6 } },
+    { name: "Two turns", set: { spin: 2 } },
+  ],
+  "stained-glass": [
+    { name: "Chapel", set: { one: "#3b2a8c", two: "#0f7a6c", three: "#e6b422", size: 0.75 } },
+    { name: "Large panes", set: { size: 1.7, lead: 1.5 } },
+  ],
+  "power-cycle": [
+    { name: "Green tube", set: { glow: "#8dffb0", lines: 1.8 } },
+    { name: "Flat screen", set: { lines: 0, curve: 0 } },
+  ],
+  combination: [
+    { name: "Brass", set: { metal: "#e2b866", rings: 8 } },
+    { name: "Three rings", set: { rings: 3 } },
+  ],
+  ascii: [
+    { name: "Amber", set: { ink: "#ffb347", own: 0 } },
+    { name: "Large type", set: { size: 1.7 } },
+  ],
+  skyline: [
+    { name: "Winter city", set: { sky: "#8fb4d9", night: "#0f1c33", lamp: "#fff0c9" } },
+    { name: "Towers", set: { tall: 1.45 } },
+  ],
+  foil: [
+    { name: "Trading card", set: { size: 0.6, colour: 1.6 } },
+    { name: "Just silver", set: { colour: 0.35, tilt: 1.4 } },
+  ],
+  pour: [
+    { name: "Mint", set: { tint: "#7fe0c0" } },
+    { name: "Still water", set: { tint: "#9fd0ff", slosh: 0.3, bubbles: 0 } },
+  ],
+  nebula: [
+    { name: "Green gas", set: { one: "#43e0a0", two: "#7a4dff" } },
+    { name: "Ember", set: { one: "#ff8a2a", two: "#a3203a" } },
+  ],
+  "iron-filings": [
+    { name: "Coarse", set: { size: 1.7 } },
+    { name: "Strong magnet", set: { pull: 2, shine: 1.6 } },
+  ],
+  "star-chart": [
+    { name: "Parchment", set: { sky: "#4a3520", line: "#f0d9a8" } },
+    { name: "Close up", set: { size: 1.6 } },
+  ],
+  glitch: [
+    { name: "Bad cable", set: { amount: 1.8, blocks: 1.6 } },
+    { name: "No colour", set: { split: 0 } },
+  ],
+  ticker: [
+    { name: "Thin tape", set: { rows: 24 } },
+    { name: "Wide bands", set: { rows: 5 } },
+  ],
 };

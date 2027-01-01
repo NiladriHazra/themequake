@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends string">
+  import type { Snippet } from "svelte";
   // pick one. the tab slides to what you picked
-  let { label, items, value, onset, wide = false }: { label: string; items: { id: T; name: string }[]; value: T; onset: (v: T) => void; wide?: boolean } = $props();
+  let { label, items, value, onset, wide = false, face }: { label: string; items: { id: T; name: string }[]; value: T; onset: (v: T) => void; wide?: boolean; face?: Snippet<[{ id: T; name: string }]> } = $props();
   const id = $props.id();
   let row: HTMLDivElement;
   let tab = $state<{ x: number; w: number } | null>(null);
@@ -22,7 +23,7 @@
 <div class="seg" class:wide role="radiogroup" aria-label={label} bind:this={row}>
   {#if tab}<span class="tab" style:width="{tab.w}px" style:translate="{tab.x}px"></span>{/if}
   {#each items as i (i.id)}
-    <label data-on={i.id === value || undefined}><input type="radio" name={id} value={i.id} checked={i.id === value} onchange={() => onset(i.id)} />{i.name}</label>
+    <label data-on={i.id === value || undefined}><input type="radio" name={id} value={i.id} checked={i.id === value} onchange={() => onset(i.id)} />{#if face}{@render face(i)}{:else}{i.name}{/if}</label>
   {/each}
 </div>
 
@@ -45,7 +46,7 @@
     top: 0;
     bottom: 0;
     border-radius: 6px;
-    background: var(--lamp);
+    background: var(--act);
     transition: translate 0.45s var(--spring), width 0.3s var(--ease);
   }
   label {
@@ -65,7 +66,7 @@
   }
   [data-on],
   [data-on]:hover {
-    color: var(--on);
+    color: var(--act-on);
   }
   input {
     position: absolute;
