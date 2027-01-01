@@ -36,7 +36,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Pin Screen | `pin-screen.js` | Thousands of metal pins push through the page, catch the light, and sink under the other one. |
 | Day Line | `day-line.js` | The page curves into a planet, and the line between day and night rolls across it. |
 | Pop Art | `pop-art.js` | Pow. A comic book burst, then printed dots that grow until they are the other page. |
-| Marbling | `marbling.js` | A comb pulls the page into marbled paper, then the pattern runs back into place. |
+| Marbling | `marbling.js` | A comb crosses the page, pulls it into marbled paper, and leaves the other theme behind it. |
 | Ringfall | `ringfall.js` | The page breaks into the rings of a planet, goes round once and closes up again. |
 | Departures | `departures.js` | An old airport board clatters through every wrong page to find the right one. |
 | Pour | `pour.js` | The new theme fills the page from below, with a surface that sloshes and settles. |
@@ -98,7 +98,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Thermal | `thermal.js` | The page through a heat camera: it warms up from the button and cools into the other theme. |
 | Nebula | `nebula.js` | The page loosens into glowing dust, drifts, and gathers into the other one. |
 | Nine Lives | `nine-lives.js` | Something behind the page puts a paw through it. |
-| Letterpress | `letterpress.js` | The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up. |
+| Letterpress | `letterpress.js` | A steel cylinder rolls down the page and prints the other theme deep into the paper. |
 | First Bloom | `first-bloom.js` | Flowers open all over the page, one after another, and night is at the heart of each. |
 | Caustics | `caustics.js` | A sheet of clear water runs out from the button with the other theme under it, and the light plays in it until it settles. |
 | Darkroom | `darkroom.js` | The new page develops slowly out of blank paper under a red light. |
