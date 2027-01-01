@@ -120,7 +120,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Foil | `foil.js` | The page turns to holographic foil under a passing light, and the theme changes along its brightest line. |
 | Block Drop | `block-drop.js` | Blocks fall, turn and lock together until the stack is the other page. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
-| Ink Drop | `ink-drop.js` | Ink falls into clear water and unfolds in slow clouds until it fills the page. |
+| Ink Drop | `ink-drop.js` | Ink sinks through the page in curling plumes, and the other theme is there when it thins. |
 | Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |
 | Zipper | `zipper.js` | A zip runs down the middle of the page and it falls open on the other theme. |
 

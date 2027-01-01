@@ -176,7 +176,7 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/basalt.js"><img src="apps/web/static/films/basalt.webp" alt="Basalt" /></a><br /><b>Basalt</b><br />The page rises and falls as six-sided stone columns, in one long wave.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/ink-drop.js"><img src="apps/web/static/films/ink-drop.webp" alt="Ink Drop" /></a><br /><b>Ink Drop</b><br />Ink falls into clear water and unfolds in slow clouds until it fills the page.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/ink-drop.js"><img src="apps/web/static/films/ink-drop.webp" alt="Ink Drop" /></a><br /><b>Ink Drop</b><br />Ink sinks through the page in curling plumes, and the other theme is there when it thins.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pop-art.js"><img src="apps/web/static/films/pop-art.webp" alt="Pop Art" /></a><br /><b>Pop Art</b><br />Pow. A comic book burst, then printed dots that grow until they are the other page.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/origami.js"><img src="apps/web/static/films/origami.webp" alt="Origami" /></a><br /><b>Origami</b><br />The page is a sheet of folded paper, and every fold turns over in one long wave.</td>
 </tr>
