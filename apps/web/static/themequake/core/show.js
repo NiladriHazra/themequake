@@ -156,18 +156,38 @@ export function early(list) {
   line = [next, ...list].filter((e) => e && !stage().hot.has(e.fx.id));
   if (!walking) (walking = true), walk().finally(() => (walking = false));
 }
+// draws a few moments of an effect on a page the size of a stamp. that is when a graphics card gets its shaders ready for real
+async function heat({ fx, opts }, stop) {
+  const k = stage();
+  if (k.hot.has(fx.id)) return;
+  k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
+  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true });
+  await d.warm(stop, false);
+  d.free();
+}
+
+// pressed without any warning, an effect needs a moment. a ring where the press was says at once that it is coming.
+// the browser moves it by itself, so it runs smoothly however busy the page is
+function ring([x, y]) {
+  let el = null;
+  const wait = setTimeout(() => {
+    el = document.createElement("div");
+    el.dataset.themequake = "";
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText = `position:fixed;left:${x - 44}px;top:${y - 44}px;width:88px;height:88px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none;z-index:2147482999;opacity:0;will-change:transform,opacity`;
+    document.body.append(el);
+    el.animate([{ transform: "scale(.2)", opacity: 0.9 }, { transform: "scale(1)", opacity: 0 }], { duration: 760, iterations: Infinity, easing: "cubic-bezier(.2,.7,.3,1)" });
+  }, 50);
+  return () => (clearTimeout(wait), el?.remove());
+}
 async function walk() {
   while (line.length) {
     while (!quiet()) await new Promise((r) => setTimeout(r, 200));
     const e = line.shift();
     if (!e || stage().hot.has(e.fx.id)) continue;
     try {
-      const k = stage();
-      k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
-      const d = await scene(e.fx, e.opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true });
-      if (quiet()) await d.warm(() => !quiet(), false);
-      d.free();
-      if (!k.hot.has(e.fx.id) && !line.length) line.push(e);
+      await heat(e, () => !quiet());
+      if (!stage().hot.has(e.fx.id) && !line.length) line.push(e);
     } catch (err) {
       // it says what is wrong when it is played
       stage().hot.add(e.fx.id);
@@ -344,12 +364,16 @@ function prepare(fx, opts, pics, origin, toDark) {
 async function run(fx, opts, { toDark, origin, flip }) {
   const me = { dir: 1, cut: () => (me.over = true) };
   now = me;
+  let unring = null;
   try {
     const v = view();
+    unring = ring(origin);
+    const hot = heat({ fx, opts }, () => me.over);
+    hot.catch(() => {});
     const pics = fresh() ? shots : await shoot(true);
     if (me.over) return flip();
     const draw = await prepare(fx, opts, pics, origin, toDark);
-    await draw.first(() => me.over);
+    await hot;
     const k = stage();
     const length = fx.seconds / (opts.speed || 1);
     await new Promise((done, fail) => {
@@ -370,6 +394,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
           // the shutter is open for half of a frame, as in a film camera
           draw(t, sec, step / 2);
           cover(k, v.w, v.h);
+          unring();
           me.id = requestAnimationFrame(tick);
         } catch (e) {
           fail(e);
@@ -380,6 +405,7 @@ async function run(fx, opts, { toDark, origin, flip }) {
     if (me.dir > 0 || me.over) still(flip);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   } finally {
+    unring?.();
     now = null;
     rested(work(fx.id));
     away();
@@ -415,12 +441,16 @@ export function hand(effect, { flip, onmove = () => {} } = {}) {
     // the page moved under it: finish at once
     mine.cut = () => drop(mine, mine.dir > 0);
     now = me = mine;
+    mine.unring = ring(mine.at);
     const build = async () => {
+      const hot = heat(made, () => mine.free);
+      hot.catch(() => {});
       mine.pics ||= await (fresh() ? shots : shoot(true));
       while (!mine.free && mine.built !== version) {
         const v = version;
         const m = made;
         const draw = await prepare(m.fx, m.opts, mine.pics, mine.at, toDark);
+        if (m.fx === made.fx) await hot;
         await draw.first(() => mine.free);
         Object.assign(mine, { draw, made: m, built: v });
       }
@@ -445,6 +475,7 @@ export function hand(effect, { flip, onmove = () => {} } = {}) {
           if (mine.dir && mine.t === (mine.dir > 0 ? 1 : 0)) return drop(mine, mine.dir > 0);
           mine.draw(mine.t, mine.sec);
           cover(stage(), mine.pics.w, mine.pics.h);
+          mine.unring();
         }
         requestAnimationFrame(tick);
       } catch (e) {
@@ -461,6 +492,7 @@ export function hand(effect, { flip, onmove = () => {} } = {}) {
   function drop(mine, change) {
     if (mine.free) return;
     mine.free = true;
+    mine.unring();
     if (change && isDark() !== mine.toDark) still(() => flip(mine.toDark));
     onmove(0, !isDark(), false);
     const end = () => {
