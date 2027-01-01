@@ -79,7 +79,7 @@ import stainedGlass from "$themequake/effects/stained-glass.js";
 import starChart from "$themequake/effects/star-chart.js";
 import sundae from "$themequake/effects/sundae.js";
 import sundown from "$themequake/effects/sundown.js";
-import symbiote from "$themequake/effects/symbiote.js";
+import from "$themequake/effects/symbiote.js";
 import tablecloth from "$themequake/effects/tablecloth.js";
 import tectonic from "$themequake/effects/tectonic.js";
 import thermal from "$themequake/effects/thermal.js";
@@ -220,13 +220,13 @@ const every: Entry[] = [
 ];
 
 // made, and kept, but not good enough to show yet
-const resting = new Set(["ink-drop", "neon", "soft-focus", "liftoff", "poster", "zipper", "paper-plane", "contour", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
+const resting = new Set(["symbiote", "ink-drop", "neon", "soft-focus", "liftoff", "poster", "zipper", "paper-plane", "contour", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
 // the ranking: one list, the strongest first. an effect that is not in it comes after all that are
 const rank = `
 hammerfall tide kintsugi page-turner origami power-cycle aperture zip stained-glass sundae
 event-horizon mercury downpour block-drop hyperjump window-light nebula liquid-glass portal pour
 liquid-eclipse fluted-glass webspinner bubblegum marbling aurora iris pin-screen tablecloth meteor
-departures symbiote joyride deadweight heat-vision sentinel combination dusk hairline louvre fetch
+departures joyride deadweight heat-vision sentinel combination dusk hairline louvre fetch
 `.trim().split(/\s+/);
 const place = (e: Entry) => (rank.includes(e.id) ? rank.indexOf(e.id) : rank.length);
 /** Everything on show, in the order of the gallery. */
