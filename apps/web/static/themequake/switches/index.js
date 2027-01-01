@@ -1,7 +1,7 @@
 // <theme-switch look="lever"></theme-switch>
-// made objects: lever, rocker, mercury, lamp, and with a third choice for the device: dial, glass
-// plain ones: button, slide, word, three, menu
-import { isMade, make, markup } from "./made.js";
+// made objects: lever, rocker, mercury, lamp, key, iris, slide, jelly, flap, and with a third choice for the device: dial, glass, wheel
+// plain ones: button, plain, word, three, menu
+import { isMade, isThree, make, markup } from "./made.js";
 import { css } from "./style.js";
 import { local, theme } from "./theme.js";
 export { theme };
@@ -22,7 +22,7 @@ const part = (el) => parts.get(el) ?? (parts.set(el, local(el)), parts.get(el));
 
 const draw = {
   button: (id) => `<button type="button" class="tq-button"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="${id}"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><circle class="bite" cx="17.2" cy="7.2" r="7.4" fill="#000"/></mask><g mask="url(#${id})"><circle class="disc" cx="12" cy="12" r="8.6" fill="currentColor"/></g><g class="rays" stroke="currentColor" stroke-width="1.9" stroke-linecap="butt">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<line x1="12" y1="4.3" x2="12" y2="1.5" transform="rotate(${i * 45} 12 12)" style="--i:${i}"/>`).join("")}</g></svg></button>`,
-  slide: () => `<button type="button" class="tq-slide"><span class="knob">${icon("s", SUN)}${icon("m", MOON)}</span></button>`,
+  plain: () => `<button type="button" class="tq-slide"><span class="knob">${icon("s", SUN)}${icon("m", MOON)}</span></button>`,
   word: (id, say) => {
     const word = (s, c) => `<span class="${c}">${[...s].map((l, i) => `<i style="--i:${i}">${safe(l)}</i>`).join("")}</span>`;
     return `<button type="button" class="tq-word"><span aria-hidden="true">${word(say.dark, "a")}${word(say.light, "b")}</span></button>`;
@@ -87,12 +87,12 @@ class ThemeSwitch extends (globalThis.HTMLElement ?? Object) {
     this.#made = null;
     const asked = this.getAttribute("look"), made = !this.#flat && isMade(asked);
     // without WebGL2 there is a plain one that does the same
-    const look = made || draw[asked] ? asked : isMade(asked) ? (/dial|glass/.test(asked) ? "three" : "slide") : "button";
-    const say = { label: this.getAttribute("label") || (/three|menu|dial|glass/.test(look) ? "Theme" : "Dark mode"), light: this.getAttribute("light") || "Light", dark: this.getAttribute("dark") || "Dark", system: this.getAttribute("system") || "System" };
+    const look = made || draw[asked] ? asked : isMade(asked) ? (isThree(asked) ? "three" : "plain") : "button";
+    const say = { label: this.getAttribute("label") || ((/three|menu/.test(look) || isThree(look)) ? "Theme" : "Dark mode"), light: this.getAttribute("light") || "Light", dark: this.getAttribute("dark") || "Dark", system: this.getAttribute("system") || "System" };
     this.innerHTML = made ? markup(look, `tq-switch-${++count}`, say) : draw[look](`tq-switch-${++count}`, say, this.hasAttribute("names"));
     if (made) this.#made = make(this.firstElementChild, look, say, (v) => this.#theme.set(v === true ? "dark" : v === false ? "light" : v, this.firstElementChild), () => ((this.#flat = true), this.#build(), this.#show()));
     const button = this.querySelector("button");
-    if (/three|dial|glass/.test(look)) {
+    if (look === "three" || (made && isThree(look))) {
       const set = this.querySelector("fieldset");
       set.setAttribute("role", "radiogroup");
       set.setAttribute("aria-label", say.label);

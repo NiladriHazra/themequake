@@ -11,7 +11,7 @@
   import { looks } from "$lib/switches";
 
   // the quiet ones: all a second or less
-  const quiet = ["hairline", "iris", "sheet", "louvre", "read-through", "dusk", "soft-focus"];
+  const quiet = ["hairline", "iris", "louvre", "dusk", "soft-focus"];
   let effect = $state("louvre");
   let ready = $state(false);
   onMount(() => {
@@ -28,7 +28,7 @@
 
 <svelte:head>
   <title>Theme switches: Themequake</title>
-  <meta name="description" content="Light and dark switches made like real objects: a chrome lever, liquid metal, a turned dial, a lamp on a chain. One tag each, keyboard and screen reader ready." />
+  <meta name="description" content="Light and dark switches made like real objects: a chrome lever, liquid metal, a camera iris, a lamp on a chain. One tag each, keyboard and screen reader ready." />
 </svelte:head>
 <svelte:window onkeydown={(e) => e.key === "Escape" && stage.drop()} />
 
@@ -43,6 +43,16 @@
   <ul class="grid">
     {#each looks as l (l.look)}<li><Look {l} {ready} /></li>{/each}
   </ul>
+
+  <section>
+    <div class="head">
+      <h2 class="title">Small enough for a header</h2>
+      <p>The same twelve, 34 to 54 pixels high. Set <code>--switch-size</code> to what your page needs.</p>
+    </div>
+    <ul class="row">
+      {#each looks as l (l.look)}<li><Look {l} {ready} small /></li>{/each}
+    </ul>
+  </section>
 
   <section>
     <div class="head">
@@ -80,6 +90,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 52px 16px;
   }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
   section {
     padding-top: clamp(96px, 18svh, 180px);
   }
@@ -113,6 +128,9 @@
     .grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 40px;
+    }
+    .row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

@@ -6,6 +6,8 @@ import { draw, ready } from "./studio.js";
 const clip = (v, a, b) => Math.min(b, Math.max(a, v));
 const LINKS = 14, LINK = 0.075, TOP = -0.42;
 export const isMade = (look) => Object.hasOwn(shapes, look);
+/** True for the ones with a third choice, for what the device does. */
+export const isThree = (look) => !!shapes[look]?.stops;
 
 const safe = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** The markup of one. Two-way ones are a button, three-way ones are radios. */
@@ -13,14 +15,14 @@ export function markup(look, id, say) {
   const s = shapes[look];
   const size = `--w:${s.w};--h:${s.h ?? 1};--ax:${s.air[0]};--ay:${s.air[1]}`;
   if (!s.stops) return `<button type="button" class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas></button>`;
-  return `<fieldset class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${look === "dial" ? '<i class="grip"></i>' : ""}${["light", "system", "dark"].map((v) => `<label data-v="${v}"><input type="radio" name="${id}" value="${v}"><span>${safe(say[v])}</span></label>`).join("")}</fieldset>`;
+  return `<fieldset class="tq-made ${look}" style="${size}"><canvas aria-hidden="true"></canvas>${look === "dial" || s.grip ? '<i class="grip"></i>' : ""}${["light", "system", "dark"].map((v) => `<label data-v="${v}"><input type="radio" name="${id}" value="${v}"><span>${safe(say[v])}</span></label>`).join("")}</fieldset>`;
 }
 
 /** Brings the markup to life. `pick(dark | mode)` is called when somebody uses it, `fail` when this browser cannot draw it. */
 export function make(box, look, say, pick, fail) {
   const shape = shapes[look], pic = box.querySelector("canvas"), to = pic.getContext("2d");
   const s = { x: 0, y: 0, night: 0, press: 0, time: 0, lean: [0, 0], mid: [0, 0], unit: 1, room: 1, words: null, pts: shape.way === "pull" ? new Float32Array(LINKS * 2) : null };
-  let goal = null, dark = false, vx = 0, vy = 0, nv = 0, ring = 0, lean = [0, 0], held = 0, grab = null, frame = 0, last = 0, late = 0, on = false, drawn = false, out = 0, ov = 0, tug = 0, skip = false, gone = false;
+  let goal = null, dark = false, vx = 0, vy = 0, nv = 0, ring = 0, lean = [0, 0], held = 0, grab = null, frame = 0, last = 0, late = 0, on = false, drawn = false, out = 0, ov = 0, tug = 0, pv = 0, skip = false, gone = false;
   const old = s.pts && new Float32Array(LINKS * 2);
   const rest = (i) => (i === LINKS - 1 ? 0.15 : LINK);
   const hang = () => {
@@ -49,8 +51,11 @@ export function make(box, look, say, pick, fail) {
   let was = "";
   function write() {
     if (!shape.words) return;
-    const c = getComputedStyle(pic), w = Math.round(shape.w * 2 * s.unit), h = Math.round(2 * s.unit);
-    const key = [c.color, c.fontFamily, c.fontWeight, w, h, say.light, say.system, say.dark].join();
+    // side by side under the glass, round the wheel, or one behind the other on the flaps. sizes are in half switch heights
+    const all = shape.words === "flap" ? [say.light, say.dark] : [say.light, say.system, say.dark];
+    const [W, H, big, fit] = { true: [shape.w * 2, 2, 0.6, 2.37], wheel: [2.2, 1.8, 0.37, 1.9], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
+    const c = getComputedStyle(pic), w = Math.round(W * s.unit), h = Math.round(H * s.unit);
+    const key = [c.color, c.fontFamily, c.fontWeight, w, h, ...all].join();
     if (key === was) return;
     was = key;
     s.words ??= document.createElement("canvas");
@@ -60,15 +65,15 @@ export function make(box, look, say, pick, fail) {
     g.fillRect(0, 0, 1, 1);
     s.ink = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255);
     g.clearRect(0, 0, w, h);
-    const cell = (w - 0.11 * s.unit * 2) / 3, all = [say.light, say.system, say.dark];
     g.textAlign = "center";
     g.textBaseline = "alphabetic";
-    let px = h * 0.3;
+    let px = big * s.unit;
     const font = () => (g.font = `${c.fontWeight} ${px}px ${c.fontFamily}`);
     font();
-    px *= Math.min(1, (cell * 0.74) / Math.max(...all.map((t) => g.measureText(t).width)));
+    px *= Math.min(1, (fit * s.unit) / Math.max(...all.map((t) => g.measureText(t).width)));
     font();
-    all.forEach((t, i) => g.fillText(t, w / 2 + (i - 1) * cell, h / 2 + px * 0.34));
+    const cell = (w - 0.11 * s.unit * 2) / 3, row = h / all.length;
+    all.forEach((t, i) => (shape.words === true ? g.fillText(t, w / 2 + (i - 1) * cell, h / 2 + px * 0.34) : g.fillText(t, w / 2, row * (i + 0.5) + px * 0.35)));
     s.fresh = true;
   }
 
@@ -111,8 +116,13 @@ export function make(box, look, say, pick, fail) {
       s.time += t;
       s.press = ring * Math.cos(s.time * 30) + held * 0.35;
     } else {
-      if (shape.words) s.y = vx;
-      s.press += (held - s.press) * Math.min(1, t * 22);
+      // a leaf that is called back halfway goes back the way it came
+      if (shape.words === "flap") s.y = s.x < 0.02 && goal > 0.5 ? 1 : s.x > 0.98 && goal < 0.5 ? 0 : s.y;
+      else if (shape.words) s.y = vx;
+      const hold = held || tug > 0 ? 1 : 0;
+      if (shape.push) (pv += ((hold - s.press) * shape.push[0] - pv * shape.push[1]) * t), (s.press += pv * t);
+      else s.press += (hold - s.press) * Math.min(1, t * 22);
+      tug -= t;
     }
     const nk = look === "lamp" ? 700 : 190;
     nv += ((dark ? 1 : 0) - s.night) * nk * t - nv * 2 * Math.sqrt(nk) * t;
@@ -122,23 +132,22 @@ export function make(box, look, say, pick, fail) {
       const pull = grab?.chain ? grab.pull : tug > 0 ? 1 : 0;
       ov += ((pull * 0.15 - out) * 900 - ov * 34) * t;
       out += ov * t;
-      tug -= t;
       chain(t);
     }
   }
   function quiet() {
     if (grab || tug > 0 || Math.abs(goal - s.x) > 0.0008 && !(held && !shape.stops) || Math.abs(vx) > 0.006) return false;
     if (Math.abs((dark ? 1 : 0) - s.night) > 0.002 || Math.abs(lean[0] - s.lean[0]) + Math.abs(lean[1] - s.lean[1]) > 0.006) return false;
-    if (shape.tail ? Math.abs(s.x - s.y) > 0.001 || ring > 0.01 : Math.abs(held - s.press) > 0.01) return false;
+    if (shape.tail ? Math.abs(s.x - s.y) > 0.001 || ring > 0.01 : Math.abs(held - s.press) > 0.01 || Math.abs(pv) > 0.02) return false;
     if (s.pts) for (let i = 0; i < LINKS * 2; i++) if (Math.abs(s.pts[i] - old[i]) > 0.00035) return false;
     return true;
   }
   function settle() {
     s.x = s.y = goal;
-    if (shape.words) s.y = 0;
+    if (shape.words) s.y = shape.words === "flap" ? goal : 0;
     s.night = dark ? 1 : 0;
     s.press = shape.tail ? 0 : held;
-    vx = vy = nv = ring = ov = out = 0;
+    vx = vy = nv = ring = ov = out = pv = 0;
   }
   function tick(now) {
     frame = 0;
@@ -164,12 +173,15 @@ export function make(box, look, say, pick, fail) {
     const b = pic.getBoundingClientRect(), u = (s.unit * b.height) / (pic.height || 1);
     return [(e.clientX - b.left - (s.mid[0] * b.width) / (pic.width || 1)) / u, -(e.clientY - b.top - (s.mid[1] * b.height) / (pic.height || 1)) / u];
   };
-  const ways = { x: (a, b) => (b[0] - a[0]) / (shape.go ?? 2), y: (a, b) => (a[1] - b[1]) / (shape.go ?? 1.3), turn: (a, b) => { const d = Math.atan2(b[0], b[1]) - Math.atan2(a[0], a[1]); return Math.atan2(Math.sin(d), Math.cos(d)) / 1.92; } };
+  const ways = { x: (a, b) => (b[0] - a[0]) / (shape.go ?? 2), y: (a, b) => (a[1] - b[1]) / (shape.go ?? 1.3), roll: (a, b) => (b[1] - a[1]) / shape.go, turn: (a, b) => { const d = Math.atan2(b[0], b[1]) - Math.atan2(a[0], a[1]); return Math.atan2(Math.sin(d), Math.cos(d)) / 1.92; } };
+  const aim = (at) => [clip(at[0] / shape.w, -1, 1), clip(at[1], -1, 1)];
   let from = null;
   const down = (e) => {
     if (e.button || from) return;
     held = 1;
     skip = false;
+    // a soft one has to know where the finger is
+    if (shape.touch) s.lean = lean = aim(spot(e));
     from = { at: spot(e), x: goal, sum: 0, id: e.pointerId, far: [e.clientX, e.clientY] };
     // the hand soon leaves something this small, so from here on it is followed everywhere
     follow(true);
@@ -178,8 +190,8 @@ export function make(box, look, say, pick, fail) {
   const move = (e) => {
     if (from && e.pointerId !== from.id) return;
     const at = spot(e);
-    if (e.pointerType === "mouse") (lean = [clip(at[0] / shape.w, -1, 1), clip(at[1], -1, 1)]);
-    if (from && !calm()) {
+    if (e.pointerType === "mouse") lean = aim(at);
+    if (from && shape.way && !calm()) {
       if (!grab && Math.hypot(e.clientX - from.far[0], e.clientY - from.far[1]) > 4) {
         box.setPointerCapture(from.id);
         skip = true;
@@ -248,11 +260,10 @@ export function make(box, look, say, pick, fail) {
       if (first) settle();
       wake();
     },
-    /** A press without a pull: the chain is tugged for you. */
+    /** Pressed with a key or a quick click: the chain is tugged, the button goes down. */
     tug() {
-      if (!s.pts) return;
-      tug = 0.11;
-      old[LINKS * 2 - 2] -= 0.006;
+      tug = s.pts || shape.push ? 0.11 : 0;
+      if (s.pts) old[LINKS * 2 - 2] -= 0.006;
       wake();
     },
     drop() {

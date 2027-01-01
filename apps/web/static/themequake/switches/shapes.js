@@ -210,4 +210,196 @@ vec4 ray(vec2 p){
   return mix(back,over(g,back),smoothstep(px,-px,d));
 }`,
   },
+  // one key of a good keyboard. the mark on it turns over, and lights up at night
+  key: {
+    w: 1, air: [0.35, 0.45], top: 0.95, step: 0.8, spring: [260, 24], push: [1100, 42],
+    glsl: `
+float deep(){return press*.27;}
+vec2 map(vec3 p){
+  float out2=box(p.xy,vec2(1.),.3);
+  float tray=lift(out2,p.z-.02,.12,.05);
+  tray=smax(tray,-max(box(p.xy,vec2(.87),.2),-(p.z+.1)),.03);
+  vec3 q=p;q.z+=deep();
+  float k=clamp(q.z/.78,0.,1.),b=mix(.82,.615,k*(1.3-.3*k));
+  float cap=lift(box(q.xy-vec2(0,.035*k),vec2(b),.2),q.z-.34,.46,.1)*.88;
+  // the top is hollowed from side to side
+  cap=smax(cap,-(length(vec2(q.x,q.z-3.02))-2.3),.05);
+  return near(near(vec2(tray,1.),vec2(cap,2.)),vec2(max(p.z,-out2-.05),0.));
+}
+Mat mat(float id,vec3 p,vec3 n){
+  if(id<1.5)return Mat(mix(vec3(.1,.1,.105),vec3(.035),night),0.,.35,vec3(0),0.);
+  vec2 q=p.xy-vec2(0,.035);float r=length(q),up=step(.55,p.z+deep());
+  q=rot(x*3.14159)*q;
+  float e=.008,mark=max(smoothstep(e,-e,abs(r-.2)-.022),smoothstep(e,-e,max(r-.2,-q.x)))*up;
+  vec3 c=mix(vec3(.86,.19,.07),vec3(.5,.075,.03),night);
+  c*=1.+.05*(noise(p.xy*150.)-.5);
+  vec3 glow=vec3(1.,.78,.55)*mark*night*1.1+vec3(.8,.2,.06)*up*night*.16*exp(-max(r-.2,0.)*7.);
+  return Mat(mix(c,vec3(.97,.93,.87),mark),0.,.38,glow,0.);
+}`,
+  },
+  // a wheel under your thumb with the three words printed round it
+  wheel: {
+    w: 1.9, air: [0.3, 0.4], top: 0.5, step: 0.85, way: "roll", go: 1.36, spring: [300, 21], stops: 3, grip: true, words: "wheel",
+    glsl: `
+const float R=1.12,CZ=-.72,D=.6;
+vec2 map(vec3 p){
+  float out2=box(p.xy,vec2(1.9,1.),.36);
+  float body=lift(out2,p.z+.22,.34,.07);
+  float win=box(p.xy,vec2(1.6,.74),.14);
+  body=smax(body,-max(win,-(p.z+.5)),.04);
+  float rr=length(vec2(p.y,p.z-CZ)),a=atan(p.y,p.z-CZ)+x*2.*D;
+  // milled ends for the thumb
+  float mill=.018*smoothstep(1.16,1.19,abs(p.x))*smoothstep(.3,.0,abs(fract(a*64./6.28318)-.5)-.12);
+  float groove=.03*smoothstep(.03,.0,abs(abs(p.x)-1.15));
+  float drum=max(rr-R+mill+groove,abs(p.x)-1.55)*.85;
+  return near(near(vec2(body,1.),vec2(drum,2.)),vec2(max(p.z,-out2-.05),0.));
+}
+Mat mat(float id,vec3 p,vec3 n){
+  if(id<1.5)return Mat(mix(vec3(.3,.37,.33),vec3(.05,.065,.058),night),0.,.34,vec3(0),0.);
+  float a=atan(p.y,p.z-CZ),v=-a/D+2.*x,i=floor(v+.5),f=v-i;
+  float ink2=0.;
+  if(i>-.5&&i<2.5&&abs(p.x)<1.1)ink2=texture(words,vec2(p.x/2.2+.5,1.-(i+.5+f)/3.)).a;
+  float away=smoothstep(.0,.9,abs(a)/D);
+  if(abs(p.x)>1.17)return Mat(vec3(.84,.835,.82),1.,.2,vec3(0),0.);
+  vec3 c=mix(vec3(.9,.885,.84),vec3(.06,.062,.064),night);
+  vec3 l=mix(vec3(.05),vec3(.9,.87,.78),night);
+  return Mat(mix(c,l,ink2*(1.-.55*away)),0.,.4,vec3(1.,.86,.6)*ink2*night*.55*(1.-away),0.);
+}`,
+  },
+  // the blades of a camera lens, with the light behind them
+  iris: {
+    w: 1, air: [0.35, 0.45], top: 0.6, spring: [170, 23], nudge: 0.12,
+    glsl: `
+vec2 map(vec3 p){
+  float r=length(p.xy),a=atan(p.y,p.x)+x*1.1;
+  float teeth=.02*smoothstep(.34,.16,abs(fract(a*40./6.28318)-.5));
+  float ring=lift(abs(r-.86)-.125-teeth*step(.86,r),p.z-.16,.22,.05)*.9;
+  float lip=lift(abs(r-.7)-.045,p.z-.06,.17,.02);
+  vec2 d=near(vec2(ring,1.),vec2(lip,3.));
+  d=near(d,vec2(max(r-.74,p.z-.035),2.));
+  return near(d,vec2(p.z,0.));
+}
+Mat mat(float id,vec3 p,vec3 n){
+  if(id<1.5){
+    float a=atan(p.y,p.x)+x*1.1-1.5708;
+    float dot2=length(vec2(sin(a),cos(a))*length(p.xy)-vec2(0,.855))-.04;
+    if(dot2<0.&&p.z>.3)return Mat(vec3(.85,.1,.03),0.,.4,vec3(1.,.12,.02)*mix(.05,.8,night),0.);
+    return Mat(mix(vec3(.1,.1,.104),vec3(.07,.07,.075),night),0.,.24,vec3(0),0.);}
+  if(id>2.5)return Mat(vec3(.85,.84,.82),1.,.12,vec3(0),0.);
+  float shut=clamp(x+press*.0,0.,1.),open=mix(.63,.035,shut),turn=shut*1.25+.2;
+  const float N=9.;float seen=-1.,edge=0.,mine=0.;vec2 dir=vec2(0);
+  for(float i=0.;i<N;i++){
+    float a=turn+i/N*6.28318,b=turn+(i+1.)/N*6.28318;
+    float d0=dot(p.xy,vec2(cos(a),sin(a)))-open,d1=dot(p.xy,vec2(cos(b),sin(b)))-open;
+    if(d0>0.&&d1<=0.){seen=i;edge=-d1;mine=d0;dir=vec2(cos(a),sin(a));}
+  }
+  if(seen<0.){
+    // the lamp behind the glass
+    float r=length(p.xy);vec3 warm=mix(vec3(1.25,1.12,.88),vec3(1.05,.6,.22),smoothstep(.0,.72,r));
+    return Mat(vec3(.1),0.,.5,warm*mix(1.05,.9,night),0.);}
+  // each blade lies over the next one, so it keeps the light off it along that edge
+  float lie=smoothstep(.0,.16,edge),lit2=.5+.5*dot(dir,normalize(vec2(-.5,.8)));
+  vec3 c=mix(vec3(.2,.205,.215),vec3(.14,.145,.155),night)*mix(.45,1.35,lit2)*mix(.35,1.,lie);
+  float rim=smoothstep(.016,.0,mine);
+  return Mat(c,0.,.34,vec3(1.,.72,.4)*rim*mix(.5,.25,shut)+vec3(.5,.5,.52)*smoothstep(.01,.0,abs(edge-.006))*.12*mix(1.,.5,night),0.);
+}`,
+  },
+  // the plain one, for a settings row. a satin button in a channel that lights up
+  slide: {
+    w: 1.72, air: [0.25, 0.4], top: 0.6, way: "x", go: 1.44, nudge: 0.05, spring: [420, 29],
+    glsl: `
+const float GO=.72;
+vec2 map(vec3 p){
+  float pill=box(p.xy,vec2(1.72,1.),1.);
+  float body=lift(pill,p.z+.25,.35,.05);
+  float cut=length(max(vec2(pill+.1+.3,.2-p.z),0.))-.3;
+  body=smax(body,-max(cut,pill+.1),.03);
+  float c=mix(-GO,GO,x),far=clamp(press,0.,1.)*.1;
+  vec2 q=p.xy-vec2(c,0);
+  float knob=lift(box(q,vec2(.8+far,.8),.8),p.z-.16,.22,.1);
+  knob=smax(knob,-(length(vec3(q*vec2(.9,1.),p.z-3.05))-2.72),.06);
+  return near(near(vec2(body,1.),vec2(knob,2.)),vec2(max(p.z,-pill-.05),0.));
+}
+Mat mat(float id,vec3 p,vec3 n){
+  if(id>1.5)return Mat(mix(vec3(.86,.85,.83),vec3(.93,.91,.87),night),0.,.26,vec3(.95,.92,.86)*night*.42,0.);
+  float in2=smoothstep(-.07,-.12,box(p.xy,vec2(1.72,1.),1.));
+  float c=mix(-.72,.72,x),on=smoothstep(c+.35,c-.1,p.x)*x;
+  vec3 lime=mix(vec3(.48,1.,.16),vec3(.78,1.,.2),smoothstep(-1.5,c,p.x));
+  vec3 col=mix(mix(vec3(.66,.65,.62),vec3(.1,.1,.1),night),mix(vec3(.5,.49,.465),vec3(.035),night),in2);
+  return Mat(mix(col,lime*.3,on*in2),0.,.45,lime*on*in2*(.3+.75*exp(-p.y*p.y*3.5)),0.);
+}`,
+  },
+  // soft all the way through. it gives where you press it, and takes a moment to calm down
+  jelly: {
+    w: 1.3, air: [0.35, 0.45], top: 1.1, step: 0.62, spring: [90, 19], push: [560, 12], touch: true,
+    glsl: `
+vec2 map(vec3 p){
+  float s=press;vec2 at=vec2(lean.x*1.1,lean.y*.7);
+  vec2 q=p.xy/(1.+.07*s);
+  float flat2=box(q,vec2(1.26,.96),.9);
+  float h=.74-.1*s;
+  vec2 w=vec2(max(flat2+.62,0.)/.62,max(p.z,0.)/h);
+  float body=(pow(pow(w.x,2.5)+pow(w.y,2.5),.4)-1.)*.5;
+  body=max(body,-p.z-.02);
+  // the dent, and the ridge it pushes up round it
+  float r=length(p.xy-at);
+  body+=s*(.27*exp(-r*r*5.5)-.06*exp(-(r-.72)*(r-.72)*14.));
+  return near(vec2(body,1.),vec2(p.z,0.));
+}
+Mat mat(float id,vec3 p,vec3 n){
+  vec3 day=vec3(1.,.42,.04),dusk=vec3(.2,.13,.95),c=mix(day,dusk,smoothstep(.1,.9,x));
+  vec2 k=normalize(vec2(-.5,.8));
+  // light goes in at the top and gathers on the far side
+  float far=pow(clamp(dot(n.xy,-k),0.,1.),1.3),thin=pow(1.-n.z,2.);
+  float low=smoothstep(.9,-.95,dot(p.xy,k));
+  vec3 deep2=c*c*.5;
+  vec3 glow=mix(c,sqrt(c),.35)*(far*.95+thin*.2+.04+.62*low*low)*mix(.85,1.05,night);
+  return Mat(mix(deep2,c,.25),0.,.03,glow,0.);
+}
+vec4 spill(vec2 q){vec3 c=mix(vec3(1.,.5,.1),vec3(.34,.26,1.),smoothstep(.1,.9,x));vec2 w=q-vec2(.14,-.24);
+  float d=max(box(w,vec2(1.2,.9),.85),0.);return vec4(c,exp(-d*5.)*mix(.3,.42,night));}`,
+  },
+  // the board in a station hall. the top half drops and the other word is there
+  flap: {
+    flat: true, w: 2.3, air: [0.4, 0.35], spring: [95, 8], words: "flap",
+    glsl: `
+const float W=2.3,E=8.;
+float ltr(vec2 p,float row){return texture(words,vec2(p.x/W*.5+.5,(p.y*.5+.5+(1.-row))*.5)).a;}
+// one face of a leaf, as it would look lying flat
+vec4 leaf(vec2 p,float row,float light){
+  float px=1.4/unit,d=box(p,vec2(W,1.),.2);d=max(d,.014-abs(p.y));
+  // where the leaf hangs on its pins
+  d=max(d,-box(vec2(abs(p.x)-W,p.y),vec2(.075,.13),.03));
+  vec3 card=mix(vec3(.955,.945,.915),vec3(.115,.115,.118),night);
+  card*=1.-.05*smoothstep(.0,1.,-p.y)+.03*p.y;
+  card+=mix(.1,.05,night)*smoothstep(px*2.5,0.,abs(d+px*1.5))*step(0.,p.y);
+  card*=1.-.35*smoothstep(.1,.014,abs(p.y))*step(p.y,0.);
+  vec3 ink2=mix(vec3(.09,.088,.08),vec3(.95,.93,.87),night);
+  return vec4(mix(card,ink2,ltr(p,row))*light,1)*smoothstep(px,-px,d);
+}
+vec4 over(vec4 a,vec4 b){return a+b*(1.-a.a);}
+vec4 ray(vec2 p){
+  float to=step(.5,y),g=clamp(to>.5?x:1.-x,0.,1.),was=1.-to;
+  float a=g*3.14159,c=cos(a),s=sin(a);
+  float out2=box(p-vec2(.05,-.09),vec2(W,1.),.22);
+  vec4 col=vec4(0,0,0,1)*(exp(-max(out2,0.)*9.)*mix(.3,.6,night));
+  // the one behind, seen as a thin edge below
+  col=over(leaf(p+vec2(0,.045),9.,mix(.72,.6,night)),col);
+  vec4 still=leaf(p,p.y>0.||g>=.9995?to:was,1.);
+  // the falling half keeps the light off what is under it
+  float shade2=p.y<0.?smoothstep(1.2,0.,-p.y-max(-c,0.))*s*.5:s*.16*step(g,.5);
+  still.rgb*=1.-shade2;
+  col=over(still,col);
+  float q=c*E+p.y*s,h=p.y*E/(abs(q)<1e-4?1e-4:q);
+  if(g>.0005&&g<.9995&&h>0.&&h<1.02){
+    vec2 l=vec2(p.x*(E-h*s)/E,h);
+    vec4 f=c>0.?leaf(l,was,mix(1.,.5,s*s)):leaf(vec2(l.x,-h),to,mix(1.,1.12,s)*mix(1.,.82,s*s));
+    col=over(f,col);
+  }
+  // the axle
+  float pin=box(vec2(abs(p.x)-W+.0,p.y),vec2(.05,.095),.03),px=1./unit;
+  vec3 steel=mix(vec3(.62,.61,.59),vec3(.3),night)*(1.+.5*smoothstep(-.1,.1,p.y));
+  return over(vec4(steel,1)*smoothstep(px,-px,pin),col);
+}`,
+  },
 };

@@ -27,6 +27,13 @@ theme-switch .tq-made.glass{display:grid;grid-template-columns:repeat(3,1fr);fon
 theme-switch .tq-made label{cursor:pointer;display:grid}
 theme-switch .tq-made.glass input:focus-visible+span{outline-color:var(--ring,#4c8dff)}
 theme-switch .tq-made.glass span{color:transparent;border-radius:99px;margin:calc(var(--s)*.055);overflow:hidden}
+theme-switch .tq-made.wheel .grip{position:absolute;inset:0;touch-action:none;cursor:ns-resize}
+theme-switch .tq-made.wheel label{position:absolute;inset:0;opacity:0;pointer-events:none}
+theme-switch .tq-made.wheel:has(:focus-visible){outline:2px solid currentColor;outline-offset:6px;border-radius:calc(var(--s)*.2)}
+theme-switch .tq-made:is(.iris,.jelly):focus-visible{border-radius:99px}
+theme-switch .tq-made.slide:focus-visible{border-radius:99px}
+theme-switch .tq-made.flap{font-weight:600;letter-spacing:-.02em}
+theme-switch .tq-made.wheel{font-weight:500}
 theme-switch .tq-made.dial .grip{position:absolute;left:50%;bottom:0;width:calc(var(--s)*.86);height:calc(var(--s)*.86);translate:-50% calc(var(--s)*-.02);border-radius:50%;touch-action:none;cursor:grab}
 theme-switch .tq-made.dial:active .grip{cursor:grabbing}
 theme-switch .tq-made.dial label{position:absolute;font-size:max(11px,calc(var(--s)*.105));padding:.6em .8em;opacity:.55;transition:opacity .25s;white-space:nowrap}

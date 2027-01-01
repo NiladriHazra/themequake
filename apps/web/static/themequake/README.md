@@ -116,7 +116,7 @@ Call an effect to change its settings: `hammerfall({ bolts: 6, lightning: "#ff5a
 
 ## Switches
 
-Six made like real objects, and five plain ones. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
+Twelve made like real objects, and five plain ones. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
 
 ```html
 <theme-switch look="lever"></theme-switch>
@@ -134,8 +134,14 @@ Six made like real objects, and five plain ones. Each one works with a keyboard 
 | `lamp` | a milk glass lamp on a pull chain |
 | `dial` | a turned dial: light, system, dark |
 | `glass` | a drop of glass over the words light, system and dark |
+| `key` | a keyboard key that goes down and lights up at night |
+| `iris` | camera blades that close over the light |
+| `jelly` | a soft button that gives where you press it |
+| `wheel` | a thumbwheel: light, system, dark |
+| `flap` | a leaf from a station board that drops to the other word |
+| `slide` | a satin button in a channel that lights up |
 | `button` | plain: a sun that turns into a moon |
-| `slide` | plain: a sliding switch |
+| `plain` | plain: a sliding switch |
 | `word` | plain: a text link whose letters roll over |
 | `three` | plain: light, dark and system side by side. Add `names` to show the words |
 | `menu` | plain: light, dark and system behind one button |
