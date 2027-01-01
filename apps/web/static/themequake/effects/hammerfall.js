@@ -8,11 +8,11 @@ const HIT = 0.3;
 const TAU = Math.PI * 2;
 
 const air = `uniform vec3 u_tint; uniform vec2 u_hit,u_tip; uniform float u_k,u_bolts;
-void main(){ vec2 p=toU(v_uv*u_size),tip=toU(u_tip); float A=u_size.x/u_size.y,b=0.,when=ss(.07,.2,u_t)*(1.-ss(.3,.56,u_t));
+void main(){ vec2 p=toU(v_uv*u_size),tip=toU(u_tip); float A=u_size.x/u_size.y,b=0.,when=ss(.07,.2,u_t)*(1.-ss(.3,.345,u_t));
   if(when<=0.) discard;
   for(int i=0;i<12;i++){ float f=float(i); if(f>=u_bolts) break; float w=u_sec*12.+f*.37,s=floor(w)+f*13.,on=ss(0.,.18,fract(w))*(1.-ss(.35,1.,fract(w)))*1.35; if(u_k<0.&&hash(s)>.42) continue;
-    vec2 sky=vec2((hash(s+f)-.5)*2.6*A,1.2),m=mix(sky,tip,.45); b+=on*bolt(p,sky,tip,s)*(.5+.9*hash(s+2.)); b+=on*.4*bolt(p,m,m+vec2(hash(s+4.)-.5,-.5)*.9,s+3.); }
-  b=min(b*when,3.5)*(u_k<0.?1.:.30+.70*ss(.05,.22,length(p-tip))); vec3 c=mix(u_tint,vec3(1.),sat(b*.5))*(b*b*1.5+b*.22); o=vec4(c,0.); }`;
+    vec2 sky=vec2((hash(s+f)-.5)*2.6*A,1.2),m=mix(sky,tip,.45); b+=on*bolt(p,sky,tip,s)*(.35+.5*hash(s+2.)); b+=on*.4*bolt(p,m,m+vec2(hash(s+4.)-.5,-.5)*.9,s+3.); }
+  b=min(b*when,1.7)*(u_k<0.?1.:.30+.70*ss(.05,.22,length(p-tip))); vec3 c=mix(u_tint,vec3(1.),sat(b*.5))*(b*b*1.5+b*.22); o=vec4(c,0.); }`;
 
 const cloud = `void main(){ o=vec4(fbm(toU(v_uv*u_size)*1.4+vec2(u_sec*.35,-u_sec*.1)),0.,0.,1.); }`;
 // puts a smaller picture back as light
@@ -38,7 +38,7 @@ void fly(float k){ vec2 d=a_m-u_hit; float H=u_size.y,R=length(d)/H,r1=a_k.z,r2=
   // the cracks run first, the glass hangs for a blink, and then it all lets go
   float q=max(k-.13-.075*R-.05*r1,0.); q*=1.7*q/(q+.06); vec2 dir=d/max(length(d),1.); float push=(1.-exp(-q*4.2))*.36*u_force/(.42+R);
   // it opens at once and then everything is pulled down
-  vec3 at=vec3(a_m+dir*(.26+.3*r2)*push*H+vec2(0.,1.9*u_drop*q*q*H),(.32+1.1*r3*r3+.05)*push*H*1.1);
+  vec3 at=vec3(a_m+dir*(.26+.3*r2)*push*H+vec2(0.,2.7*u_drop*q*q*H),(.32+1.1*r3*r3+.05)*push*H*1.1);
   vec3 ax=normalize(vec3(-dir.y,dir.x,(r4-.5)*1.5)+1e-3); float an=q*(.9+3.4*r2)*u_force*u_spin*(r3>.25?1.:-1.); mat3 M=spin(ax,an);
   float z=a_k.x>.5?0.:a_k.x<-.5?-u_thick:(a_k.y>0.?0.:-u_thick); vec3 l=vec3((a_p-a_m)*(1.-.004*ss(0.,.05,q)),z*ss(0.,.03,q));
   nn=M*(a_k.x>.5?vec3(0,0,1):a_k.x<-.5?vec3(0,0,-1):vec3(a_n,0.)); w=at+M*l; qq=q; }
@@ -54,7 +54,7 @@ void main(){
 }`;
 const F = `in vec2 v_p,v_s; in vec3 v_n,v_w; in vec3 v_e; uniform vec3 u_tint,u_glass; uniform float u_k,u_cast,u_storm,u_clear; uniform vec2 u_hit;
 // what you see through a piece: the page behind it, bent and split a little by the glass
-vec3 thru(vec3 n){ vec2 b=n.xy*u_size.y*.05,p=v_s-b,s=b*.16; return vec3(texture(u_new,(p-s)/u_size).r,texture(u_new,p/u_size).g,texture(u_new,(p+s)/u_size).b); }
+vec3 thru(vec3 n){ vec2 b=n.xy*u_size.y*.05,p=v_s-b,s=b*.03; return vec3(texture(u_new,(p-s)/u_size).r,texture(u_new,p/u_size).g,texture(u_new,(p+s)/u_size).b); }
 vec3 sky(vec3 r){ float a=ss(.15,.4,-r.y)*(1.-ss(.55,.75,-r.y)),b=ss(.55,.7,r.x)*(1.-ss(.8,.9,r.x))*ss(-.6,.4,-r.y); return vec3(.8,.9,1.)*a*.9+vec3(1.)*b*.7; }
 void main(){ if(u_cast>.5){ o=vec4(1.); return; } if(v_e.z<=0.&&v_e.x<.5) discard;
   float q=v_e.z,on=ss(0.,.05,q); vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n); if(dot(n,V)<0.) n=-n; vec3 r=reflect(-V,n),c;
@@ -63,7 +63,7 @@ void main(){ if(u_cast>.5){ o=vec4(1.); return; } if(v_e.z<=0.&&v_e.x<.5) discar
   else { vec3 page=texture(u_old,v_p/u_size).rgb*(1.-.42*min(u_storm,1.5)*exp(-u_k*3.)); float side=v_e.x>0.?1.:0.;
     c=side>.5?page*mix(1.,.5+.55*max(dot(n,V),0.),on):page*.6;
     // the print thins out as a piece comes loose, and you look through it
-    float open_=u_clear*ss(.015,.30,q); vec3 body=past*mix(vec3(1.),u_glass,.35)*.94; c=mix(c,body+page*.12,open_*.84);
+    float open_=u_clear*ss(.01,.17,q); vec3 body=past*mix(vec3(1.),u_glass,.35)*.94; c=mix(c,body+page*.07,min(open_*1.08,1.));
     c+=(sky(r)*(.05+fr)*.8+pow(max(dot(r,normalize(vec3(-.35,-.6,.72))),0.),90.)*.9)*on; c+=(sky(r)*.22+vec3(.75,.88,1.)*pow(1.-max(dot(n,V),0.),2.)*.30)*open_;
     float e=v_e.y,px=1.2/u_px; float rim=1.-ss(px*.6,px*2.2,e); // the crack is a bright line while it runs, then a dark one
     float run=u_k*5.2-length(v_p-u_hit)/u_size.y-.12*hash(floor(v_p/u_unit/50.)),in_=ss(0.,.05,run); c+=u_glass*vec3(.75,.885,.95)*(1.-ss(0.,9.*u_unit,e))*.16*max(on,in_*.6); c=mix(c,u_glass*(.75+.5*abs(n.y)),rim*.9*on); c+=u_glass*vec3(.55,.85,.9)*exp(-e/(7.*u_unit))*.26*open_; c=mix(c,c*.3,rim*in_*(1.-on)*.8); c+=mix(u_tint,vec3(1.),.35)*rim*in_*2.4*exp(-max(run,0.)*3.5); }
@@ -78,7 +78,7 @@ export default define({
   line: "A storm hammer hits the glass and your page comes down in pieces.",
   seconds: 2.7,
   // it comes down fast, the cracks take their time, and the last thing to move is gone by the end
-  beats: [[0, 0.01], [0.25, 0.296], [0.36, 0.342], [1, 0.6]],
+  beats: [[0, 0.01], [0.245, 0.301], [0.3, 0.308], [0.38, 0.345], [1, 0.6]],
   rust: true,
   solid: true,
   moments: [[0.03, "Storm"], [0.262, "Hit"], [0.4, "Shatter"], [0.66, "Fall"]],
@@ -95,13 +95,13 @@ export default define({
     glass: { group: "Glass", label: "Edge colour", hint: "The colour of the light inside the broken edges.", at: 0.5, type: "color", value: "#ccf5ff" },
     pattern: { group: "Glass", label: "Crack layout", hint: "Where the cracks run. Shuffle until you like how it breaks.", at: 0.34, type: "seed", min: 1, max: 99, step: 1, value: 7 },
     lightning: { group: "Storm", label: "Lightning colour", hint: "The colour of the lightning, the hit and the signs on the hammer.", at: 0.2, type: "color", value: "#7cc4ff" },
-    bolts: { group: "Storm", label: "Bolts", hint: "How many bolts strike the hammer on its way in.", at: 0.25, eye: [0.7, 0.3], near: 1.2, move: [0.12, 0.28], ends: ["No lightning", "12 bolts"], unit: "bolts", min: 0, max: 12, step: 1, value: 5 },
+    bolts: { group: "Storm", label: "Bolts", hint: "How many bolts strike the hammer on its way in.", at: 0.25, eye: [0.7, 0.3], near: 1.2, move: [0.12, 0.28], ends: ["No lightning", "12 bolts"], unit: "bolts", min: 0, max: 12, step: 1, value: 2 },
     storm: { group: "Storm", label: "Darkness", hint: "How dark the page gets before the hit.", at: 0.24, ends: ["Stays bright", "Deep shadow"], min: 0, max: 1.4, step: 0.05, value: 1 },
     glow: { group: "Storm", label: "Glow", hint: "How far bright light spreads.", at: 0.31, near: 1.4, ends: ["Sharp", "Soaked in light"], min: 0, max: 2.5, step: 0.05, value: 1 },
     shake: { group: "Camera", label: "Shake", hint: "How much the whole page jolts when it is hit.", at: 0.285, move: [0.28, 0.37], ends: ["Stands still", "Jumps"], min: 0, max: 3, step: 0.05, value: 1 },
     flash: { group: "Camera", label: "Flash", hint: "How white the page goes at the moment of the hit.", at: 0.268, ends: ["No flash", "All white"], min: 0, max: 2, step: 0.05, value: 1 },
     blur: { group: "Camera", label: "Motion blur", hint: "How much fast pieces smear as they fly.", at: 0.6, eye: [0.3, 0.55], near: 2.2, ends: ["Every piece sharp", "Long smears"], min: 0, max: 4, step: 0.1, value: 1 },
-    fringe: { group: "Camera", label: "Colour split", hint: "Red and blue come apart around the hit, like a cheap lens.", at: 0.32, near: 1.8, ends: ["Clean", "Torn apart"], min: 0, max: 4, step: 0.1, value: 1 },
+    fringe: { group: "Camera", label: "Colour split", hint: "Red and blue come apart around the hit, like a cheap lens.", at: 0.32, near: 1.8, ends: ["Clean", "Torn apart"], min: 0, max: 4, step: 0.1, value: 0 },
   },
   make: (gl) => ({ back: quad(gl, back), air: quad(gl, BOLT + air), glass: solid(gl, V, F), way: solid(gl, `\n#define WAY${V}`, "in vec2 v_way; void main(){ o=vec4(v_way,0.,1.); }"), cloud: quad(gl, cloud), glow: quad(gl, glow), crumb: program(gl, HEAD + SPARKS, HEAD + crumb), hammer: sculpt(gl, hammer) }),
   busy: 0.55,
@@ -131,7 +131,8 @@ export default define({
       at[1] += 0.1 * lift;
       at[2] += 0.42 * lift;
       const turn = ss(0.02, 0.62, back);
-      if (k > 0) at[2] += 0.2 * Math.exp(-k * 6) * Math.sin(k * 17);
+      // the weight goes on into the glass before it comes back
+      if (k > 0) at[2] += -0.2 * (1 - Math.exp(-k * 60)) * Math.exp(-k * 5) + 0.05 * Math.exp(-k * 7) * Math.sin(k * 34);
       const [yaw, pitch, roll] = [-1.12 + turn * 0.5, 0.34 - turn * 0.3, 0.72 - (1 - a) * opts.spin * TAU + turn * 1.75 - (k > 0 ? 0.13 * Math.exp(-k * 5) * Math.sin(k * 15) : 0)].map((v, i) => (i === 1 ? v : v * way));
       // it turns about its head, not the middle of the handle
       const arm = 0.55 * size;
@@ -152,11 +153,11 @@ export default define({
         const moving = ago !== t;
         u = { ...base, u_tint: tint, u_hit: hit, u_tip: tip, u_k: k, u_storm: opts.storm, u_bolts: opts.bolts, u_force: opts.force, u_spin: 1, u_thick: 7.5 * unit * opts.thick, u_drop: opts.gravity, u_glass: glassy, u_clear: opts.clear, u_cast: 0 };
         cloud = k <= 0 ? aside(kit, 3, () => (tools.cloud(u), full.draw()), "cloud") : null;
-        bolts = t > 0.07 && t < 0.56 && opts.bolts > 0 ? aside(kit, base.u_px > 1.2 ? 1 : 0, () => (tools.air(u), full.draw()), "bolts") : null;
+        bolts = t > 0.07 && t < 0.345 && opts.bolts > 0 ? aside(kit, base.u_px > 1.2 ? 1 : 0, () => (tools.air(u), full.draw()), "bolts") : null;
         put = null;
         if (t > 0.03 && t < 0.72) {
           const charge = ss(0.1, HIT, t) * (k > 0 ? 0.34 + 0.2 * Math.exp(-k * 3) : 1 - 0.46 * ss(0.24, HIT, t)) * (1 - 0.5 * ss(0.5, 0.72, t));
-          put = tools.hammer.ahead(base, { ...pose, j: [charge], rim: tint.map((v) => v * (0.12 + 0.62 * charge)), was: moving ? swing(ago).pose : null, points: 9e5 * base.scale ** 2 });
+          put = tools.hammer.ahead(base, { ...pose, j: [charge], rim: tint.map((v) => v * (0.12 + 0.46 * charge)), was: moving ? swing(ago).pose : null, points: 9e5 * base.scale ** 2 });
         }
         // the glass is smeared along its way, but not where the hammer is in front of it
         move = moving && k > 0.1 && t < 0.97 ? aside(kit, 2, () => (tools.way({ ...u, u_was: (ago - HIT) * 2.7 }), glass.draw(), put?.(true)), "move") : null;
