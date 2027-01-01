@@ -5,11 +5,11 @@ import { define } from "../core/show.js";
 // one cloud's surface: bumps on bumps, drawn once and used by all of them. it repeats without a seam
 const TILE = `float cell(vec2 p,float n,float s){ vec2 i=floor(p*n),f=fract(p*n); float m=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 h=hash2(mod(i+g,n)+s); vec2 c=g+.1+.8*h-f; float r=.66+.34*h.x; m=max(m,1.-dot(c,c)/(r*r)); } return sqrt(max(m,0.)); }
 void main(){ vec2 p=v_uv; float a=cell(p,4.,3.),b=cell(p,9.,11.),c=cell(p,19.,23.),d=cell(p,41.,37.); o=vec4(a*.62+b*.27+c*.08+d*.03,b*.5+c*.3+d*.2,hash(floor(p*512.)),1.); }`;
-// where every cloud is. it is thrown out flat along the ground, rises, and is blown apart once the rocket has gone
+// where every cloud is. it is thrown out flat along the ground, rises, and is blown apart from the ground up while the rocket is still climbing
 const PUFF = `layout(location=0) in vec2 a_q; layout(location=1) in vec4 a_to; layout(location=2) in vec4 a_id; out vec2 v_q; out vec2 v_roll; out vec4 v_s; out vec2 v_p; uniform float u_r,u_gone,u_thick;
 void main(){ float asp=u_size.x/u_size.y; float age=max(u_t-a_to.w,0.); float side=a_to.x<0.?-1.:1.; vec2 src=vec2(side*u_r*(.1+.5*a_id.x),-1.28); float far=1.-exp(-age*15.),up=1.-exp(-age*11.5); up*=up; 
   vec2 p=vec2(mix(src.x,a_to.x,far),mix(src.y,a_to.y,up)); p+=vec2(side*.16,.24)*age+.03*vec2(sin(u_sec*1.3+a_id.y*TAU),cos(u_sec*1.1+a_id.x*TAU)); 
-  vec2 from=p-vec2(0.,-.1); float c=sat((u_t-u_gone+.060-.165*(.5+.5*sin(a_to.x*6.1+1.7*sin(a_to.y*3.7+1.))*cos(a_to.y*6.7+1.3*sin(a_to.x*2.9)))-.050*a_id.w)/.165); p+=normalize(from+1e-3)*c*c*.80+vec2(0.,.26)*c*c; 
+  vec2 from=p-vec2(0.,-.1); float c=sat((u_t-.455-.25*sat((a_to.y+1.1)/2.3)-.075*(.5+.5*sin(a_to.x*6.1+1.7*sin(a_to.y*3.7+1.))*cos(a_to.y*6.7+1.3*sin(a_to.x*2.9)))-.03*a_id.w)/.17); p+=normalize(from+1e-3)*c*c*.80+vec2(0.,.26)*c*c; 
   float grow=.22+.78*(1.-exp(-age*11.)); float r=a_to.z*grow*(1.+.75*c); v_q=a_q*1.25; v_p=p+a_q*1.25*r; v_s=vec4(a_id.y,c,r,sat(age*26.)); 
   // the face of each cloud turns over as it goes, up the front and back over the top
   vec2 go=vec2(side*(p.x*side+far*.5),-p.y*.5-up*.4); v_roll=a_id.zw*7.3-go*.42-vec2(side*.08,-.15)*u_sec*(.5+a_id.x); 
@@ -29,24 +29,26 @@ void main(){ float d=length(v_q); if(d>1.25) discard; float r=v_s.z; vec2 uv=v_r
   vec3 shade=mix(mix(u_fire,vec3(.80,.30,.16),.5)*.86,vec3(.40,.22,.27),ss(.55,1.9,far)); 
   float up=sat(N.y*.55+.5); vec3 dusk=mix(vec3(.30,.17,.23),vec3(.62,.44,.47),up); vec3 lit=mix(shade,hot*1.10,pow(face,1.25)); vec3 c=mix(dusk,lit,sat(warm*1.9)); 
   // once the rocket has gone it is evening light on plain cream cloud
-  float sun=ss(-.35,1.,dot(N,normalize(vec3(-.50,.66,.42)))); vec3 day=mix(vec3(.44,.35,.45),vec3(1.,.92,.83),pow(sun,1.15)); day=mix(day,vec3(1.,.80,.68),.35*sun*(1.-sun)*2.); c=mix(c,day,u_cool); 
+  float sun=ss(-.35,1.,dot(N,normalize(vec3(-.50,.66,.42)))); vec3 day=mix(vec3(.74,.52,.48),vec3(1.,.93,.82),pow(sun,1.15)); day=mix(day,vec3(1.,.80,.68),.35*sun*(1.-sun)*2.); c=mix(c,day,u_cool); 
   // thin edges glow
   float thin=ss(.55,.0,e); c=mix(c,hot*1.15,thin*.55*sat(warm*1.6)); c+=u_plume*.10*warm*thin; c=mix(c,mix(vec3(.86,.77,.77),vec3(.97,.92,.88),sun),thin*.6*u_cool); 
   // strokes that follow the cloud round
   float an=atan(v_q.x,-v_q.y)/TAU; float st=textureLod(u_tile,vec2(an+v_s.x,d*.95+v_s.x*7.),0.).w-.56; c*=1.+st*.20*u_brush*(.5+.5*al); 
   o=vec4(min(c,1.)*al,al); }`;
 const PAINT = `uniform sampler2D u_smoke; uniform float u_r,u_y,u_brush,u_gone,u_long; uniform vec3 u_plume,u_fire;
-vec4 cloud(vec2 p){ vec2 P=toP(p); vec4 m=texture(u_smoke,vec2(P.x,u_size.y-P.y)/u_size); m.rgb/=max(m.a,1e-3); m.a=1.-pow(1.-min(m.a,1.),1.+7.*ss(.55,.61,t)*ss(.70,.645,t)); return m; }
+// the theme turns over in the thick of the smoke, from the ground up
+float turned(vec2 p){ return .425+.205*sat((p.y+1.)*.5)+.05*(vn(p*2.3+3.)-.5); }
+vec4 cloud(vec2 p){ vec2 P=toP(p); vec4 m=texture(u_smoke,vec2(P.x,u_size.y-P.y)/u_size); m.rgb/=max(m.a,1e-3); float w=(t-turned(p))/.05; m.a=1.-pow(1.-min(m.a,1.),1.+7.*exp(-w*w)); return m; }
 vec3 steel(float n){ float a=asin(clamp(n,-1.,1.)); vec3 c=vec3(.060,.080,.135); c+=vec3(.78,.88,1.)*(exp(-pow((a+.66)*4.6,2.))*.80+exp(-pow((a+.22)*13.,2.))*.26); c+=vec3(1.,.66,.40)*(exp(-pow((a-.78)*4.8,2.))*.85+exp(-pow((a-.36)*16.,2.))*.20); c+=vec3(.17,.17,.24)*ss(.9,1.5,abs(a)); return c; }
 void main(){ vec2 p=start(); float px=2./u_size.y; float R=u_r,y0=u_y; float ax=abs(p.x); float fall=y0-p.y,fl=max(fall,0.); float on=ss(0.,.05,t); 
   // the page shakes in the heat beside the flame
-  float heat=ss(.03,.2,t)*ss(u_gone+.06,u_gone-.04,t)*exp(-max(ax-R,0.)*3.)*ss(-.5,.3,fall); vec2 hz=(vec2(vn(vec2(p.x*9.,p.y*7.+T*6.)),vn(vec2(p.x*8.+5.,p.y*9.+T*7.)))-.5)*.016*heat; vec3 page=t<u_gone-.03?Was(p+hz):Next(p); 
+  float heat=ss(.03,.2,t)*ss(u_gone+.06,u_gone-.04,t)*exp(-max(ax-R,0.)*3.)*ss(-.5,.3,fall); vec2 hz=(vec2(vn(vec2(p.x*9.,p.y*7.+T*6.)),vn(vec2(p.x*8.+5.,p.y*9.+T*7.)))-.5)*.016*heat; vec3 page=mix(Was(p+hz),Next(p+hz),ss(-.006,.006,t-turned(p))); 
   float burn=ss(.02,.30,t)*ss(u_gone+.02,u_gone-.06,t); vec3 glow=mix(u_fire,u_plume,.22); float under=exp(-length((p-vec2(0.,min(y0-.35,-.35)))*vec2(.72,.60))*1.35)*burn; vec3 c=page*(1.-.16*burn)+page*glow*under*1.25+glow*under*.12; 
   vec2 j=(vec2(vn(p*30.),vn(p*30.+9.))-.5)*.010*u_brush; vec4 s=cloud(p+j); c=mix(c,s.rgb,s.a); 
   // the flame. each engine has a white jet of its own, and they run together into one torn curtain
   float spread=R*(.86+.55*(1.-exp(-fl*1.1))+.16*fl); float boil=ss(.05,1.1,fl); vec2 bq=vec2(p.x/R*1.5,fl/R*.62-T*4.2); float b1=vn(bq)-.5,b2=vn(bq*2.3+7.)-.5; float u=(p.x+R*(b1*.62+b2*.34)*boil)/spread; float tear=(vn(vec2(p.x*7.,p.y*2.6+T*8.))-.5)*.34+(vn(vec2(p.x*17.,p.y*11.+T*14.))-.5)*.30; float in1=ss(1.02,.66,abs(u)+tear*ss(0.,.7,fl)); 
-  float s1=fbm4(vec2(u*3.1+b2*2.,fl*mix(1.6,2.9,boil)-T*6.5)),s2=vn(vec2(u*9.+s1*4.+b1*5.,fl*5.5-T*12.)),s3=vn(vec2(u*21.+s1*5.,fl*11.-T*19.)); float st=s1*.56+s2*.28+s3*.16; st=mix(st,.5+(st-.5)*1.25,boil)+.10*exp(-u*u*3.); 
-  vec3 blue=vec3(.30,.27,.92),pink=mix(u_plume,vec3(1.,.50,.58),.45); vec3 pl=mix(mix(blue*.55,u_plume*.62+u_fire*.14,boil),u_plume*.88,ss(.24,.46,st)); pl=mix(pl,pink,ss(.46,.62,st)); pl=mix(pl,vec3(1.,.84,.74)*1.15,ss(.60,.78,st)); pl=mix(pl,pl*vec3(1.10,.82,.66)+mix(u_fire,vec3(1.,.72,.5),.45)*.30,ss(.9,2.4,fl+.5*(st-.5))); 
+  float s1=fbm4(vec2(u*3.1+b2*2.,fl*mix(1.6,2.9,boil)-T*6.5)),s2=vn(vec2(u*9.+s1*4.+b1*5.,fl*5.5-T*12.)),s3=vn(vec2(u*21.+s1*5.,fl*11.-T*19.)); float st=s1*.56+s2*.28+s3*.16; st=mix(st,.5+(st-.5)*1.4,boil)+.10*exp(-u*u*3.); 
+  vec3 blue=vec3(.30,.27,.92),pink=mix(u_fire,vec3(1.,.58,.34),.55); vec3 pl=mix(mix(blue*.55,u_plume*.62+u_fire*.14,boil),mix(u_plume,u_fire,.18)*.84,ss(.22,.42,st)); pl=mix(pl,pink*1.04,ss(.40,.56,st)); pl=mix(pl,vec3(1.,.88,.62)*1.22,ss(.54,.74,st)); pl=mix(pl,pl*vec3(1.10,.82,.66)+mix(u_fire,vec3(1.,.72,.5),.45)*.30,ss(.9,2.4,fl+.5*(st-.5))); 
   float jet=0.; for(int i=0;i<9;i++){ float k=float(i); float xi=sin((-.84+1.68*k/8.)*1.45)*.80; float ln=(.55+.75*hash(vec2(k,3.))+.9*exp(-xi*xi*9.))*R*1.5*(.86+.28*vn(vec2(k*7.,T*13.))); float wd=.052+.11*fl/ln*(1.-.55*fl/ln); jet+=exp(-pow((u-xi*(1.-.12*fl))/max(wd*(1.-fl/ln*.75),.012),2.))*ss(ln,ln*.15,fl); } jet=min(jet,1.5)*(.86+.26*cos(fl/R*15.-.6)*exp(-fl/R*.9))*(.80+.45*s2); 
   float core=exp(-pow(u*4.,2.))*exp(-fl*1.05)*(.55+.9*st); pl+=vec3(1.,.90,.66)*jet*1.25+vec3(1.,.78,.44)*core*1.1+u_fire*exp(-fl*6.)*.5; 
   float tail=ss(u_long,u_long*.45,fl+.6*(st-.5)); float pa=ss(u_gone+.10,u_gone+.03,t)*in1*ss(-.01,.01,fall)*ss(.0,.10,t)*tail; pa*=1.-.85*ss(.10,.55,fl)*(1.-ss(.28,.52,st+.16*exp(-u*u*4.))); 
@@ -71,13 +73,13 @@ void main(){ vec2 p=start(); float px=2./u_size.y; float R=u_r,y0=u_y; float ax=
     c=col; 
     // cold air falls off the tanks and hides the edges
     float vap=vn(vec2(p.x*7.,v*3.2+T*3.2))*.55+vn(vec2(p.x*17.,v*7.+T*5.))*.30+vn(vec2(p.x*39.,v*16.+T*8.))*.15; float e1=ax/(R*.80); float cold=ss(.30,.58,vap+.16*ss(.7,1.1,e1))*ss(.62,1.10,e1+.5*(vap-.5))*ss(1.66,1.06,e1+1.1*(vap-.5))*ss(-R*.1,R*.5,v)*ss(L*.92,L*.6,v)*ss(.03,.1,t); vec3 vc=mix(vec3(.50,.44,.52),vec3(1.,.92,.84),ss(.32,.70,vap)); vc=mix(vc,vc*mix(u_fire,vec3(1.),.45)*1.3,exp(-max(v,0.)/(R*1.5))); c=mix(c,vc,cold*.82); }
-  c=mix(t<.5?Was(p):Next(p),c,on*ss(1.,.985,t)); o=vec4(c,1.); }`;
+  c=mix(t<turned(p)?Was(p):Next(p),c,on*ss(1.,.985,t)); o=vec4(c,1.); }`;
 
 export default define({
   id: "liftoff",
   name: "Liftoff",
   line: "A rocket climbs through the page, and its painted smoke clears on the other theme.",
-  seconds: 4.8,
+  seconds: 2.9,
   controls: {
     plume: { label: "Plume", type: "color", value: "#c56be8" },
     fire: { label: "Fire", type: "color", value: "#ff7a2c" },
@@ -89,7 +91,7 @@ export default define({
     const asp = w / h;
     const R = Math.min(0.37, asp * 0.6);
     const top = R * 8.04;
-    const gone = 0.66;
+    const gone = 0.6;
     // it only ever gets faster: off the top just as the smoke has closed behind it
     const low = -1.01 - top;
     const climb = (t) => low + (1.2 + R * 0.5 - low) * (t / gone) ** 1.45;
@@ -109,7 +111,7 @@ export default define({
           const x = (i + shift + (rand(n) - 0.5) * 0.7) * step;
           const yy = y + shift * step * 0.5 + (rand(n + 0.3) - 0.5) * 0.26;
           const r = (0.27 + 0.3 * rand(n + 0.6) ** 2.2) * grow * opts.smoke ** 0.4;
-          const born = 0.07 + 0.27 * sat((yy + 1.1) / 2.3) + 0.07 * (Math.abs(x) / asp) + 0.05 * rand(n + 0.9) + (grow < 1 ? 0.02 : 0);
+          const born = 0.08 + 0.36 * sat((yy + 1.1) / 2.3) + 0.05 * (Math.abs(x) / asp) + 0.04 * rand(n + 0.9) + (grow < 1 ? 0.02 : 0);
           list.push([x, yy, r, born, rand(n + 1.3), rand(n + 1.7), rand(n + 2.1), rand(n + 2.9)]);
           n += 1;
         }
@@ -160,7 +162,7 @@ export default define({
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      tools.puff({ ...u, u_lamp: lamp, u_power: power * (0.94 + 0.06 * Math.sin(sec * 31)), u_cool: sat((t - gone + 0.06) / 0.2) });
+      tools.puff({ ...u, u_lamp: lamp, u_power: power * (0.94 + 0.06 * Math.sin(sec * 31)), u_cool: 0.85 * sat((t - gone + 0.04) / 0.22) });
       puffs.draw();
       gl.disable(gl.BLEND);
       gl.bindFramebuffer(gl.FRAMEBUFFER, k.chain[0].fbo);
