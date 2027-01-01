@@ -95,21 +95,34 @@ export function through(gl, exact, most = 400) {
 }
 
 /**
- * Gets every shader asked for so far ready, one after the other and without holding up the page.
+ * Gets every shader asked for so far ready without holding up the page: a few at a time, or all at once when somebody is waiting.
  * only: just these, and what every effect needs. rank and tag: its place in the queue.
  */
 export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
-  for (const one of [...(making.get(gl) || [])]) {
-    if (only && !one.common && !only.includes(one)) continue;
-    // somebody in more of a hurry may get it ready first
-    await Promise.race([one.done, turn(one.ready, rank, tag)]);
+  const list = [...(making.get(gl) || [])].filter((one) => !only || one.common || only.includes(one));
+  if (!rank) return list.length ? turn(() => build(gl, list), 0, tag) : undefined;
+  // somebody in more of a hurry may get it ready first
+  for (let i = 0; i < list.length; i += 3) {
+    const few = list.slice(i, i + 3);
+    await Promise.race([Promise.all(few.map((one) => one.done)), turn(() => build(gl, few), rank, tag)]);
   }
 }
+// nothing is asked before the card has finished everything: an answer from a busy card takes as long as all it still has to do, and the page waits with it
+async function build(gl, list) {
+  const todo = list.filter((one) => !one.read());
+  for (const one of todo) one.start();
+  gl.flush();
+  const ext = gl.getExtension("KHR_parallel_shader_compile");
+  for (let left = todo; left.length && !gl.isContextLost(); await rest(4)) left = left.filter((one) => (ext && !one.linked(ext)) || dot(gl, one.start()));
+  await through(gl, false, 5000);
+  if (gl.isContextLost()) return;
+  for (const one of todo) one.read() || one.ask();
+}
 
-// one dot of a picture nobody sees. a graphics card only gets a shader ready for real when it draws with it
+// one dot of a picture nobody sees. everything that draws sets its own viewport. a graphics card only gets a shader ready for real when it draws with it
 const dots = new WeakMap();
 function dot(gl, p) {
-  const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.VERTEX_ARRAY_BINDING), gl.getParameter(gl.CURRENT_PROGRAM), gl.getParameter(gl.VIEWPORT), gl.isEnabled(gl.BLEND), gl.isEnabled(gl.DEPTH_TEST), gl.getParameter(gl.ACTIVE_TEXTURE)];
+  const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.VERTEX_ARRAY_BINDING), gl.getParameter(gl.CURRENT_PROGRAM), gl.isEnabled(gl.BLEND), gl.isEnabled(gl.DEPTH_TEST), gl.getParameter(gl.ACTIVE_TEXTURE)];
   gl.activeTexture(gl.TEXTURE0);
   const tex = gl.getParameter(gl.TEXTURE_BINDING_2D);
   if (!dots.has(gl)) {
@@ -135,13 +148,12 @@ function dot(gl, p) {
   gl.useProgram(p);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.activeTexture(was[6]);
+  gl.activeTexture(was[5]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, was[0]);
   gl.bindVertexArray(was[1]);
   gl.useProgram(was[2]);
-  gl.viewport(...was[3]);
-  if (was[4]) gl.enable(gl.BLEND);
-  if (was[5]) gl.enable(gl.DEPTH_TEST);
+  if (was[3]) gl.enable(gl.BLEND);
+  if (was[4]) gl.enable(gl.DEPTH_TEST);
 }
 
 /** Programs that have not drawn anything yet. */
@@ -166,8 +178,8 @@ export const samples = (gl) => many.get(gl) ?? (many.set(gl, gl.getParameter(gl.
 
 export function program(gl, vs, fs) {
   let p = null, parts, info = null, tell;
-  const build = () => {
-    if (p) return;
+  const start = () => {
+    if (p) return p;
     p = gl.createProgram();
     parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
       const s = gl.createShader(type);
@@ -177,9 +189,10 @@ export function program(gl, vs, fs) {
       return s;
     });
     gl.linkProgram(p);
+    return p;
   };
-  const read = () => {
-    build();
+  const ask = () => {
+    start();
     making.get(gl).delete(me);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p));
     info = {};
@@ -188,29 +201,14 @@ export function program(gl, vs, fs) {
       const u = gl.getActiveUniform(p, i);
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
+    tell();
   };
-  const me = {
-    common,
-    done: new Promise((ok) => (tell = ok)),
-    async ready() {
-      if (!info && !gl.isContextLost()) {
-        build();
-        gl.flush();
-        const ext = gl.getExtension("KHR_parallel_shader_compile");
-        if (ext) while (!info && !gl.isContextLost() && !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR)) await rest(4);
-        // asked while the card is busy with something else, even a short answer is a long wait
-        await through(gl, false, 5000);
-        if (!info) read();
-        if (unused.has(me) && !gl.isContextLost()) dot(gl, p), await through(gl, false, 5000);
-      }
-      tell();
-    },
-  };
+  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR), read: () => !!info };
   if (!making.has(gl)) making.set(gl, new Set());
   making.get(gl).add(me);
   unused.add(me);
   return (values) => {
-    if (!info) read(), tell();
+    if (!info) ask();
     unused.delete(me);
     gl.useProgram(p);
     let unit = 0;

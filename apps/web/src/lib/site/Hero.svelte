@@ -10,7 +10,7 @@
   import { melt, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
-  import { rested } from "$lib/rested";
+  import { turn } from "$themequake/core/queue.js";
   import { stage } from "$lib/stage.svelte";
 
   let { any }: { any: (ev: MouseEvent) => void } = $props();
@@ -200,7 +200,7 @@
   async function kindle() {
     if (calm()) return;
     await document.fonts.ready;
-    await rested();
+    await turn(() => {}, 1); // a quiet moment
     const c = document.createElement("canvas").getContext("2d")!;
     c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");

@@ -1,8 +1,12 @@
-// everything that gets the graphics card ready waits here, one job at a time. a shader that is built alone does not hold the page up,
-// however heavy it is: the browser does it beside the page. several at once, with somebody asking for an answer in between, freeze it
+// everything that gets the graphics card ready waits here, one job at a time. building a shader does not hold the page up, however heavy it is:
+// the browser does that beside the page. asking the card anything before it has finished does, so nobody else may be at it meanwhile
 const waiting = [];
 let busy = false, timer = 0, moved = -1e9, held = () => false;
-if (typeof window !== "undefined") addEventListener("scroll", () => (moved = performance.now()), { passive: true, capture: true });
+if (typeof window !== "undefined") {
+  // someone can be on the way down before any of this has loaded
+  if (scrollY > 0) moved = performance.now();
+  addEventListener("scroll", () => (moved = performance.now()), { passive: true, capture: true });
+}
 
 /** While this says yes, only what somebody is waiting for goes on. */
 export const hold = (f) => (held = f);

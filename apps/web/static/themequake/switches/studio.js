@@ -154,8 +154,8 @@ async function build(name, it) {
   Object.assign(it, { p, at: (k) => (it[`_${k}`] ??= card.getUniformLocation(p, k)), ok });
 }
 
-/** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. rank: its place in the queue, 0 when it is on screen already. */
-export function ready(name, rank = 0) {
+/** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. rank: its place in the queue. Even one that is on screen waits until the page holds still. */
+export function ready(name, rank = 1) {
   if (!open()) return null;
   if (!made.has(name)) made.set(name, { ok: null, rank: 9 });
   const it = made.get(name);

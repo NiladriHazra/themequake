@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up. */
+/** A steel cylinder rolls down the page and prints the other theme deep into the paper. */
 declare const effect: Effect<{
   /** Depth. 0.3 to 2, 1 as made. */
   depth?: number;
