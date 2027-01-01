@@ -67,28 +67,9 @@
       translate: 0 6px;
     }
   }
-  @media (max-width: 760px) {
-    a {
-      height: 48px;
-      padding: 0 10px;
-      gap: 4px;
-    }
-    .star {
-      margin-left: 2px;
-    }
-  }
-  /* no room for more than three figures next to the bar */
-  @media (max-width: 430px) {
-    a {
-      padding: 0 9px;
-    }
+  @media (max-width: 400px) {
     .star,
     .long {
-      display: none;
-    }
-  }
-  @media (max-width: 374px) {
-    .n {
       display: none;
     }
   }

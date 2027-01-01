@@ -1,98 +1,105 @@
 <script lang="ts">
-  // where to go and the theme switch, which stay with you, and the effect that switch is loaded with
+  // the name, the code, where to go, and the theme switch once the big one is out of sight
   import Logo from "$lib/kit/Logo.svelte";
-  import Switch from "$lib/kit/Switch.svelte";
-  import Sky from "$lib/site/Sky.svelte";
+  import Sky from "$lib/kit/Sky.svelte";
   import Stars from "$lib/site/Stars.svelte";
   import { stage } from "$lib/stage.svelte";
+
+  let { small }: { small: boolean } = $props();
 </script>
 
 <header>
+  <a class="brand serif" href="/"><Logo size={22} />Themequake</a>
+  <Stars />
   <nav aria-label="Main">
-    <a class="home" href="/" aria-label="Themequake"><Logo size={20} /></a>
-    <a href="#effects">Effects</a>
+    <a href="#components">Components</a>
     <a href="#install">Install</a>
-    <Switch />
   </nav>
-  <div class="brand">
-    <a class="serif" href="/"><Logo size={24} />Themequake</a>
-    <Stars />
-  </div>
-  {#if !stage.panel}
-    <Sky />
+  {#if small && !stage.panel}
+    <div class="switch">
+      <p><span>On the switch</span>{stage.e.name}</p>
+      <Sky />
+    </div>
   {/if}
 </header>
 
 <style>
-  nav {
-    position: fixed;
-    z-index: 10;
-    top: var(--edge);
-    left: var(--edge);
+  header {
+    position: sticky;
+    z-index: 11;
+    top: 0;
     display: flex;
     align-items: center;
-    padding: 4px;
-    border-radius: 8px;
-    background: var(--bar);
-    backdrop-filter: blur(40px) saturate(1.4);
+    gap: 14px;
+    height: var(--bar-h);
+    padding: 0 var(--edge);
+    background: var(--ground);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    font-size: 26px;
+  }
+  nav {
+    display: flex;
+    margin-left: auto;
   }
   nav a {
     display: flex;
     align-items: center;
     height: 40px;
-    padding: 0 16px;
-    border-radius: 6px;
+    padding: 0 14px;
+    border-radius: 8px;
     transition: background-color 0.15s;
   }
   nav a:hover {
-    background: var(--bar);
+    background: var(--soft);
   }
-  .home {
-    display: none;
-  }
-  .brand {
-    position: absolute;
-    top: calc(var(--edge) + 4px);
-    left: 50%;
-    translate: -50% 0;
+  .switch {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 14px;
+    padding-left: 10px;
+    animation: in 0.45s var(--spring);
   }
-  .brand .serif {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 40px;
-    font-size: 30px;
+  @keyframes in {
+    from {
+      translate: 24px 0;
+    }
   }
-  @media (max-width: 980px) {
-    .home {
-      display: flex;
-      padding: 0 12px;
-    }
-    /* the small logo is in the bar, so only GitHub is left, next to it */
-    .brand {
-      left: 346px;
-      translate: none;
-    }
-    .brand .serif {
+  p {
+    display: grid;
+    line-height: 1.35;
+    text-align: right;
+    white-space: nowrap;
+  }
+  p span {
+    color: var(--muted);
+  }
+  @media (max-width: 860px) {
+    nav {
       display: none;
     }
+    .switch {
+      margin-left: auto;
+    }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 620px) {
+    header {
+      gap: 10px;
+    }
+    p {
+      display: none;
+    }
     .brand {
-      top: var(--edge);
-      left: auto;
-      right: var(--edge);
-    }
-    nav a:not(.home) {
-      padding: 0 8px;
+      font-size: 23px;
     }
   }
-  @media (max-width: 374px) {
-    nav a:not(.home) {
-      padding: 0 5px;
+  @media (prefers-reduced-motion: reduce) {
+    .switch {
+      animation: none;
     }
   }
 </style>

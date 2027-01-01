@@ -7,7 +7,6 @@ import { effects, find, type Entry } from "./effects";
 export type Spot = [number, number];
 type Opts = Record<string, Setting>;
 
-
 class Stage {
   id = $state(effects[0]!.id);
   opts = $state.raw<Opts>({ ...effects[0]!.fx.defaults });
@@ -56,12 +55,11 @@ class Stage {
     this.running = true;
     await this.#hand.run(1, { el, from });
   }
-  /** Lets go: on to the end past half way, back if not. */
-  release() {
-    if (!this.held || !this.#hand) return;
-    const t = this.#hand.toDark ? this.x : 1 - this.x;
+  /** Lets go at x: on to the end if it is far enough, back if not. */
+  release(x = this.x) {
+    if (!this.#hand?.held) return;
     this.running = true;
-    this.#hand.run(t > 0.35 ? 1 : -1);
+    this.#hand.run((this.#hand.toDark ? x : 1 - x) > 0.35 ? 1 : -1);
   }
   toggle() {
     if (this.running) return this.stop();

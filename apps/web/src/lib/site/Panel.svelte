@@ -1,19 +1,20 @@
 <script lang="ts">
   // every setting of one effect. the page behind it hangs in the middle of that effect while you change them
-  import { code, flavours, type Flavour } from "$lib/code";
+  import { code } from "$lib/code";
   import Button from "$lib/kit/Button.svelte";
   import Code from "$lib/kit/Code.svelte";
   import Copy from "$lib/kit/Copy.svelte";
   import Seg from "$lib/kit/Seg.svelte";
   import Slider from "$lib/kit/Slider.svelte";
   import Tint from "$lib/kit/Tint.svelte";
+  import Tools from "$lib/kit/Tools.svelte";
+  import { prefs } from "$lib/prefs.svelte";
   import { presets } from "$lib/presets";
   import { stage } from "$lib/stage.svelte";
 
   let tab = $state<"design" | "code">("design");
-  let how = $state<Flavour>("html");
   const e = $derived(stage.e);
-  const text = $derived(code(e, stage.opts, null, how));
+  const text = $derived(code(e, stage.opts, null, prefs.how));
   const list = $derived(Object.entries(e.fx.controls));
   const tints = $derived(list.filter(([, c]) => c.type === "color"));
   const bars = $derived(list.filter(([, c]) => c.type !== "color"));
@@ -44,7 +45,7 @@
         <Slider label="Speed" value={Number(stage.opts.speed ?? 1)} min={0.25} max={3} step={0.05} made={1} onset={(v) => stage.set("speed", v)} />
       </div>
     {:else}
-      <Seg wide label="Framework" items={flavours} value={how} onset={(v) => (how = v)} />
+      <Tools small wide />
       <div class="code"><Code {text} /></div>
       <Copy {text} label="Copy code" kind="main" size="m" />
     {/if}
