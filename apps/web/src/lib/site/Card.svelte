@@ -40,7 +40,8 @@
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 2;
+    /* the shape the small pages were filmed in, so no word of theirs is cut off */
+    aspect-ratio: 16 / 9;
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;

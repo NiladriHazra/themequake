@@ -7,7 +7,7 @@ export const cards: Record<string, { at: number | [number, number]; film: false 
   "event-horizon": { at: 0.42, film: false },
   poster: { at: 0.45, film: false },
   "paper-plane": { at: 0.56, film: false },
-  "page-turner": { at: 0.36, film: false },
+  "page-turner": { at: 38 / 108, film: 1.8 },
   kintsugi: { at: 0.5, film: false },
   origami: { at: 0.36, film: false },
   "power-cycle": { at: 0.3, film: false },

@@ -2,7 +2,7 @@ import type { Effect } from "../index.js";
 
 /** The page turns in rings like a safe dial until every ring lines up. */
 declare const effect: Effect<{
-  /** Rings. 3 to 9, 6 as made. */
+  /** Rings. 3 to 9, 5 as made. */
   rings?: number;
   /** Metal. A hex colour, #c9cdd6 as made. */
   metal?: string;

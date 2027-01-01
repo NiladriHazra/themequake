@@ -1,6 +1,7 @@
 // the headline, molten. heat runs through the letters as a liquid: it comes from where the hammer hit and from the pointer,
 // it flows, and where a letter is hot it swells, closes the gap to the next one and shows the painting that runs inside it.
 // the letters themselves stay ordinary text underneath. this only draws the hot part, and nothing at all once it is cold
+import { rested } from "$lib/rested";
 import { FULL, mesh, program } from "$themequake/core/gl.js";
 
 export type Place = { ch: string; x: number; y: number; ox: number; oy: number; dx: number; dy: number; a: number };
@@ -170,6 +171,7 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
   gl.generateMipmap(gl.TEXTURE_2D);
   soft(gl.LINEAR_MIPMAP_LINEAR);
 
+  await rested();
   const flat = FULL.replace(".5-a_pos.y*.5", ".5+a_pos.y*.5");
   const pass = (fs: string) => program(gl, flat, fs);
   const [advect, carry, splat, div, solve, free, glyph, ink] = [pass(ADVECT), pass(CARRY), pass(SPLAT), pass(DIV), pass(SOLVE), pass(FREE), program(gl, GLYPH_V, GLYPH_F), program(gl, FULL, INK)];

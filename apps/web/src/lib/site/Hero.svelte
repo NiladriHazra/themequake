@@ -10,6 +10,7 @@
   import { melt, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
+  import { rested } from "$lib/rested";
   import { stage } from "$lib/stage.svelte";
 
   let { any }: { any: (ev: MouseEvent) => void } = $props();
@@ -93,7 +94,7 @@
   let along = 0;
   let walks = 0;
   function walk(sec: number): boolean {
-    if (!hot || fall || walks > 0) return false;
+    if (!hot || !lit || fall || walks > 0) return false;
     quiet += sec;
     if (quiet < 3.2) return true;
     const from = along;
@@ -143,7 +144,7 @@
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
     if (fall || drop) thing.style.transform = `translateY(${(-drop * 130).toFixed(2)}%)`;
     else if (thing.style.transform) thing.style.transform = "";
-    flowing = !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
+    flowing = lit && !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
     if (flowing) busy = true;
     if (!draw) return busy;
     const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
@@ -174,6 +175,7 @@
     return busy;
   }
   let seen = true;
+  let lit = true; // the headline itself is on the screen
   let last = 0;
   let slow = 0;
   let flowing = false;
@@ -194,6 +196,7 @@
   async function kindle() {
     if (calm()) return;
     await document.fonts.ready;
+    await rested();
     const c = document.createElement("canvas").getContext("2d")!;
     c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");
@@ -222,6 +225,8 @@
     document.fonts.ready.then(() => (measure(), size.observe(box)));
     const eye = new IntersectionObserver(([x]) => ((seen = x!.isIntersecting), seen && wake()));
     eye.observe(box);
+    const top = new IntersectionObserver(([x]) => ((lit = x!.isIntersecting), lit && wake()));
+    top.observe(head);
     bring()
       .then(measure)
       .then(kindle)
@@ -230,6 +235,7 @@
       cancelAnimationFrame(frame);
       size.disconnect();
       eye.disconnect();
+      top.disconnect();
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     };
   });
@@ -274,7 +280,7 @@
 </script>
 
 <svelte:window onscroll={slide} />
-<section class="hero" class:swung data-with={stage.id} role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
+<section class="hero" class:swung role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>

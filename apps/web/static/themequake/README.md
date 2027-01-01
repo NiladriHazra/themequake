@@ -86,7 +86,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Star Chart | `star-chart.js` | Points of the page light up, lines join them, and the sky fills in around them. |
 | Basalt | `basalt.js` | The page rises and falls as six-sided stone columns, in one long wave. |
 | First Snow | `first-snow.js` | Snow settles over the page until it is white, then one gust clears it. |
-| Iris | `iris.js` | A clean circle opens from the button. Quick enough to use every day. |
+| Iris | `iris.js` | The pupil of an eye opens from the button until the page is dark, and narrows back to it in the light. |
 | Joyride | `joyride.js` | A little yellow coupe drifts across the page, and night pours out of the tyre smoke. |
 | Deadweight | `deadweight.js` | Twenty kilos of iron lands on the page. Everything on it falls off. |
 | Liftoff | `liftoff.js` | A rocket climbs through the page, and its painted smoke clears on the other theme. |
@@ -100,7 +100,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Nine Lives | `nine-lives.js` | A cat reaches over the top of your page, pats it twice, and rips it into strips. |
 | Letterpress | `letterpress.js` | The ink lifts off, the next page is pressed into thick paper, and fresh ink comes up. |
 | First Bloom | `first-bloom.js` | Flowers open all over the page, one after another, and night is at the heart of each. |
-| Caustics | `caustics.js` | Clear water covers the page, light ripples across it, and it drains to the other theme. |
+| Caustics | `caustics.js` | A sheet of clear water runs out from the button with the other theme under it, and the light plays in it until it settles. |
 | Darkroom | `darkroom.js` | The new page develops slowly out of blank paper under a red light. |
 | Carousel | `carousel.js` | A slide projector clicks, goes dark for a beat, and drops the next slide in. |
 | Page Turner | `page-turner.js` | The page curls over like the page of a book. Night is the next chapter. |

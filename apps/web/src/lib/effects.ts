@@ -220,12 +220,12 @@ const every: Entry[] = [
 ];
 
 // made, and kept, but not good enough to show yet
-const resting = new Set(["dusk", "contour", "symbiote", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
+const resting = new Set(["iris", "dusk", "contour", "symbiote", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
 // the ranking: one list, the strongest first. an effect that is not in it comes after all that are
 const rank = `
-hammerfall event-horizon tide fluted-glass zip mercury poster origami power-cycle paper-plane aperture page-turner kintsugi downpour
-hairline stained-glass sundae combination portal window-light nebula liquid-glass pour liquid-eclipse block-drop
-hyperjump webspinner iris bubblegum marbling aurora pin-screen tablecloth meteor
+hammerfall event-horizon tide page-turner fluted-glass zip mercury paper-plane power-cycle origami poster aperture kintsugi downpour
+pour window-light hairline marbling stained-glass sundae combination portal nebula liquid-glass liquid-eclipse block-drop
+pin-screen hyperjump webspinner bubblegum aurora tablecloth meteor
 departures joyride deadweight heat-vision sentinel louvre fetch
 `.trim().split(/\s+/);
 const place = (e: Entry) => (rank.includes(e.id) ? rank.indexOf(e.id) : rank.length);

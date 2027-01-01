@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** Clear water covers the page, light ripples across it, and it drains to the other theme. */
+/** A sheet of clear water runs out from the button with the other theme under it, and the light plays in it until it settles. */
 declare const effect: Effect<{
   /** Water. A hex colour, #3fc7e6 as made. */
   water?: string;

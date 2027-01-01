@@ -2,14 +2,16 @@
   // one made switch on a tile of its own. pressing it changes that tile, and nothing else on the page
   import Copy from "$lib/kit/Copy.svelte";
   import type { Look } from "$lib/switches";
-  let { l, ready, small = false }: { l: Look; ready: boolean; small?: boolean } = $props();
+  let { l, ready, small = false, night = false }: { l: Look; ready: boolean; small?: boolean; /** How it starts. */ night?: boolean } = $props();
 </script>
 
 <article class:small>
-  <div class="tile" class:photo={l.photo} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
-    {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
-    {#if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
-  </div>
+  {#key night}
+    <div class="tile" class:dark={night} class:photo={l.photo} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+      {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
+      {#if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
+    </div>
+  {/key}
   {#if !small}
     <h3 class="serif">{l.name}</h3>
     <div class="foot">
@@ -32,8 +34,9 @@
     color: #24231f;
     /* the words on the switches are part of the object, not of the page */
     font-family: ui-sans-serif, system-ui, sans-serif;
-    background: radial-gradient(90% 90% at 24% 0%, #ffffff5c, #fff0) var(--day);
-    transition: background-color 0.45s var(--ease), color 0.3s;
+    /* the wall itself turns too, or the day would shine through at the round corners */
+    background: radial-gradient(90% 90% at 24% 0%, #ffffff5c, #fff0) color-mix(in srgb, var(--night) calc(var(--switch-night, 0) * 100%), var(--day));
+    transition: color 0.3s;
   }
   .small .tile {
     aspect-ratio: auto;
@@ -49,6 +52,7 @@
     background: radial-gradient(90% 90% at 24% 0%, #ffffff12, #fff0) var(--night);
   }
   .tile:global(.dark) {
+    background-color: color-mix(in srgb, var(--night) calc(var(--switch-night, 1) * 100%), var(--day));
     color: #f1efe5;
   }
   .tile:global(.dark)::before,
