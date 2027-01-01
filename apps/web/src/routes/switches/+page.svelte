@@ -63,7 +63,7 @@
     overflow-x: clip;
   }
   .top {
-    padding: clamp(120px, 18svh, 170px) 0 clamp(36px, 7svh, 64px);
+    padding: clamp(112px, 15svh, 150px) 0 clamp(28px, 5svh, 48px);
   }
   h1 {
     font-size: clamp(46px, 7vw, 112px);

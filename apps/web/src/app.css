@@ -21,7 +21,7 @@
   --lamp: #e6ff9c;
   --on: #2b2c24;
   --ring: #333330;
-  --bar: #e9e6dcee;
+  --bar: #ebe8df;
   --float: 0 1px 2px #33333014, 0 20px 50px -12px #33333047;
   --act: #e6ff9c;
   --act-on: #2b2c24;
@@ -41,7 +41,7 @@
   --muted: #aeab9e;
   --line: #36362f;
   --ring: #e6ff9c;
-  --bar: #2b2b25ee;
+  --bar: #2b2b25;
   --float: 0 1px 2px #0006, 0 20px 50px -12px #000c;
   color-scheme: dark;
 }

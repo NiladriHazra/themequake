@@ -36,7 +36,8 @@ export function make(box, look, say, pick, fail) {
   };
 
   function size() {
-    const d = Math.min(2, devicePixelRatio || 1), w = Math.round(pic.clientWidth * d), h = Math.round(pic.clientHeight * d);
+    // a very big one is drawn a little smaller, so that it never costs more than a frame has
+    const d = Math.min(2, devicePixelRatio || 1, Math.sqrt(1.6e6 / (pic.clientWidth * pic.clientHeight || 1))), w = Math.round(pic.clientWidth * d), h = Math.round(pic.clientHeight * d);
     if (!w || !h) return false;
     if (pic.width !== w || pic.height !== h) (pic.width = w), (pic.height = h), (drawn = false);
     s.unit = h / ((shape.h ?? 1) + shape.air[1] * 2) / 2;

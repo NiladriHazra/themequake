@@ -45,34 +45,48 @@ export default define({
     const size = Math.min(h * 0.16, w * 0.2) * opts.size;
     const turns = Math.round(opts.rings), gap = (0.115 * 18) / turns;
     const TAU = Math.PI * 2, stay = [Math.min(hub[0], w - hub[0]) - size * 0.5, Math.min(hub[1], h - hub[1]) - size * 0.35];
-    return (t, sec, base) => {
+    let now;
+    // all there is to know about one moment. the spider is worked out first, on its own, and put down last
+    const moment = (t, sec, base) => {
       const land = ease(t / 0.11), shot = sat((t - 0.1) / 0.17), spun = glide((t - 0.25) / 0.37, 0.14), reel = sat((t - 0.645) / 0.2);
       // it hangs on for a moment, then goes up like a lift with its dinner
       const up = sat((t - 0.84) / 0.14), rise = (up * up * 1.35 - Math.sin(Math.min(up * 3, 1) * Math.PI) ** 2 * 0.035) * (h * 0.75 + size * 2);
       const sway = Math.sin(up * 7) * up * size * 0.3;
-      const u = { ...base, u_hub: hub, u_lift: [(sway * 2) / h, (rise * 2) / h], u_shot: shot, u_spun: spun, u_reel: reel ** 1.2, u_rings: turns, u_silk: opts.silk, u_sag: opts.sag * (1 + 0.5 * Math.sin(sec * 26) * ss(0.25, 0.3, t)) };
-      tools.back(u);
-      full.draw();
+      const u = { u_hub: hub, u_lift: [(sway * 2) / h, (rise * 2) / h], u_shot: shot, u_spun: spun, u_reel: reel ** 1.2, u_rings: turns, u_silk: opts.silk, u_sag: opts.sag * (1 + 0.5 * Math.sin(sec * 26) * ss(0.25, 0.3, t)) };
       // it sits exactly where the thread is being laid, or as near as the page lets it
       const a = spun * LAPS * TAU, R = spun * turns * gap * h * 0.5, walk = ss(0.235, 0.27, t) * (1 - ss(0.6, 0.66, t));
       const hold = (r, most) => r / (1 + (r / Math.max(most, 1)) ** 4) ** 0.25;
       let x = hub[0] + Math.cos(a) * hold(R, stay[0]) * walk + sway, y = hub[1] - Math.sin(a) * hold(R, stay[1]) * walk;
       const ride = ss(0.72, 0.84, t) * size * 0.62;
       y += -(1 - land) * (hub[1] + size * 1.4) - rise - ride;
-      if (t < 0.27 || t > 0.72) {
-        blend(gl, "over");
-        const grown = t < 0.27 ? 1 : ease((t - 0.72) / 0.07), cut = t < 0.27 ? 1 - ss(0.235, 0.265, t) : 1;
-        tools.thread({ ...u, u_a: [x, t < 0.27 ? mix(y, -20, cut) : mix(y, -20, grown)], u_b: [x, y], u_silk: opts.silk * 1.2 });
-        full.draw();
-        blend(gl, "off");
-      }
+      const line = t < 0.27 || t > 0.72;
+      const grown = t < 0.27 ? 1 : ease((t - 0.72) / 0.07), cut = t < 0.27 ? 1 - ss(0.235, 0.265, t) : 1;
+      const from = t < 0.27 ? mix(y, -20, cut) : mix(y, -20, grown);
       // every line it shoots kicks it round a little
       const kick = Math.sin(shot * 7 * Math.PI) * ss(0, 0.1, shot) * (1 - ss(0.9, 1, shot));
       const roll = t < 0.45 ? mix(kick * 0.35, a + Math.PI, walk) : mix((LAPS + 1) * TAU, a + Math.PI, walk);
       // its feet only move while it does, and they stop where they are
       const feet = 0.001 + 10 * Math.PI * glide((t - 0.245) / 0.39, 0.14) + 6 * Math.PI * glide(reel, 0.2), busy = Math.sin(reel * Math.PI) ** 2;
-      tools.spider(base, { x, y, z: 0.12 + 0.25 * (1 - land) + 0.25 * up, size: size * (1 + 0.03 * Math.sin(t * 90) * busy), yaw: 0, pitch: mix(1.05, 1.42, walk), roll, j: [feet, (1 - land) * 0.8 + kick * kick * 0.6 * (1 - walk) + 0.3 * up, 0.3 * (1 - land) + 0.25 * up, Math.max(0, t - 0.62) * 19.5], shadow: 1 - up });
-      return { bloom: 0.25 };
+      const put = tools.spider.ahead(base, { x, y, z: 0.12 + 0.25 * (1 - land) + 0.25 * up, size: size * (1 + 0.03 * Math.sin(t * 90) * busy), yaw: 0, pitch: mix(1.05, 1.42, walk), roll, j: [feet, (1 - land) * 0.8 + kick * kick * 0.6 * (1 - walk) + 0.3 * up, 0.3 * (1 - land) + 0.25 * up, Math.max(0, t - 0.62) * 19.5], shadow: 1 - up });
+      return { u, put, line: line && { u_a: [x, from], u_b: [x, y], u_silk: opts.silk * 1.2 } };
+    };
+    return {
+      before(t, sec, base) {
+        now = moment(t, sec, base);
+      },
+      draw(t, sec, base) {
+        const u = { ...base, ...now.u };
+        tools.back(u);
+        full.draw();
+        if (now.line) {
+          blend(gl, "over");
+          tools.thread({ ...u, ...now.line });
+          full.draw();
+          blend(gl, "off");
+        }
+        now.put();
+        return { bloom: 0.25 };
+      },
     };
   },
 });

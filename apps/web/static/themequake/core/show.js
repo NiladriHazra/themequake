@@ -31,27 +31,31 @@ export function beats(p) {
  * How big the picture is worked out, next to the screen. A first look at this machine is taken before anything plays.
  * It steps down when several of the last frames came late, and back up after a few runs without trouble. A size that was too much is tried again more and more rarely.
  */
-const STEPS = [1, 0.86, 0.74, 0.62, 0.5];
+const STEPS = [1, 0.86, 0.74, 0.62, 0.5, 0.4];
 const sizes = new Map();
+// what the last effect ended up with. a computer that is busy is busy for the next one too
+let usual = 0;
 /** What is known about how heavy an effect is here. */
-export const work = (id) => sizes.get(id) || (sizes.set(id, { step: 0, known: false, ms: 0, most: 0, calm: 0, wait: 3, trouble: 0, late: [], cut: false }), sizes.get(id));
-function smaller(me) {
-  // light enough at this size, so the computer is busy with something else and a smaller picture would not help
-  if (me.ms * STEPS[me.step] ** 2 < 5) return;
-  me.step = Math.min(STEPS.length - 1, me.step + 1);
+export const work = (id) => sizes.get(id) || (sizes.set(id, { step: usual, known: false, ms: 0, most: 0, calm: 0, wait: 3, trouble: 0, late: [], cut: false }), sizes.get(id));
+function smaller(me, by = 1) {
+  // light enough at this size, so something else is in the way and a smaller picture would not help. late all the time is another matter
+  if (me.known && me.ms * STEPS[me.step] ** 2 < 4 && me.trouble < 10) return;
+  me.step = Math.min(STEPS.length - 1, me.step + by);
   if (me.step > me.most) me.most = me.step;
   else me.wait = Math.min(48, me.wait * 2);
   me.cut = true;
 }
 function watch(me, dt) {
   // one long stop is never the picture's weight: that shows as many frames a little late
-  const slow = dt > 0.0215 && dt < 0.08 ? 1 : 0;
+  const slow = dt > 0.0215 && dt < 0.12 ? 1 : 0;
   me.trouble += slow;
-  me.late.push(slow);
-  if (me.late.length > 10) me.late.shift();
-  if (me.late.reduce((a, b) => a + b, 0) < 4) return;
+  me.late.push(slow ? dt : 0);
+  if (me.late.length > 8) me.late.shift();
+  const bad = me.late.filter(Boolean);
+  if (bad.length < 3) return;
   me.late = [];
-  smaller(me);
+  // at a third of the speed or less, one size down is not going to be enough
+  smaller(me, bad.reduce((a, b) => a + b, 0) / bad.length > 0.045 ? 2 : 1);
 }
 const rested = (me) => {
   // late frames spread over the whole run ask for a smaller picture next time
@@ -61,6 +65,7 @@ const rested = (me) => {
     me.step--;
     me.calm = 0;
   }
+  usual = me.step;
   me.trouble = 0;
   me.cut = false;
   me.late = [];
@@ -91,32 +96,71 @@ export function shoot(force) {
 let stale = false;
 let next = null;
 let timer = 0;
+// a page that is being scrolled is left alone: no picture of it, nothing set up. that waits until a hand moves over it again
+let hands = true, wanted = false;
+const idle = () => !now && hands && !document.hidden;
 const later = (ms = 220) => {
   clearTimeout(timer);
-  timer = setTimeout(() => !now && !document.hidden && (window.requestIdleCallback || ((f) => f()))(() => !now && shoot().then((p) => next && prepare(next.fx, next.opts, p, origin(null), !isDark())).then((d) => d && !now && d.steady()).catch(() => {}), { timeout: 900 }), ms);
+  wanted = true;
+  timer = setTimeout(() => idle() && (window.requestIdleCallback || ((f) => f()))(() => {
+    if (!idle() || !next) return;
+    wanted = false;
+    ahead(origin(null));
+  }, { timeout: 900 }), ms);
 };
+const ahead = (from, force) => shoot(force).then((p) => prepare(next.fx, next.opts, p, from, !isDark())).then((d) => d.warm(() => !idle() || d.dead)).then((d) => idle() && !d.dead && d.steady()).catch(() => {});
 let listening = false;
 function listen() {
   if (listening) return;
   listening = true;
-  const moved = () => (now ? now.cut() : later());
-  addEventListener("scroll", moved, { passive: true });
-  addEventListener("resize", moved);
+  addEventListener("scroll", () => {
+    if (now) return now.cut();
+    hands = wanted = false;
+    clearTimeout(timer);
+  }, { passive: true });
+  addEventListener("resize", () => (now ? now.cut() : later(600)));
+  // the page sliding away under a still pointer also counts as a move, but of no distance
+  addEventListener("pointermove", (e) => {
+    if (hands || !(e.movementX || e.movementY)) return;
+    hands = true;
+    if (wanted) later(120);
+  }, { passive: true });
   addEventListener("input", (e) => e.target.closest?.("[data-themequake]") || (stale = true), true);
   // looked at again only when a hand comes near the button, so a busy page costs nothing
   new MutationObserver((all) => {
     if (!now && all.some((m) => !(m.target.closest?.("[data-themequake]") || [...m.addedNodes, ...m.removedNodes].some((n) => n.dataset?.themequake !== undefined)))) stale = true;
   }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
-  addEventListener("pointerover", (e) => {
-    if (now || !stale || !next || !pressed(e.target)) return;
-    shoot(true).then((p) => prepare(next.fx, next.opts, p, origin(pressed(e.target)), !isDark())).catch(() => {});
-  }, { passive: true });
+  const near = (e) => {
+    if (now || !next || (!stale && shots?.key === view().key)) return;
+    const el = pressed(e.target);
+    if (el) (hands = true), ahead(origin(el), true);
+  };
+  addEventListener("pointerover", near, { passive: true });
+  addEventListener("focusin", near);
 }
 
 const program = (k, fx) => {
   if (!k.made.has(fx.id)) k.made.set(fx.id, fx.make(k.gl, k));
   return k.made.get(fx.id);
 };
+
+// waits for the graphics card to finish without holding up the page, and says how long that took
+function through(gl, exact) {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
+  gl.flush();
+  return new Promise((done) => {
+    const look = () => {
+      const ms = performance.now() - from;
+      if (ms < 400 && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
+      gl.deleteSync(sync);
+      pipe?.port1.close();
+      done(ms);
+    };
+    const again = () => (pipe ? pipe.port2.postMessage(0) : setTimeout(look, 4));
+    if (pipe) pipe.port1.onmessage = look;
+    again();
+  });
+}
 
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
 export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {
@@ -172,38 +216,50 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     if (c.canvas.width !== W || c.canvas.height !== H) (c.canvas.width = W), (c.canvas.height = H);
     c.drawImage(k.canvas, 0, k.canvas.height - H, W, H, 0, 0, W, H);
   };
-  /** Runs a few moments very small, so the first real frame has nothing left to get ready. */
-  at.warm = () => {
-    for (const t of [0.02, 0.35, 0.75]) end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
-    if (!mine.known) time();
+  /** Runs a few moments very small, so the first real frame has nothing left to get ready. A little at a time, and it ends when `stop` says so. */
+  at.warm = async (stop = () => false) => {
+    for (const t of [0.02, 0.35, 0.75]) {
+      if (stop() || at.hot) return at;
+      end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
+      await through(gl);
+    }
+    at.hot = true;
+    if (!mine.known) await time(stop);
     return at;
   };
-  // draws the busiest moment at full size and waits for the graphics card each time. a card at rest is slow to wake, so only the best of many counts
-  const time = () => {
-    const dot = new Uint8Array(4), busy = fx.busy ?? 0.5;
-    mine.ms = 1e9;
-    mine.step = 0;
+  // draws the busiest moment at full size and sees how long the graphics card takes. a card at rest is slow to wake, so only the best of many counts
+  const time = async (stop) => {
+    const busy = fx.busy ?? 0.5;
+    const one = (step) => {
+      const was = mine.step;
+      mine.step = step;
+      at(busy, busy * fx.seconds, 0.003);
+      mine.step = was;
+      return through(gl, true);
+    };
+    let ms = 1e9, began = 0;
     // the first two get the card going and do not count
-    let began = 0;
     for (let i = -2; i < 12 && (i < 4 || performance.now() - began < 110); i++) {
       if (!i) began = performance.now();
-      const from = performance.now();
-      at(busy, busy * fx.seconds, 0.003);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
-      if (i >= 0) mine.ms = Math.min(mine.ms, performance.now() - from);
+      if (stop()) return;
+      const took = await one(0);
+      if (i >= 0) ms = Math.min(ms, took);
     }
+    if (stop() || mine.known) return;
     // a smooth first play matters most, and a light effect grows back to full size within a few
-    const cost = () => mine.ms * STEPS[mine.step] ** 2;
-    while (cost() > (mine.step < 2 ? 9 : 11) && mine.step < 3) mine.step++;
-    mine.most = mine.step;
-    mine.known = true;
+    let step = 0;
+    const cost = () => ms * STEPS[step] ** 2;
+    while (cost() > (step < 2 ? 9 : 11) && step < 4) step++;
+    Object.assign(mine, { ms, step, most: step, known: true });
     // the next size down is made ready as well: making it in the middle of a run would be the stutter it is there to prevent
-    const step = mine.step;
-    for (const s of [Math.min(STEPS.length - 1, step + 1), step]) (mine.step = s), at(busy, busy * fx.seconds, 0.003);
+    for (const s of [Math.min(STEPS.length - 1, step + 1), step]) {
+      if (stop()) return;
+      await one(s);
+    }
   };
   // the size may have changed since this was made: its pictures are best made before the click
   at.steady = () => (at(0.001, 0), at);
-  at.free = () => made.forEach((m) => m.free());
+  at.free = () => ((at.dead = true), made.forEach((m) => m.free()));
   return at;
 }
 
@@ -226,7 +282,7 @@ function prepare(fx, opts, pics, origin, toDark) {
       p.then((d) => d.free(), () => {});
       ready.delete(old);
     }
-    ready.set(id, scene(fx, opts, { ...pics, origin, toDark }).then((d) => (now ? d : d.warm())));
+    ready.set(id, scene(fx, opts, { ...pics, origin, toDark }));
   }
   return ready.get(id);
 }

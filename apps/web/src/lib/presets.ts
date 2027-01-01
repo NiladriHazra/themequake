@@ -288,4 +288,32 @@ export const presets: Record<string, Preset[]> = {
     { name: "Thin tape", set: { rows: 24 } },
     { name: "Wide bands", set: { rows: 5 } },
   ],
+  ringfall: [
+    { name: "Ice giant", set: { planet: "#7fb8e8", gaps: 1.4 } },
+    { name: "From above", set: { tilt: 0.7 } },
+  ],
+  clockwork: [
+    { name: "Steel", set: { brass: "#a9b6c6" } },
+    { name: "Watch parts", set: { size: 0.7, turns: 2 } },
+  ],
+  "cube-turn": [
+    { name: "Up close", set: { back: 0.15, lean: 0 } },
+    { name: "Showroom", set: { back: 1, floor: 1 } },
+  ],
+  carousel: [
+    { name: "Cool bulb", set: { bulb: "#dfe8ff" } },
+    { name: "Clean lens", set: { dust: 0, focus: 0.5 } },
+  ],
+  thunderhead: [
+    { name: "Sandstorm", set: { cloud: "#9a7448", bolt: "#ffe2b0" } },
+    { name: "Distant", set: { storm: 0.5 } },
+  ],
+  "first-snow": [
+    { name: "Blizzard", set: { wind: 1.9, flakes: 1.9 } },
+    { name: "Ash", set: { snow: "#a8a5a3", flakes: 0.7 } },
+  ],
+  diff: [
+    { name: "Long lines", set: { rows: 10 } },
+    { name: "Blue and amber", set: { gone: "#f0a030", added: "#3f8cff" } },
+  ],
 };

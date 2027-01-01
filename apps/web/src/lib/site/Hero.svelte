@@ -1,11 +1,4 @@
 <script lang="ts" module>
-  // the things that do the damage, each with the effect it belongs to
-  const things = [
-    { id: "hammerfall", name: "Hammer", go: "Throw it", big: 1.18, load: () => import("$themequake/models/hammer.js") },
-    { id: "sentinel", name: "Shield", go: "Throw it", big: 1, load: () => import("$themequake/models/shield.js") },
-    { id: "webspinner", name: "Spider", go: "Let it loose", big: 1.1, load: () => import("$themequake/models/spider.js") },
-    { id: "spectrum", name: "Prism", go: "Light it", big: 1.1, load: () => import("$themequake/models/prism.js") },
-  ];
   const TITLE = "Dark mode, but something happens to your page";
 </script>
 
@@ -15,32 +8,33 @@
   import { calm } from "$themequake/core/page.js";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
-  import Seg from "$lib/kit/Seg.svelte";
-  import { effects } from "$lib/effects";
   import { stage } from "$lib/stage.svelte";
 
   let { any }: { any: (ev: MouseEvent) => void } = $props();
   const words = TITLE.split(" ");
-  const items = things.map((p) => ({ id: p.id, name: p.name }));
-  let id = $state(things[0]!.id);
-  const now = $derived(things.find((p) => p.id === id)!);
+  const ID = "hammerfall";
+  // it fills its canvas, with room left to turn in
+  const FIT = { big: 1.3, up: 0.015, x: -0.02 };
 
   let box: HTMLElement;
   let head: HTMLElement;
   let thing: HTMLButtonElement;
   let canvas: HTMLCanvasElement;
+  let shade: HTMLCanvasElement;
   let there = $state(true);
 
-  type Letter = { el: HTMLElement; x: number; y: number; dx: number; dy: number; a: number; vx: number; vy: number; va: number };
+  type Letter = { el: HTMLElement; x: number; y: number; dx: number; dy: number; a: number; vx: number; vy: number; va: number; moved: boolean };
   let letters: Letter[] = [];
   let draw: ((pose?: Pose) => boolean) | null = null;
-  const own = new Map<string, unknown>();
+  let base: Pose & { yaw: number; pitch: number; roll: number } = { yaw: 0, pitch: 0, roll: 0 };
   let drop = 0; // 1 is out of sight above, 0 is landed
   let fall = false;
   let hit: [number, number, number] = [0, 0, 1];
   let mouse: [number, number] | null = null;
   let look = [0, 0];
   let frame = 0;
+  let nth = 0; // how long the object has held still, in pictures
+  let was = [9, 9, 9];
   let share = 1; // how much of the full size it is drawn in. a machine that can't keep up gets less
 
   function measure() {
@@ -57,16 +51,14 @@
     const t = thing.getBoundingClientRect();
     thing.style.transform = was;
     // more dots than the screen has, or its thin bright edges crawl
-    const dots = Math.round(Math.min(1400, t.width * Math.max(devicePixelRatio, 1.75)) * share);
-    if (Math.abs(canvas.width - dots) > 8) {
-      canvas.width = canvas.height = dots;
-      draw?.({ big: now.big });
-    }
-    hit = [t.left - o.left + t.width / 2, t.top - o.top + t.height / 2, t.width * 0.62];
-    put();
+    const dots = Math.round(Math.min(1400, t.width * Math.max(devicePixelRatio, 1.5)) * share);
+    if (Math.abs(canvas.width - dots) > 8) (canvas.width = canvas.height = dots), (nth = 0);
+    hit = [t.left - o.left + t.width / 2, t.top - o.top + t.height / 2, t.width * 0.86];
+    for (const l of letters) put(l);
+    wake();
   }
-  const put = () => {
-    for (const l of letters) l.el.style.transform = `translate(${l.dx.toFixed(2)}px,${l.dy.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad)`;
+  const put = (l: Letter) => {
+    l.el.style.transform = `translate(${l.dx.toFixed(2)}px,${l.dy.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad)`;
   };
   // where a letter wants to be, with everything that leans on it
   function rest(l: Letter): [number, number, number] {
@@ -94,67 +86,84 @@
     }
   }
 
-  async function bring(to: string) {
-    const p = things.find((q) => q.id === to)!;
-    if (!own.has(to)) own.set(to, (await p.load()).default);
-    if (to !== id) return;
-    // each one has a canvas of its own look, so the old context goes with the old object
-    const fresh = canvas.cloneNode() as HTMLCanvasElement;
-    canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
-    canvas.replaceWith(fresh);
-    canvas = fresh;
-    draw = portrait(fresh, own.get(to) as object);
-    if (!draw({ big: p.big })) return void (there = false);
+  async function bring() {
+    const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
+    draw = portrait(canvas, model);
+    base = { yaw: 0, pitch: 0, roll: 0, ...model.show };
+    if (!draw(FIT)) return void (there = false);
+    // its shadow is its own outline, taken once. the softness is a still picture, so it costs nothing while you scroll
+    const c = shade.getContext("2d")!;
+    c.drawImage(canvas, 0, 0, shade.width, shade.height);
+    c.globalCompositeOperation = "source-in";
+    c.fillRect(0, 0, shade.width, shade.height);
     if (!calm()) (drop = 1), (fall = true);
-    else drop = 0;
     thing.style.visibility = "";
   }
-  async function swap(to: string) {
-    id = to;
-    await bring(to).catch(() => (there = false));
+
+  // everything a little further. a slow machine gets fewer pictures of the same movement, not a slower movement
+  function move(sec: number): boolean {
+    let busy = fall;
+    for (let left = sec; left > 0.0005; left -= 1 / 90) if (step(Math.min(left, 1 / 90))) busy = true;
+    for (const l of letters) if (l.moved) put(l), (l.moved = false);
+    if (fall || drop) thing.style.transform = `translateY(${(-drop * 130).toFixed(2)}%)`;
+    else if (thing.style.transform) thing.style.transform = "";
+    if (!draw) return busy;
+    const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
+    look = look.map((v, i) => v + (to[i]! - v) * (1 - Math.exp(-sec * 5)));
+    const pose = [base.yaw + look[0]! * 1.5, base.pitch + look[1]! * 0.9, base.roll - drop * 1.4];
+    if (pose.some((v, i) => Math.abs(v - was[i]!) > 0.0012)) (nth = 0), (was = pose);
+    if (nth > 23) return busy;
+    draw({ yaw: was[0], pitch: was[1], roll: was[2], ...FIT, j: base.j, nth: nth++ });
+    return true;
+  }
+  function step(dt: number): boolean {
+    let busy = false;
+    if (fall) {
+      drop = Math.max(0, drop - dt * (0.6 + (1 - drop) * 7));
+      if (!drop) (fall = false), slam();
+    }
+    for (const l of letters) {
+      const [x, y, a] = rest(l);
+      if (Math.abs(x - l.dx) + Math.abs(y - l.dy) + Math.abs(l.vx) + Math.abs(l.vy) + Math.abs(a - l.a) * 90 + Math.abs(l.va) * 90 < 0.12) continue;
+      busy = l.moved = true;
+      l.vx += ((x - l.dx) * 190 - l.vx * 15) * dt;
+      l.vy += ((y - l.dy) * 190 - l.vy * 15) * dt;
+      l.va += ((a - l.a) * 190 - l.va * 15) * dt;
+      l.dx += l.vx * dt;
+      l.dy += l.vy * dt;
+      l.a += l.va * dt;
+    }
+    return busy;
+  }
+  let seen = true;
+  let last = 0;
+  let slow = 0;
+  function tick(ms: number) {
+    frame = 0;
+    const real = ms - last;
+    last = ms;
+    if (!seen) return;
+    if (!stage.running && !stage.held && !move(Math.min(real / 1000, 0.25))) return;
+    slow = real > 26 && nth < 2 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 14 && canvas.width > 300) (share *= 0.7), (canvas.width = canvas.height = Math.round(canvas.width * 0.7)), (slow = 0), (nth = 0);
+    frame = requestAnimationFrame(tick);
+  }
+  // it only runs while something moves
+  function wake() {
+    if (frame || calm()) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
   }
 
   onMount(() => {
-    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0 }));
-    const quiet = calm();
-    let seen = true;
-    let last = performance.now();
-    let slow = 0;
+    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false }));
     const size = new ResizeObserver(measure);
     document.fonts.ready.then(() => (measure(), size.observe(box)));
-    const eye = new IntersectionObserver(([x]) => (seen = x!.isIntersecting));
+    const eye = new IntersectionObserver(([x]) => ((seen = x!.isIntersecting), seen && wake()));
     eye.observe(box);
-    const tick = (ms: number) => {
-      frame = requestAnimationFrame(tick);
-      const dt = Math.min((ms - last) / 1000, 0.034);
-      const real = ms - last;
-      last = ms;
-      if (!seen || stage.running || stage.held) return;
-      if (fall) {
-        drop = Math.max(0, drop - dt * (0.6 + (1 - drop) * 7));
-        if (!drop) (fall = false), slam();
-      }
-      for (const l of letters) {
-        const [x, y, a] = rest(l);
-        l.vx += ((x - l.dx) * 190 - l.vx * 15) * dt;
-        l.vy += ((y - l.dy) * 190 - l.vy * 15) * dt;
-        l.va += ((a - l.a) * 190 - l.va * 15) * dt;
-        l.dx += l.vx * dt;
-        l.dy += l.vy * dt;
-        l.a += l.va * dt;
-      }
-      put();
-      if (!draw) return;
-      slow = real > 26 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 14 && canvas.width > 300) (share *= 0.7), (canvas.width = canvas.height = Math.round(canvas.width * 0.7)), (slow = 0);
-      const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
-      look = look.map((v, i) => v + (to[i]! - v) * Math.min(1, dt * 5));
-      thing.style.transform = `translateY(${(-drop * 130).toFixed(2)}%)`;
-      draw({ yaw: base.yaw + look[0]! * 1.5 + Math.sin(ms / 1900) * 0.13, pitch: base.pitch + look[1]! * 0.9 + Math.sin(ms / 2600) * 0.06, roll: base.roll - drop * 1.4 + Math.sin(ms / 2300) * 0.035, big: now.big, sec: ms / 1000, j: base.j });
-    };
-    bring(id)
-      .catch(() => (there = false))
-      .then(() => !quiet && ((last = performance.now()), (frame = requestAnimationFrame(tick))));
+    bring()
+      .then(measure)
+      .catch(() => (there = false));
     return () => {
       cancelAnimationFrame(frame);
       size.disconnect();
@@ -162,33 +171,29 @@
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     };
   });
-  const base = $derived.by(() => {
-    void there;
-    const s = (own.get(id) as { show?: Pose } | undefined)?.show ?? {};
-    return { yaw: s.yaw ?? 0, pitch: s.pitch ?? 0, roll: s.roll ?? 0, j: s.j };
-  });
-  const move = (ev: PointerEvent) => {
+  const aim = (ev: PointerEvent) => {
     if (ev.pointerType !== "mouse") return;
     const o = box.getBoundingClientRect();
     mouse = [ev.clientX - o.left, ev.clientY - o.top];
+    wake();
   };
+  const leave = () => ((mouse = null), wake());
 </script>
 
-<section class="hero" role="presentation" bind:this={box} onpointermove={move} onpointerleave={() => (mouse = null)}>
+<section class="hero" role="presentation" bind:this={box} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
-  <button class="thing" class:gone={!there} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(id, ev)} aria-label="{now.go}: play {now.name.toLowerCase()} on this page">
+  <button class="thing" class:gone={!there} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(ID, ev)} aria-label="Throw the hammer at this page">
+    <canvas class="shade" bind:this={shade} width="96" height="96"></canvas>
     <canvas bind:this={canvas} width="760" height="760"></canvas>
-    <span class="go">{now.go}</span>
+    <span class="go">Throw it</span>
   </button>
   <div class="under">
     <div class="say">
       <p>Theme switches that take your real page apart. Click anything with a picture, and it happens right here.</p>
       <Button kind="main" size="l" onclick={any}>Surprise me</Button>
-      <Button size="l" href="#components">Browse all {effects.length}</Button>
     </div>
-    {#if there}<div class="pick"><Seg label="What lands on the headline" {items} value={id} onset={swap} /></div>{/if}
   </div>
 </section>
 
@@ -223,18 +228,29 @@
   .thing {
     position: absolute;
     z-index: 2;
-    right: 0;
-    bottom: -2svh;
-    width: min(48vw, 72svh);
+    right: 4vw;
+    bottom: 2svh;
+    width: min(38vw, 52svh);
     aspect-ratio: 1;
-    filter: drop-shadow(-10px 34px 26px #1b1a1459);
+    will-change: transform;
+    /* the label lights up instead, which says more than a box around the corners of a picture */
+    outline: none;
   }
-  .thing :global(canvas) {
+  .thing canvas {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
-    /* the shadow on the floor runs out before the picture does */
-    mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+  }
+  .thing .shade {
+    position: absolute;
+    inset: 0;
+    opacity: 0.34;
+    translate: -3% 7%;
+    filter: blur(20px);
+  }
+  :global(.dark) .shade {
+    opacity: 0.75;
   }
   .gone {
     display: none;
@@ -256,6 +272,9 @@
     opacity: 1;
     translate: -50% -50%;
   }
+  .thing:focus-visible .go {
+    box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--ring);
+  }
   .under {
     position: relative;
     z-index: 3;
@@ -266,8 +285,7 @@
     margin-top: 32px;
     pointer-events: none;
   }
-  .under :global(.b),
-  .pick {
+  .under :global(.b) {
     pointer-events: auto;
   }
   .say {
@@ -277,16 +295,10 @@
     margin-bottom: 18px;
     text-wrap: pretty;
   }
-  .pick {
-    padding: 4px;
-    border-radius: 8px;
-    background: var(--bar);
-    backdrop-filter: blur(30px);
-  }
   @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
     .thing {
-      bottom: 24svh;
-      width: 74vw;
+      bottom: 20svh;
+      width: 56vw;
     }
   }
   @media (max-width: 760px) {
@@ -298,17 +310,14 @@
       line-height: 0.9;
     }
     .thing {
-      right: -14vw;
-      bottom: 138px;
-      width: min(92vw, 47svh);
+      right: 2vw;
+      bottom: 150px;
+      width: min(66vw, 38svh);
     }
     .under {
       flex-direction: column-reverse;
       align-items: stretch;
       gap: 16px;
-    }
-    .pick {
-      align-self: center;
     }
   }
 </style>

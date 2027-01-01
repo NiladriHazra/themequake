@@ -1,9 +1,8 @@
 <script lang="ts">
-  // every component, one kind at a time if you like, and the framework every copy button writes for
+  // every component, one kind at a time if you like
   import { tick } from "svelte";
   import { effects, sets, type SetId } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
-  import Tools from "$lib/kit/Tools.svelte";
   import { prefs } from "$lib/prefs.svelte";
   import Kinds from "$lib/site/Kinds.svelte";
   import Find from "$lib/site/Find.svelte";
@@ -35,7 +34,6 @@
   <div class="tools">
     <Kinds value={kind} onset={pick} />
     <div class="find"><Find /></div>
-    <div class="how"><Tools small /></div>
   </div>
   {#if list.length}
     <ul>
@@ -64,9 +62,6 @@
     width: 210px;
     margin-left: auto;
   }
-  .how {
-    flex: none;
-  }
   ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -94,10 +89,6 @@
     ul {
       grid-template-columns: minmax(0, 1fr);
       gap: 40px;
-    }
-    /* the code further down has the same choice */
-    .how {
-      display: none;
     }
     .find {
       width: 170px;

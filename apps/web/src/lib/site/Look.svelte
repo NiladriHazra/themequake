@@ -24,7 +24,7 @@
     container-type: inline-size;
     display: grid;
     place-items: center;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 2;
     border-radius: 8px;
     overflow: hidden;
     color: #24231f;
