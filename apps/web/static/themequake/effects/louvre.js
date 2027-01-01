@@ -13,7 +13,7 @@ export default define({
   id: "louvre",
   name: "Louvre",
   line: "Tall slats turn together in a quick wave, with the other theme on their backs.",
-  seconds: 0.95,
+  seconds: 1.2,
   controls: {
     slats: { label: "Slats", min: 0.4, max: 2.5, step: 0.05, value: 1 },
     wave: { label: "Wave", min: 0, max: 2, step: 0.05, value: 0.7 },
@@ -21,7 +21,7 @@ export default define({
   },
   make: (gl) => painted(gl, body),
   scene: ({ tools, full, opts, w, h, ox }) => (t, sec, base) => {
-    tools({ ...base, u_n: Math.max(3, Math.round((w / h) * 7 * opts.slats)), u_wave: opts.wave, u_shade: opts.shade, u_way: ox > w / 2 ? -1 : 1 });
+    tools({ ...base, u_n: Math.max(5, Math.round((w / h) * 4.6 * opts.slats)), u_wave: opts.wave, u_shade: opts.shade, u_way: ox > w / 2 ? -1 : 1 });
     full.draw();
   },
 });
