@@ -1,5 +1,5 @@
 // real models: scanned or built by artists, credited in cast/CREDITS.md. this reads one, moves its bones, and lights it with a photograph of a studio
-import { HEAD, program, samples, shared, target } from "./gl.js";
+import { HEAD, manifold, program, samples, shared, target } from "./gl.js";
 
 const files = new Map();
 /** Fetches a model once. Everything it needs comes in one file. */
@@ -225,6 +225,7 @@ function furnish(gl) {
       gl.bindRenderbuffer(gl.RENDERBUFFER, m.d);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, W, H);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, m.d);
+      manifold(m.fbo);
       return (many = m);
     },
     soft: (i) => (soft[i] ||= target(gl, 256, 256)),

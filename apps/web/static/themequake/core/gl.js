@@ -95,69 +95,68 @@ export function through(gl, exact, most = 400) {
 }
 
 /**
- * Gets every shader asked for so far ready without holding up the page: a few at a time, or all at once when somebody is waiting.
+ * Gets every shader asked for so far built without holding up the page. The browser does that beside it, but an answer from a busy
+ * graphics card takes as long as all it still has to do, so nothing is asked before everything is there.
  * only: just these, and what every effect needs. rank and tag: its place in the queue.
  */
 export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
   const list = [...(making.get(gl) || [])].filter((one) => !only || one.common || only.includes(one));
-  if (!rank) return list.length ? turn(() => build(gl, list), 0, tag) : undefined;
-  // somebody in more of a hurry may get it ready first
-  for (let i = 0; i < list.length; i += 3) {
-    const few = list.slice(i, i + 3);
-    await Promise.race([Promise.all(few.map((one) => one.done)), turn(() => build(gl, few), rank, tag)]);
-  }
+  // somebody in more of a hurry may get them built first
+  if (list.length) await Promise.race([Promise.all(list.map((one) => one.done)), turn(() => build(gl, list), rank, tag)]);
 }
-// three steps that never overlap: build, ask, draw. an answer from a card that is building or drawing takes as long as all it still
-// has to do, and the page waits with it. even choosing a program to draw with is a question the first time
 async function build(gl, list) {
-  const todo = list.filter((one) => !one.read());
-  for (const one of todo) one.start();
+  for (const one of list) one.start();
   gl.flush();
   const ext = gl.getExtension("KHR_parallel_shader_compile");
-  for (const one of todo) while (ext && !one.read() && !gl.isContextLost() && !one.linked(ext)) await rest(12);
+  for (const one of list) while (ext && !gl.isContextLost() && !one.linked(ext)) await rest(12);
   await through(gl, false, 5000);
-  for (const one of todo) if (!one.read() && !gl.isContextLost()) one.ask(), await rest(0);
-  for (const one of todo) if (!gl.isContextLost()) dot(gl, one.start());
-  await through(gl, false, 5000);
-  for (const one of todo) one.tell();
+  for (const one of list) if (!gl.isContextLost()) one.ask(), await rest(0);
 }
 
-// one dot of a picture nobody sees. everything that draws sets its own viewport. a graphics card only gets a shader ready for real when it draws with it
-const dots = new WeakMap();
-function dot(gl, p) {
-  const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.VERTEX_ARRAY_BINDING), gl.getParameter(gl.CURRENT_PROGRAM), gl.isEnabled(gl.BLEND), gl.isEnabled(gl.DEPTH_TEST), gl.getParameter(gl.ACTIVE_TEXTURE)];
-  gl.activeTexture(gl.TEXTURE0);
-  const tex = gl.getParameter(gl.TEXTURE_BINDING_2D);
-  if (!dots.has(gl)) {
-    const wide = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
-    const [to, from] = [wide ? gl.RGBA16F : gl.RGBA8, gl.RGBA8].map((f) => {
-      const t = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, f, 1, 1);
-      return t;
-    });
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
-    dots.set(gl, { fbo, from, vao: gl.createVertexArray() });
+/**
+ * The first time a shader draws, the graphics card stops for everything else until it has it ready, the page included: nothing for a
+ * small one, half a second for a big one. Once for every way of drawing with it. So this draws the same picture over and over with
+ * one new shader more each time, and the page gets its frames in between.
+ */
+const known = new WeakMap();
+export async function gently(gl, paint, { rank = 0, tag = null, stop = () => false } = {}) {
+  if (!known.has(gl)) known.set(gl, new Map());
+  const seen = known.get(gl);
+  for (let more = true, n = 0; more && n < 40 && !stop() && !gl.isContextLost(); n++) {
+    await turn(async () => {
+      more = false;
+      if (stop() || gl.isContextLost()) return;
+      // small ones go three at a time, a big one alone
+      let room = 3, mode = "";
+      const names = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"];
+      gl.blendFunc = (a, b) => ((mode = `${a},${b}`), WebGL2RenderingContext.prototype.blendFunc.call(gl, a, b));
+      for (const name of names)
+        gl[name] = (...a) => {
+          const p = gl.getParameter(gl.CURRENT_PROGRAM), to = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+          const key = `${kinds.get(to) || (to ? "picture" : "screen")} ${gl.isEnabled(gl.BLEND) ? mode : ""}`;
+          if (!seen.has(p)) seen.set(p, new Set());
+          if (!seen.get(p).has(key)) {
+            const cost = weight.get(p) > 7000 ? 3 : 1;
+            if (room < cost) return void (more = true);
+            room -= cost;
+            seen.get(p).add(key);
+          }
+          WebGL2RenderingContext.prototype[name].apply(gl, a);
+        };
+      try {
+        paint();
+      } finally {
+        for (const name of [...names, "blendFunc"]) delete gl[name];
+      }
+      await through(gl, false, 5000);
+    }, rank, tag);
   }
-  const d = dots.get(gl);
-  gl.bindTexture(gl.TEXTURE_2D, d.from);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, d.fbo);
-  gl.bindVertexArray(d.vao);
-  gl.viewport(0, 0, 1, 1);
-  gl.disable(gl.BLEND);
-  gl.disable(gl.DEPTH_TEST);
-  gl.useProgram(p);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.activeTexture(was[5]);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, was[0]);
-  gl.bindVertexArray(was[1]);
-  gl.useProgram(was[2]);
-  if (was[3]) gl.enable(gl.BLEND);
-  if (was[4]) gl.enable(gl.DEPTH_TEST);
 }
+// what a shader draws into is part of how it is got ready
+const kinds = new WeakMap();
+/** Says that this is a place where every dot is drawn several times over. */
+export const manifold = (fbo) => kinds.set(fbo, "many");
+const weight = new WeakMap();
 
 /** Programs that have not drawn anything yet. */
 export const unused = new Set();
@@ -192,9 +191,11 @@ export function program(gl, vs, fs) {
       return s;
     });
     gl.linkProgram(p);
+    weight.set(p, fs.length);
     return p;
   };
   const ask = () => {
+    if (info) return tell();
     start();
     making.get(gl).delete(me);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p));
@@ -204,13 +205,14 @@ export function program(gl, vs, fs) {
       const u = gl.getActiveUniform(p, i);
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
+    tell();
   };
-  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR), read: () => !!info, tell: () => tell() };
+  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) };
   if (!making.has(gl)) making.set(gl, new Set());
   making.get(gl).add(me);
   unused.add(me);
   return (values) => {
-    if (!info) ask(), tell();
+    if (!info) ask();
     unused.delete(me);
     gl.useProgram(p);
     let unit = 0;
@@ -392,6 +394,7 @@ export function fit(k, w, h, dpr, solid, loose, scale = 1) {
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, W, H);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, rb[i]);
     });
+    manifold(fbo);
     set.ms = { fbo, rb };
   }
   Object.assign(k, { W, H, OW, OH, w, h, dpr, chain: set.chain, side: set.side, ms: solid ? set.ms : null });

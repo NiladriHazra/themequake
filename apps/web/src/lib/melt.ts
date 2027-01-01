@@ -1,7 +1,7 @@
 // the headline, molten. heat runs through the letters as a liquid: it comes from where the hammer hit and from the pointer,
 // it flows, and where a letter is hot it swells, closes the gap to the next one and shows the painting that runs inside it.
 // the letters themselves stay ordinary text underneath. this only draws the hot part, and nothing at all once it is cold
-import { compiled, FULL, mesh, program } from "$themequake/core/gl.js";
+import { compiled, FULL, gently, mesh, program } from "$themequake/core/gl.js";
 
 export type Place = { ch: string; x: number; y: number; ox: number; oy: number; dx: number; dy: number; a: number };
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
@@ -280,5 +280,10 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     for (const t of [vel, velB, way, wayB, p, pB, null]) t === undefined || (into(t), gl!.clearColor(0, 0, 0, 0), gl!.clear(gl!.COLOR_BUFFER_BIT));
   }
   await compiled(gl, { rank: 1 });
+  // everything is drawn once very small and stone cold, so the first touch has nothing left to get ready
+  resize(64, 64, 20, 1);
+  await gently(gl, () => (heat(8, 8, 9, 9, { hot: 0 }), draw(0.016, 0, false)), { rank: 1 });
+  out();
+  size = [0, 0];
   return { heat, draw, resize, out, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };
 }

@@ -2,7 +2,7 @@
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
 import { hold as pause, rush } from "./queue.js";
-import { away, begin, blend, compiled, end, fit, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
+import { away, begin, blend, compiled, end, fit, gently, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -308,6 +308,12 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     begin(k);
     return draw(moment, sec, now) || {};
   };
+  const onto = (rest, t) => {
+    blend(gl, "over");
+    k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
+    k.full.draw();
+    gl.disable(gl.BLEND);
+  };
   // shut is how much of the film goes by while the shutter is open. 0 is a sharp still
   const at = (t, sec = t * fx.seconds, shut = 0) => {
     const look = paint(t, sec, dpr, loose ? 1 : STEPS[mine.step], shut);
@@ -320,12 +326,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     }
     end(k, look);
     // the page goes on last, straight onto the screen, so it is sharp however small the rest was worked out
-    if (rest > 0) {
-      blend(gl, "over");
-      k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
-      k.full.draw();
-      gl.disable(gl.BLEND);
-    }
+    if (rest > 0) onto(rest, t);
   };
   /** Copies what was just drawn onto a 2d canvas. Call it straight after drawing. */
   at.onto = (c) => {
@@ -339,11 +340,15 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     for (const t of [0.02, 0.2, 0.35, 0.55, 0.75]) {
       if (stop()) return at;
       if (at.hot) break;
-      end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
-      await through(gl, false, 5000);
+      // drawing pauses between shaders, so a press takes over the moment it comes
+      await gently(gl, () => {
+        end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
+        if (t < 0.1) onto(1, t);
+      }, { rank: hurry ? 0 : rank, tag: fx.id, stop });
       // somebody is waiting: enough once every shader has drawn something
       if (hurry && !own.some((p) => unused.has(p))) break;
     }
+    if (stop()) return at;
     at.hot = true;
     k.hot.add(fx.id);
     if (timed && !mine.known) await time(stop);

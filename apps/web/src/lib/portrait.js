@@ -1,5 +1,5 @@
 // one model by itself on a clear canvas, for a tile, an icon or a loading screen. small, and nothing to do with the page
-import { compiled, FULL, HEAD, mesh, program, quad, target, through } from "$themequake/core/gl.js";
+import { compiled, FULL, gently, HEAD, mesh, program, quad, target } from "$themequake/core/gl.js";
 import { sculpt } from "$themequake/core/clay.js";
 
 const halton = (i, b) => {
@@ -58,9 +58,10 @@ export function portrait(canvas, model) {
     }
     return true;
   };
-  /** Gets it ready without holding up the page. rank: its place in the queue. Drawing before that works too, but then the page waits. */
-  draw.ready = (rank = 1) => compiled(gl, { rank });
-  /** Once what was drawn is really there. */
-  draw.there = () => through(gl, false, 5000);
+  /** Draws it for the first time, without holding up the page. rank: its place in the queue. */
+  draw.ready = async (pose, rank = 1) => {
+    await compiled(gl, { rank });
+    await gently(gl, () => draw(pose), { rank });
+  };
   return draw;
 }
