@@ -17,7 +17,7 @@
 
 <section id="install">
   <div class="say">
-    <h2 class="serif">Put it on your own button</h2>
+    <h2 class="title">Put it on your own button</h2>
     <ol>
       <li><Icon name="get" /><span>Download the library and put the folder in your site. There is nothing to install.</span></li>
       <li><Icon name="copy" /><span>Copy this next to your theme button. Every component on this page gives you the same few lines.</span></li>
@@ -47,9 +47,8 @@
     scroll-margin-top: calc(var(--bar-h) + 24px);
   }
   h2 {
-    font-size: clamp(42px, 5.2vw, 88px);
-    line-height: 0.95;
-    letter-spacing: -0.05em;
+    font-size: clamp(38px, 4.2vw, 60px);
+    line-height: 1.02;
     text-wrap: balance;
   }
   ol {
@@ -67,7 +66,7 @@
   }
   .box {
     min-width: 0;
-    border-radius: 12px;
+    border-radius: 20px;
     background: var(--soft);
   }
   .bar {

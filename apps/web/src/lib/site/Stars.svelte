@@ -38,15 +38,16 @@
     gap: 6px;
     height: 40px;
     padding: 0 12px;
-    border-radius: 8px;
+    border-radius: 99px;
+    font-weight: 550;
     background: var(--soft);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     transition: background-color 0.15s, color 0.15s, scale 0.35s var(--spring);
   }
   a:hover {
-    background: var(--lamp);
-    color: var(--on);
+    background: var(--act);
+    color: var(--act-on);
   }
   a:active {
     scale: 0.96;

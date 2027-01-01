@@ -22,7 +22,7 @@
 
 <style>
   pre {
-    --str: #b0432a;
+    --str: #b5401f;
     --tag: #2f62c9;
     font: 400 12.5px/1.75 var(--mono);
     letter-spacing: 0;
@@ -30,7 +30,7 @@
     tab-size: 2;
   }
   :global(.dark) pre {
-    --str: var(--lamp);
+    --str: #ffb38a;
     --tag: #8fb8ff;
   }
   code {
@@ -66,10 +66,11 @@
     align-items: center;
     gap: 5px;
     height: 20px;
-    padding: 0 6px;
-    border-radius: 5px;
-    background: var(--lamp);
-    color: var(--on);
+    padding: 0 8px 0 6px;
+    border-radius: 99px;
+    background: var(--act);
+    color: var(--act-on);
+    font-weight: 500;
     vertical-align: middle;
     line-height: 1;
   }

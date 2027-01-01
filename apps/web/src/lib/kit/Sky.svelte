@@ -81,7 +81,7 @@
       <radialGradient id="{id}o" cx=".36" cy=".3" r=".8"><stop stop-color="#fffdf3" /><stop offset=".55" stop-color="#f0ead6" /><stop offset="1" stop-color="#bdb6a6" /></radialGradient>
       <mask id="{id}m" maskUnits="userSpaceOnUse" x="-32" y="-32" width="64" height="64">
         <rect x="-32" y="-32" width="64" height="64" fill="#fff" />
-        <g class="bite"><circle r="1" />{#each ring(14, 0.92) as [x, y]}<circle cx={x} cy={y} r=".23" />{/each}</g>
+        <circle class="bite" r="1" />
       </mask>
     </defs>
     <rect width="132" height="64" fill="url(#{id}d)" />
@@ -180,7 +180,7 @@
     opacity: 0.13;
   }
   .bite {
-    transform: translate(calc(32px - var(--x) * 22px), calc(-32px + var(--x) * 23px)) scale(calc(4 + var(--x) * 12.5));
+    transform: translate(calc(32px - var(--x) * 22px), calc(-32px + var(--x) * 23px)) scale(calc(4 + var(--x) * 13.5));
   }
   .rays {
     stroke: #ffd94a;

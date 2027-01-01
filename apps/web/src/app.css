@@ -1,7 +1,7 @@
 @font-face {
-  font-family: "Newsreader";
-  src: url("/fonts/newsreader-latin-opsz-normal.woff2") format("woff2");
-  font-weight: 200 800;
+  font-family: "Inter Tight";
+  src: url("/fonts/inter-tight-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
@@ -11,18 +11,18 @@
   font-display: swap;
 }
 :root {
-  --ground: #f9f8f2;
-  --raised: #f9f8f2;
-  --soft: #edebe3;
-  --press: #e0ddd2;
-  --ink: #333330;
-  --muted: #69675e;
-  --line: #dedbd0;
-  --lamp: #e6ff9c;
-  --on: #2b2c24;
-  --ring: #333330;
-  --float: 0 1px 2px #33333014, 0 20px 50px -12px #33333047;
-  --serif: "Newsreader", Georgia, serif;
+  --ground: #ffffff;
+  --raised: #ffffff;
+  --soft: #f3f2f0;
+  --press: #e6e5e2;
+  --ink: #0d0d0d;
+  --muted: #6c6965;
+  --line: #e9e8e5;
+  --act: #0d0d0d;
+  --act-on: #ffffff;
+  --ring: #0d0d0d;
+  --float: 0 1px 2px #0000000f, 0 24px 60px -16px #0000003d;
+  --sans: "Inter Tight", system-ui, sans-serif;
   --mono: "Azeret Mono", ui-monospace, monospace;
   --edge: clamp(16px, 2.2vw, 40px);
   --bar-h: 72px;
@@ -31,14 +31,16 @@
   color-scheme: light;
 }
 .dark {
-  --ground: #191916;
-  --raised: #24241f;
-  --soft: #2c2c27;
-  --press: #3a3a33;
-  --ink: #f1efe5;
-  --muted: #aeab9e;
-  --line: #36362f;
-  --ring: #e6ff9c;
+  --ground: #0d0d0d;
+  --raised: #171717;
+  --soft: #1c1c1b;
+  --press: #2c2c2a;
+  --ink: #f5f4f2;
+  --muted: #9c9994;
+  --act: #f5f4f2;
+  --act-on: #0d0d0d;
+  --line: #262624;
+  --ring: #f5f4f2;
   --float: 0 1px 2px #0006, 0 20px 50px -12px #000c;
   color-scheme: dark;
 }
@@ -54,9 +56,8 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 400 12.5px/1.55 var(--mono);
-  letter-spacing: -0.025em;
-  font-optical-sizing: auto;
+  font: 450 14px/1.5 var(--sans);
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
 }
 h1,
@@ -98,13 +99,12 @@ img {
   outline-offset: 2px;
 }
 ::selection {
-  background: var(--lamp);
-  color: var(--on);
+  background: var(--act);
+  color: var(--act-on);
 }
-.serif {
-  font-family: var(--serif);
-  font-weight: 300;
-  letter-spacing: -0.035em;
+.title {
+  font-weight: 600;
+  letter-spacing: -0.04em;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

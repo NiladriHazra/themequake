@@ -1,7 +1,8 @@
 <script lang="ts">
-  // the name, the code, where to go, and the theme switch once the big one is out of sight
+  // the name, search, the code, and the theme switch once the big one is out of sight
   import Logo from "$lib/kit/Logo.svelte";
   import Sky from "$lib/kit/Sky.svelte";
+  import Find from "$lib/site/Find.svelte";
   import Stars from "$lib/site/Stars.svelte";
   import { stage } from "$lib/stage.svelte";
 
@@ -9,18 +10,17 @@
 </script>
 
 <header>
-  <a class="brand serif" href="/"><Logo size={22} />Themequake</a>
-  <Stars />
-  <nav aria-label="Main">
-    <a href="#components">Components</a>
-    <a href="#install">Install</a>
-  </nav>
-  {#if small && !stage.panel}
-    <div class="switch">
-      <p><span>On the switch</span>{stage.e.name}</p>
-      <Sky />
-    </div>
-  {/if}
+  <div class="left">
+    <a class="brand title" href="/" aria-label="Themequake"><Logo size={24} /><span>Themequake</span></a>
+    <a class="to" href="#install">Install</a>
+  </div>
+  <Find />
+  <div class="right" class:small={small && !stage.panel}>
+    <Stars />
+    {#if small && !stage.panel}
+      <div class="switch" title="On the switch: {stage.e.name}"><span>{stage.e.name}</span><Sky /></div>
+    {/if}
+  </div>
 </header>
 
 <style>
@@ -28,40 +28,47 @@
     position: sticky;
     z-index: 11;
     top: 0;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px) minmax(0, 1fr);
     align-items: center;
-    gap: 14px;
+    gap: 16px;
     height: var(--bar-h);
     padding: 0 var(--edge);
     background: var(--ground);
   }
+  .left,
+  .right,
+  .switch,
   .brand {
     display: flex;
     align-items: center;
+  }
+  .left {
+    gap: 24px;
+  }
+  .brand {
     gap: 9px;
-    height: 40px;
-    font-size: 26px;
+    height: 44px;
+    font-size: 19px;
+    letter-spacing: -0.03em;
   }
-  nav {
-    display: flex;
-    margin-left: auto;
+  .to {
+    padding: 10px 0;
+    color: var(--muted);
+    font-weight: 550;
+    transition: color 0.15s;
   }
-  nav a {
-    display: flex;
-    align-items: center;
-    height: 40px;
-    padding: 0 14px;
-    border-radius: 8px;
-    transition: background-color 0.15s;
+  .to:hover {
+    color: var(--ink);
   }
-  nav a:hover {
-    background: var(--soft);
+  .right {
+    justify-content: flex-end;
+    gap: 16px;
   }
   .switch {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding-left: 10px;
+    gap: 12px;
+    font-weight: 550;
+    white-space: nowrap;
     animation: in 0.45s var(--spring);
   }
   @keyframes in {
@@ -69,32 +76,26 @@
       translate: 24px 0;
     }
   }
-  p {
-    display: grid;
-    line-height: 1.35;
-    text-align: right;
-    white-space: nowrap;
-  }
-  p span {
-    color: var(--muted);
-  }
-  @media (max-width: 860px) {
-    nav {
-      display: none;
-    }
-    .switch {
-      margin-left: auto;
-    }
-  }
-  @media (max-width: 620px) {
+  @media (max-width: 980px) {
     header {
-      gap: 10px;
+      grid-template-columns: auto minmax(0, 1fr) auto;
     }
-    p {
+    .to {
       display: none;
     }
-    .brand {
-      font-size: 23px;
+  }
+  @media (max-width: 1100px) {
+    .switch span {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    header {
+      gap: 12px;
+    }
+    .brand span,
+    .small > :global(a) {
+      display: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {

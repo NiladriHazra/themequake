@@ -24,7 +24,7 @@
 
 <aside data-themequake aria-label="Customize {e.name}">
   <header>
-    <h2 class="serif">{e.name}</h2>
+    <h2 class="title">{e.name}</h2>
     <Button kind="bare" size="s" icon="undo" aria-label="Undo" disabled={!stage.past.length} onclick={() => stage.back(-1)} />
     <Button kind="bare" size="s" icon="dice" aria-label="Surprise me" onclick={() => stage.dice()} />
     <Button kind="bare" size="s" icon="close" aria-label="Close" onclick={() => stage.close()} />
@@ -66,7 +66,7 @@
     max-height: calc(100dvh - 32px);
     display: flex;
     flex-direction: column;
-    border-radius: 8px;
+    border-radius: 20px;
     background: var(--raised);
     box-shadow: var(--float);
     overflow: hidden;
@@ -85,7 +85,7 @@
   }
   h2 {
     flex: 1;
-    font-size: 25px;
+    font-size: 20px;
     line-height: 1.1;
   }
   .tabs {
@@ -114,7 +114,7 @@
   }
   .code {
     padding: 14px;
-    border-radius: 6px;
+    border-radius: 12px;
     background: var(--soft);
   }
   .code :global(pre) {

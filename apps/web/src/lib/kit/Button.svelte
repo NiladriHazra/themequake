@@ -29,7 +29,8 @@
     gap: 8px;
     height: var(--h);
     padding: 0 15px;
-    border-radius: 6px;
+    border-radius: 99px;
+    font-weight: 550;
     white-space: nowrap;
     flex: none;
     user-select: none;
@@ -38,12 +39,11 @@
   .s {
     --h: 32px;
     padding: 0 11px;
-    
   }
   .l {
-    --h: 46px;
-    padding: 0 22px;
-    
+    --h: 50px;
+    padding: 0 24px;
+    font-size: 15px;
   }
   .only {
     width: var(--h);
@@ -54,8 +54,8 @@
     transition-duration: 0.14s, 0.14s, 0.14s, 0.08s;
   }
   .main {
-    background: var(--lamp);
-    color: var(--on);
+    background: var(--act);
+    color: var(--act-on);
   }
   .soft {
     background: var(--soft);
@@ -64,8 +64,8 @@
     color: var(--muted);
   }
   .on {
-    background: var(--lamp);
-    color: var(--on);
+    background: var(--act);
+    color: var(--act-on);
   }
   .b:disabled {
     opacity: 0.35;
@@ -73,7 +73,7 @@
   }
   @media (hover: hover) {
     .main:hover {
-      background: color-mix(in oklab, var(--lamp) 88%, #8fb800);
+      background: color-mix(in oklab, var(--act) 84%, var(--act-on));
     }
     .soft:hover {
       background: var(--press);
@@ -83,8 +83,8 @@
       color: var(--ink);
     }
     .on:hover {
-      background: color-mix(in oklab, var(--lamp) 86%, #fff);
-      color: var(--on);
+      background: color-mix(in oklab, var(--act) 84%, var(--act-on));
+      color: var(--act-on);
     }
   }
   @media (pointer: coarse) {

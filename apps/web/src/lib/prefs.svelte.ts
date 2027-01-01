@@ -1,8 +1,9 @@
-// what you write your site in. picked once, and every copy button follows
+// what you write your site in, picked once for every copy button, and what you are looking for
 import { flavours, type Flavour } from "./code";
 
 class Prefs {
   how = $state<Flavour>("html");
+  find = $state("");
   read() {
     try {
       const was = localStorage.getItem("framework");

@@ -138,7 +138,7 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: var(--lamp);
+    background: var(--act);
   }
   .knob {
     position: absolute;

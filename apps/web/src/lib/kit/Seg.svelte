@@ -45,7 +45,7 @@
     left: 0;
     top: 0;
     bottom: 0;
-    border-radius: 6px;
+    border-radius: 99px;
     background: var(--press);
     transition: translate 0.45s var(--spring), width 0.3s var(--ease);
   }
@@ -55,7 +55,7 @@
     place-items: center;
     height: 32px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: 99px;
     color: var(--muted);
     white-space: nowrap;
     cursor: pointer;
