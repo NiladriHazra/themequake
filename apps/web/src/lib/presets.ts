@@ -256,4 +256,36 @@ export const presets: Record<string, Preset[]> = {
     { name: "Amber", set: { ink: "#ffb347", own: 0 } },
     { name: "Large type", set: { size: 1.7 } },
   ],
+  skyline: [
+    { name: "Winter city", set: { sky: "#8fb4d9", night: "#0f1c33", lamp: "#fff0c9" } },
+    { name: "Towers", set: { tall: 1.45 } },
+  ],
+  foil: [
+    { name: "Trading card", set: { size: 0.6, colour: 1.6 } },
+    { name: "Just silver", set: { colour: 0.35, tilt: 1.4 } },
+  ],
+  pour: [
+    { name: "Mint", set: { tint: "#7fe0c0" } },
+    { name: "Still water", set: { tint: "#9fd0ff", slosh: 0.3, bubbles: 0 } },
+  ],
+  nebula: [
+    { name: "Green gas", set: { one: "#43e0a0", two: "#7a4dff" } },
+    { name: "Ember", set: { one: "#ff8a2a", two: "#a3203a" } },
+  ],
+  "iron-filings": [
+    { name: "Coarse", set: { size: 1.7 } },
+    { name: "Strong magnet", set: { pull: 2, shine: 1.6 } },
+  ],
+  "star-chart": [
+    { name: "Parchment", set: { sky: "#4a3520", line: "#f0d9a8" } },
+    { name: "Close up", set: { size: 1.6 } },
+  ],
+  glitch: [
+    { name: "Bad cable", set: { amount: 1.8, blocks: 1.6 } },
+    { name: "No colour", set: { split: 0 } },
+  ],
+  ticker: [
+    { name: "Thin tape", set: { rows: 24 } },
+    { name: "Wide bands", set: { rows: 5 } },
+  ],
 };
