@@ -101,7 +101,7 @@
       </div>
     </div>
     <div class="scene">
-      {#key stage.id}<Film auto id={stage.id} at={stage.e.best * stage.e.fx.seconds} />{/key}
+      {#key stage.id}<Film auto id={stage.id} />{/key}
       <div class="box">
         <div class="bar"><Seg label="Framework" items={flavours} value={how} onset={(v) => (how = v)} /><Copy text={snippet} /></div>
         <Code text={snippet} />

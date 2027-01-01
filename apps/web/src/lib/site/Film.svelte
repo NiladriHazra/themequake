@@ -3,10 +3,10 @@
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import Cover from "$lib/site/Cover.svelte";
+  import moments from "$lib/moments.json";
   import { stage } from "$lib/stage.svelte";
 
-  // `at` is the moment that sells the effect, in seconds: the film starts there, in the half that matches the theme
-  let { id, soon = false, at = 0, auto = false }: { id: string; soon?: boolean; at?: number; auto?: boolean } = $props();
+  let { id, soon = false, auto = false }: { id: string; soon?: boolean; auto?: boolean } = $props();
   let film: HTMLVideoElement;
   let seen = $state(false);
   let over = $state(false);
@@ -37,13 +37,17 @@
       film.pause();
     }
   });
+  // a film goes to night and back with a short rest after each, and starts at the very moment its cover was taken
+  const REST = 0.45;
   function begin() {
-    film.currentTime = at + (at && document.documentElement.classList.contains("dark") ? film.duration / 2 : 0);
+    const dark = document.documentElement.classList.contains("dark");
+    const half = film.duration / 2;
+    film.currentTime = (dark ? half : 0) + (moments as Record<string, number[]>)[id]![+dark]! * (half - REST);
   }
 </script>
 
 <Cover {id} {soon} />
-<video bind:this={film} class:live onplaying={() => (live = on)} src="/films/{id}.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<video bind:this={film} class:live onplaying={() => (live = on)} src="/covers/{id}.mp4" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
 
 <style>
   video {

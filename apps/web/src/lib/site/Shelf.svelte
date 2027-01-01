@@ -28,7 +28,7 @@
       {#each rows as e (e.id)}
         <li class:on={on === e.id}>
           <button onpointerenter={() => ((pick = e.id), stage.near(e))} onfocus={() => (pick = e.id)} onclick={(ev) => stage.show(e.id, ev)} aria-label="Play {e.name} on this page">
-            <span class="film">{#if on === e.id}<Film id={e.id} soon at={e.best * e.fx.seconds} />{/if}</span>
+            <span class="film">{#if on === e.id}<Film id={e.id} soon />{/if}</span>
             <span class="lid">
               <span class="name serif">{e.name}</span>
               <span class="line">{e.line}</span>

@@ -14,7 +14,7 @@
 
 <article>
   <button class="pic" class:mine data-id={e.id} aria-label="Play {e.name} on this page" onpointerenter={() => stage.near(e)} onclick={(ev) => stage.show(e.id, ev)}>
-    <Film id={e.id} {soon} at={e.best * e.fx.seconds} />
+    <Film id={e.id} {soon} />
     <span class="go">Try it on this page</span>
   </button>
   <h3 class="serif">{e.name}</h3>

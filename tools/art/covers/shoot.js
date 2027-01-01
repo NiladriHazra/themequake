@@ -16,6 +16,8 @@ const films = argv.includes("--films") && !!argv.splice(argv.indexOf("--films"),
 const out = opt("--out") || path.join(__dirname, "../../../apps/web/static/covers");
 const covers = JSON.parse(fs.readFileSync(path.join(__dirname, "covers.json"), "utf8"));
 const ids = argv.length ? argv : Object.keys(covers);
+// the site starts each film at the moment its cover was taken, so pointing at a cover sets it going
+fs.writeFileSync(path.join(__dirname, "../../../apps/web/src/lib/moments.json"), JSON.stringify(Object.fromEntries(Object.entries(covers).map(([id, c]) => [id, c.t])), null, 1) + "\n");
 const types = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".woff2": "font/woff2", ".webp": "image/webp" };
 
 const SIZE = [1280, 720], FPS = 60;
