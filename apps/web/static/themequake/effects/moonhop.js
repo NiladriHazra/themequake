@@ -51,21 +51,28 @@ export default define({
       }
       stops.push(best || [x, want]);
     }
-    const FIRST = 0.14, LAST = 0.44, DIVE = 0.64, WET = DIVE - 0.012;
+    const FIRST = 0.14, LAST = 0.44, DIVE = 0.64, WET = DIVE - 0.012, SPLASH = DIVE + 0.022;
     const dive = [w * 0.79, h * 0.6];
     const when = [0, ...stops.map((_, i) => mix(FIRST, LAST, i / Math.max(1, n - 1))), DIVE];
     const all = [[-size * 1.6, h * 0.6], ...stops, dive];
     const land = new Float32Array(N * 3).fill(9);
     stops.forEach((s, i) => land.set([s[0], s[1], when[i + 1]], i * 3));
     const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - dive[0], y - dive[1])));
+    // how wide the last hole is, the same sum the shader does
+    const pool = ((size * 0.42) / h) * 1.05;
+    const hole = (k) => {
+      const q = sat(k / (0.96 - WET));
+      return h * pool * 1.9 * ss(-0.004, 0.022, k) + far * 1.2 * q * q * (1.6 - 0.6 * q);
+    };
     return (t, sec, base) => {
       const glow = hex(opts.glow);
-      tools.back({ ...base, u_land: land, u_dive: [...dive, WET], u_last: 0.96, u_far: far, u_pool: ((size * 0.42) / h) * 1.05, u_ring: opts.ripple, u_glow: glow });
+      tools.back({ ...base, u_land: land, u_dive: [...dive, WET], u_last: 0.96, u_far: far, u_pool: pool, u_ring: opts.ripple, u_glow: glow });
       full.draw();
-      if (t > DIVE) {
+      // it goes up once the shoulders are in, behind the back legs
+      if (t > SPLASH) {
         blend(gl, "over");
         for (const [push, speed, big] of [[[0, -1.5], 0.55, 11], [[0, -0.8], 0.95, 6]]) {
-          tools.drop({ ...base, u_at: dive, u_k: (t - DIVE) * 3.1, u_throw: speed, u_fall: 3.4, u_big: big, u_life: 0.9, u_push: push, u_glow: glow });
+          tools.drop({ ...base, u_at: dive, u_k: (t - SPLASH) * 3.1, u_throw: speed, u_fall: 3.4, u_big: big, u_life: 0.9, u_push: push, u_glow: glow });
           drops.draw();
         }
         blend(gl, "off");
@@ -73,7 +80,7 @@ export default define({
       let i = 0;
       while (i < n && t >= when[i + 1]) i++;
       const last = i === n, raw = (t - when[i]) / (when[i + 1] - when[i]);
-      if (raw > 1.45) return { bloom: 0.3 };
+      if (raw > 1.6) return { bloom: 0.3 };
       // it sinks and gathers itself, then goes off like a spring. the dive keeps going, under the line
       const GROUND = i === 0 ? 0 : last ? 0.3 : 0.34;
       const load = i === 0 ? 0 : Math.sin(sat(raw / GROUND) * Math.PI), k = Math.max(0, last ? (raw - GROUND) / (1 - GROUND) : sat((raw - GROUND) / (1 - GROUND)));
@@ -92,7 +99,7 @@ export default define({
         yaw: 1.28 - 0.2 * load, pitch: 0.08, roll: -slope * (last ? mix(0.55, 1, ss(0.3, 0.8, k)) : 0.6) * go,
         clip: ["hop", step % 1],
         bend: { Ear_R_023: [[1, 0, 0], -ears], Ear_L_028: [[1, 0, 0], -ears * 0.85], Nose_M: [[1, 0, 0], nose], Spine1_M: [[1, 0, 0], 0.12 * load], frontHip_R: [[1, 0, 0], -arms], frontHip_L: [[1, 0, 0], -arms * 0.9], backHip_R: [[1, 0, 0], arms * 0.5], backHip_L: [[1, 0, 0], arms * 0.4] },
-        over: { u_cut: last && k > 0.5 ? 1 - (2 * dive[1]) / h : -99 }, shadow: 0.9 * (last ? 1 - ss(0.85, 1.1, k) : 1),
+        sink: last && t > WET ? [...dive, hole(t - WET), size * 0.85] : undefined, shadow: 0.9 * (last ? 1 - ss(0.85, 1.1, k) : 1),
       });
       return { bloom: 0.3 };
     };

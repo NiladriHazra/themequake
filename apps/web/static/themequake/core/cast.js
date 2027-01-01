@@ -175,7 +175,7 @@ void main(){
   if(u_strand>0.) c*=mix(1.,.34,sat(v_fur*3.)); }
   c+=lin(u_rim)*pow(1.-nv,2.5)*2.2; c+=u_glow+own; vec3 k=tone(c); k+=max(c-6.,0.)*.12;
   float A=u_alpha*edge; if(u_thick>0.){ A*=mix(b.a,1.,sat(pow(1.-nv,3.)+dot(room(R,.1),vec3(.12)))); } o=vec4(max(k,0.)*A,A); }`;
-const LAY = `${HEAD}uniform sampler2D u_a; uniform vec4 u_rect,u_col; uniform vec2 u_used; uniform float u_mask; in vec2 v_k; out vec4 o; void main(){ vec4 c=texture(u_a,vec2(v_k.x,1.-v_k.y)*u_used); o=u_mask>.5?u_col*c.a:c; }`;
+const LAY = `${HEAD}uniform sampler2D u_a; uniform vec4 u_rect,u_col,u_sink; uniform vec2 u_used; uniform float u_mask; in vec2 v_k; out vec4 o; void main(){ vec4 c=texture(u_a,vec2(v_k.x,1.-v_k.y)*u_used); if(u_sink.z>0.){ vec2 d=mix(u_rect.xy,u_rect.zw,v_k)-u_sink.xy; if(d.y>0.) c*=sat(u_sink.z-length(d)+.5)*ss(u_sink.w,0.,d.y); } o=u_mask>.5?u_col*c.a:c; }`;
 const LAYV = `layout(location=0) in vec2 a_pos; uniform vec4 u_rect; out vec2 v_k; void main(){ v_k=a_pos*.5+.5; vec2 p=mix(u_rect.xy,u_rect.zw,v_k); gl_Position=vec4((p/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
 const BLUR = `${HEAD}uniform sampler2D u_a; uniform vec2 u_dir; in vec2 v_uv; out vec4 o; void main(){ vec2 u=vec2(v_uv.x,1.-v_uv.y); float s=0.,w=0.; for(int i=-6;i<=6;i++){ float g=exp(-float(i*i)/14.); s+=g*texture(u_a,u+u_dir*float(i)).a; w+=g; } o=vec4(0.,0.,0.,s/w); }`;
 const FULLV = `#version 300 es
@@ -283,8 +283,9 @@ export function actor(gl, name, look = {}) {
   const s0 = norm(cross([0, 1, 0.01], sun)), s1 = cross(sun, s0);
   const R = look.R || 1.25;
 
+  // sink: [x, y, r, deep] is a round hole in the page. whatever is below its middle goes behind the rim and out of sight
   const draw = (base, o = {}) => {
-    const { x, y, z = 0.3, size, yaw = 0, pitch = 0, roll = 0, alpha = 1, rim = [0, 0, 0], shadow = 1, floor = 0, only, tint = {}, glow = {}, expo = 1, over, hide } = o;
+    const { x, y, z = 0.3, size, yaw = 0, pitch = 0, roll = 0, alpha = 1, rim = [0, 0, 0], shadow = 1, floor = 0, only, tint = {}, glow = {}, expo = 1, over, hide, sink = [0, 0, 0, 0] } = o;
     const [w, h] = base.u_size, dpr = base.u_px, K = (size * 2) / h, at = [((x - w / 2) / h) * 2, ((h / 2 - y) / h) * 2, z];
     const [cy, sy, cp, sp, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), Math.cos(roll), Math.sin(roll)];
     // columns this time: where the model's own x, y and z end up
@@ -303,7 +304,7 @@ export function actor(gl, name, look = {}) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(k.flat);
-      k.lay({ ...base, u_a: t, u_rect: q, u_used: used, u_mask: col ? 1 : 0, u_col: col });
+      k.lay({ ...base, u_a: t, u_rect: q, u_used: used, u_mask: col ? 1 : 0, u_col: col, u_sink: sink });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.disable(gl.BLEND);
     };
