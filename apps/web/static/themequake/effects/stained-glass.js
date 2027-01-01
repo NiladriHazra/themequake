@@ -16,12 +16,12 @@ void main(){ vec2 p=start(),q=p*1.0/u_cell; float r0=length(q),a=atan(q.x,q.y)+P
   float inner=0.; if(mod(ring+id.y,2.)<.5&&ring>.5){ vec2 m=q-mid0; float d=length(m)-round_; lead(d,m/max(length(m),1e-4)); if(d<0.){ inner=1.; id.y+=100.; } }
   e*=u_cell;
   vec2 mid=mid0*u_cell; float h=hash(id+2.),h3=hash(id+5.); float r=length(p-O)/u_far,rc=length(mid-O)/u_far;
-  float drawn=ss(0.,.05,t*1.95-.02-r*.80-.05*h),gone=ss(.80,.97,t-.03*rc); float w=.0105*u_lead*drawn*(1.-gone); float px=2./u_size.y;
-  float k=ss(0.,.12,t-.20-rc*.26-h3*.16); float clear=ss(.68,.92,t-.05*h); float tint=ss(0.,.10,t-.10-rc*.26-h3*.12)*(1.-clear);
+  float drawn=ss(0.,.05,t*1.95-.02-r*.80-.05*h),gone=ss(0.,.10,t-.65-r*.235); float w=.0105*u_lead*drawn*(1.-gone); float px=2./u_size.y;
+  float k=ss(0.,.12,t-.20-rc*.26-h3*.16); float cl=ss(0.,.13,t-.55-rc*.235-h*.07); float clear=ss(0.,.35,cl*1.35-(1.-sat(e/.11))); float tint=ss(0.,.10,t-.10-rc*.26-h3*.12)*(1.-clear);
   // old glass is never flat: it bends what is behind it and has seeds and streaks in it
   vec2 wob=vec2(vn(p*9.+h*30.)-.5,vn(p*9.+h*30.+7.)-.5); vec2 at=p+wob*.030*tint; float bl=2.6*tint; vec2 uv=clamp(toP(at)/u_size,.001,.999); vec3 c=mix(textureLod(u_old,uv,bl).rgb,textureLod(u_new,uv,bl).rgb,k);
   float turn=mod(ring+mod(id.y,100.),2.); vec3 glass=ring<.5?u_three:inner>.5?(mod(ring,2.)<.5?u_three:vec3(.96,.90,.78)):mod(ring,3.)<.5?mix(u_one,u_two,turn):mod(ring,3.)<1.5?mix(u_two,u_one,turn):mix(u_two*vec3(.7,1.25,.95),u_two,turn); glass*=.82+.36*h; float streak=.72+.56*vn(vec2(dot(p,vec2(.8,.6))*5.+h*9.,dot(p,vec2(-.6,.8))*22.)); float sun=.66+.62*exp(-dot(p-vec2(-.5*asp,.7),p-vec2(-.5*asp,.7))*.55);
-  float l=dot(c,vec3(.3,.59,.11)); vec3 lit=glass*(.30+.95*l)*streak*sun; lit+=glass*glass*.34*sun*streak; float flash=exp(-pow((t-.25-rc*.26-h3*.16)*13.,2.)); lit*=1.+.75*flash; lit*=.60+.40*ss(0.,.09,e); c=mix(c,lit,tint*.93);
+  float l=dot(c,vec3(.3,.59,.11)); vec3 lit=glass*(.30+.95*l)*streak*sun; lit+=glass*glass*.34*sun*streak; float flash=exp(-pow((t-.25-rc*.26-h3*.16)*13.,2.)); lit*=1.+.75*flash+1.1*cl*(1.-clear); lit*=.60+.40*ss(0.,.09,e); c=mix(c,lit,tint*.93);
   // lead is a round bar: bright on the side of the light, and it shades the glass beside it
   c*=1.-.45*exp(-max(e-w,0.)*60.)*drawn*(1.-gone); float in1=ss(px,-px,e-w)*step(.0008,w); float up=sat(e/max(w,1e-4)); float lt=dot(en,normalize(vec2(-.5,.8))); vec3 pb=vec3(.17,.175,.19)*(.62+.55*sqrt(1.-up*up))+vec3(.55,.58,.64)*pow(sat(up*lt),3.)*.75; c=mix(c,pb,in1);
   o=vec4(c,1.); }`;
@@ -29,7 +29,7 @@ void main(){ vec2 p=start(),q=p*1.0/u_cell; float r0=length(q),a=atan(q.x,q.y)+P
 export default define({
   id: "stained-glass",
   name: "Stained Glass",
-  line: "A rose window leads itself over the page, and its panes light up one by one.",
+  line: "A rose window leads itself over the page, its panes light up one by one, and then clear one by one.",
   seconds: 2.6,
   controls: {
     one: { label: "First glass", type: "color", value: "#c2183c" },

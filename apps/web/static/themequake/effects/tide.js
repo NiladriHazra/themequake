@@ -4,11 +4,11 @@ import { define } from "../core/show.js";
 // one wave on a beach. it runs up quickly, slows, and slides back thin, and the sand it leaves is shiny for a moment
 const body = `uniform vec3 u_sea; uniform float u_foam,u_swell;
 // the line of the water, as far up the page as it has come. it goes up once and comes down once
-float shore(float x,float s){ float up=1.-pow(1.-sat(t/.50),2.4),down=pow(sat((t-.52)/.42),1.7); float y=mix(-1.30,1.42,up)-2.75*down; float live=u_swell; return y+live*(.10*sin(x*1.7+s+T*.9)+.055*sin(x*3.9-T*1.3+s*2.)+.10*(vn(vec2(x*2.2+s,T*.5))-.5)); }
+float shore(float x,float s){ float up=1.-pow(1.-sat(t/.50),2.0),down=pow(sat((t-.43)/.52),1.75); float y=mix(-1.30,1.42,up)-2.75*down; float live=u_swell; return y+live*(.10*sin(x*1.7+s+T*.9)+.055*sin(x*3.9-T*1.3+s*2.)+.10*(vn(vec2(x*2.2+s,T*.5))-.5)); }
 float lace(vec2 q){ vec2 i=floor(q),f=fract(q); float a=9.,b=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 c=vec2(x,y); vec2 h=hash2(i+c); float d=length(c+.5+.42*sin(h*TAU+T*1.1)-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }
 // light on the sea floor: a soft moving net
 float net(vec2 p){ vec2 q=mod(p*2.3,TAU)-250.,i=q; float c=1.; for(int n=0;n<4;n++){ float s=T*.9*(1.-3.5/float(n+1)); i=q+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x)); c+=1./length(vec2(q.x/(sin(i.x+s)/.005),q.y/(cos(i.y+s)/.005))); } c=1.17-pow(c/4.,1.4); return sat(pow(abs(c),8.)); }
-void main(){ vec2 p=start(); float y=shore(p.x,0.); float d=y-p.y; float px=2./u_size.y; float in1=ss(-px,px*2.,d); float back=ss(.50,.56,t); float up1=1.-back;
+void main(){ vec2 p=start(); float y=shore(p.x,0.); float d=y-p.y; float px=2./u_size.y; float in1=ss(-px,px*2.,d); float back=ss(.40,.48,t); float up1=1.-back;
   // ripples bend the page under the water, most where it is deep
   float deep=sat(d/1.1); vec2 w=p*vec2(3.2,5.)+vec2(T*.25,-T*.9); float e=.05; vec2 n=vec2(fbm4(w+vec2(e,0.))-fbm4(w-vec2(e,0.)),fbm4(w+vec2(0.,e))-fbm4(w-vec2(0.,e)))/(2.*e); vec2 at=p+n*.011*in1*(.3+deep)*u_swell;
   float turned=up1>0.?ss(.02,.42,d):1.; turned=mix(turned,1.,back); vec3 a=Was(at),b=Next(at); vec3 c=mix(mix(Was(p),Next(p),back),mix(a,b,turned),in1);

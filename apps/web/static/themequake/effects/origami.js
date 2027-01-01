@@ -11,7 +11,7 @@ void main(){ vec3 V=normalize(vec3(u_size*.5,u_size.y*1.5)-v_w),n=normalize(v_n)
   // creases: light catches the ridge, the fold keeps a little shade
   vec2 e=min(v_c,1.-v_c),fw=fwidth(v_c)+1e-5; float near=min(e.x,e.y); float ao=(1.-.20*fold*exp(-near*9.))*mix(1.,.72+.56*sat(v_w.z/(u_size.y*.16)+.5),sat(fold)); vec2 l=1.-smoothstep(vec2(0.),fw*1.6,e); float ridge=max(l.x,l.y)*sat(fold*5.);
   float fib=((vn(v_q*.8)-.5)*.02+(vn(v_q*vec2(.04,.3))-.5)*.016)*sat(fold*4.); vec3 h=normalize(L+V); float sh=(pow(max(dot(n,h),0.),26.)*.12)*u_shine*sat(fold*3.);
-  vec3 lit=c*clamp(li,.30,1.22)*mix(vec3(.84,.88,1.),vec3(1.02,1.,.97),sat(li))*ao*(1.+fib); lit+=(sh+ridge*.07)*mix(1.,.5,lum)+max(li-.55,0.)*.075*(1.-lum)*sat(fold*2.); o=vec4(mix(c,lit,sat(fold*7.)),1.); }`;
+  vec3 lit=c*clamp(li,.30,1.22)*mix(vec3(.84,.88,1.),vec3(1.02,1.,.97),sat(li))*ao*(1.+fib); lit+=(sh+ridge*.07)*mix(1.7,.5,lum)+(max(li-.50,0.)*.13+.030*ss(.30,0.,near))*(1.-lum)*sat(fold*2.); o=vec4(mix(c,lit,sat(fold*7.)),1.); }`;
 
 const ease = (x) => ((x = sat(x)), x * x * x * (x * (x * 6 - 15) + 10));
 
@@ -37,7 +37,7 @@ export default define({
     // the fold starts at the button and travels. each corner is at its own moment of the same movement
     const when = (x, y, t) => sat((t - spread * Math.min(1, Math.hypot(x - ox, y - oy) / reach)) / span);
     const corner = (i, j, t) => {
-      const fx = i * sx, fy = j * a + lean * odd(i), k = when(fx, fy, t), fold = Math.min(ease(k / 0.4), ease((1 - k) / 0.4)), th = fold * opts.tight * 1.45, c = Math.cos(th);
+      const fx = i * sx, fy = j * a + lean * odd(i), k = when(fx, fy, t), open = sat((1 - k) / 0.42), fold = Math.min(ease(k / 0.4), open * open * (3 - 2 * open)), th = fold * opts.tight * 1.45, c = Math.cos(th);
       // the one way this pattern can move, drawn larger by as much as it closes, so the page never leaves the screen
       const d = Math.sqrt(1 + (c * tan) ** 2), D = b / d, L = a * Math.sqrt(1 - (Math.sin(th) * Math.sin(g)) ** 2), grow = a / L, H = a * Math.sin(th) * Math.sin(g) * Math.sqrt(grow);
       const z = (odd(j) - 0.5) * H;

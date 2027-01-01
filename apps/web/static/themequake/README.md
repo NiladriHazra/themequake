@@ -62,7 +62,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Split | `split.js` | The page parts down the middle, and the other one is already there. |
 | Cube Turn | `cube-turn.js` | The page is one face of a turning block, and the other theme is on the next. |
 | Event Horizon | `event-horizon.js` | A black hole swallows your page, shuts, and spits the other one back out. |
-| Louvre | `louvre.js` | Tall slats turn together in a quick wave, with the other theme on their backs. |
+| Louvre | `louvre.js` | Thick slats turn in one wave, with the other theme on their backs and light running over their edges. |
 | Radar | `radar.js` | One sweep of a radar beam, and everything it passes glows and turns. |
 | Iron Filings | `iron-filings.js` | The page turns to filings that swing along a magnet’s field and settle again. |
 | Portal | `portal.js` | Draw a circle in the air with sparks. Step through to the other side. |
@@ -80,7 +80,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
 | Meteor | `meteor.js` | A rock falls right across your page, lands by your switch, and the page burns away from it. |
 | Paint Job | `paint-job.js` | A roller goes over the page in fresh strokes, and the paint is the other theme. |
-| Symbiote | `symbiote.js` | Black goo swallows your page. Two eyes open in it, and look at you. |
+| Symbiote | `symbiote.js` | Black goo runs over your page and clings to every word. Two eyes open in it, and look at you. |
 | Neon | `neon.js` | The outlines of the page light up as neon tubes, flicker once and hold. |
 | Tone | `tone.js` | The page settles to one quiet tone and rises again in the other theme. |
 | Star Chart | `star-chart.js` | Points of the page light up, lines join them, and the sky fills in around them. |
@@ -94,7 +94,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Moonhop | `moonhop.js` | A rabbit bounds across your words and dives nose first into the night. The splash takes the page. |
 | Fluted Glass | `fluted-glass.js` | A heavy pane of ribbed glass slides across and bends one theme into the other. |
 | Hammerfall | `hammerfall.js` | A storm hammer hits the glass and your page comes down in pieces. |
-| Hyperjump | `hyperjump.js` | Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. |
+| Hyperjump | `hyperjump.js` | Punch it. You fly through the words of your page, they stretch into starlight, and the other page comes out of the same point. |
 | Thermal | `thermal.js` | The page through a heat camera: it warms up from the button and cools into the other theme. |
 | Nebula | `nebula.js` | A front of glowing gas crosses the page. It loosens into dust on one side and gathers as the other theme on the far side. |
 | Nine Lives | `nine-lives.js` | A cat reaches over the top of your page, pats it twice, and rips it into strips. |
@@ -111,14 +111,14 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Downpour | `downpour.js` | The page fogs up behind wet glass. One pass of the wiper and it's night out. |
 | Pixel Settle | `pixel-settle.js` | The page drops to large soft squares and sharpens again. |
 | Skyline | `skyline.js` | The page becomes a city at dusk, and its windows light up one by one. |
-| Zoomies | `fetch.js` | A puppy you never see tears round your page, then lands in the middle of it with one enormous paw. |
+| Zoomies | `fetch.js` | A puppy you never see tears round your page, and the other theme wells up from every paw print until they meet. |
 | Paper Plane | `paper-plane.js` | The page folds itself into a paper plane, one crease at a time, and flies away. |
-| Stained Glass | `stained-glass.js` | A rose window leads itself over the page, and its panes light up one by one. |
+| Stained Glass | `stained-glass.js` | A rose window leads itself over the page, its panes light up one by one, and then clear one by one. |
 | Aurora | `aurora.js` | Curtains of green and violet light move down the page and leave the other theme behind them. |
 | Tectonic | `tectonic.js` | The page cracks into plates that drift apart over the light underneath. |
 | Clockwork | `clockwork.js` | Interlocking gears cut from the page turn until the other theme clicks into place. |
 | Foil | `foil.js` | The page turns to holographic foil under a passing light, and the theme changes along its brightest line. |
-| Block Drop | `block-drop.js` | Blocks turn, drop and lock. Every row you fill flashes, clears and leaves the other page behind. |
+| Block Drop | `block-drop.js` | Your page was blocks all along. Rows clear, the rest falls and locks, and the other page is behind it. |
 | Dusk | `dusk.js` | Warm light passes down the page once and leaves the night behind it. |
 | Ink Drop | `ink-drop.js` | Ink falls into clear water and unfolds in slow clouds until it fills the page. |
 | Liquid Eclipse | `liquid-eclipse.js` | A drop of glass where the sun and the moon meet, then it floods. |

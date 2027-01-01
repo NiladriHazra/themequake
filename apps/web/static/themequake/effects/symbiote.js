@@ -56,6 +56,8 @@ void main() { vec2 p = start(); float f = field(p); o = vec4(f > -.02 ? height(p
 
 const WET = `${EYES}uniform sampler2D u_wet; uniform float u_gloss,u_back; uniform vec3 u_goo,u_sheen,u_white;
 vec2 wet(vec2 p) { vec2 k = toP(p) / u_size; k.y = 1. - k.y; return texture(u_wet, k).rg; }
+// the words of the page, as something the goo can cling to
+float word(vec2 p, float lod) { vec2 uv = toP(p) / u_size; vec3 k = vec3(.3, .59, .11); float a = abs(dot(textureLod(u_old, uv, lod).rgb - textureLod(u_old, vec2(.5), 12.).rgb, k)), b = abs(dot(textureLod(u_new, uv, lod).rgb - textureLod(u_new, vec2(.5), 12.).rgb, k)); return ss(.10, .62, mix(a, b, ss(.42, .62, t))); }
 void main() {
   vec2 p = start(), at = wet(p), from = u_back > 0. ? u_eye.xy : O;
   float f = at.y, m = ss(-.004, .006, f), e = .0055;
@@ -67,6 +69,8 @@ void main() {
   if (m > 0.) {
     float h = at.x, hx = wet(p + vec2(e, 0.)).x - h, hy = wet(p + vec2(0., e)).x - h, D = 9.; vec2 G = vec2(0.);
     if (u_eye.w > .002) { D = eyes(p); G = vec2(eyes(p + vec2(e, 0.)), eyes(p + vec2(0., e))) - D; float L = D / u_eye.z, lid = exp(-pow((L - .055) * 17., 2.)) * -34. * (L - .055); hx += G.x * lid * .5; hy += G.y * lid * .5; }
+    // it is a skin over the page: every letter stands up under it, and it slides a little over them
+    vec2 on = p + vec2(hx, hy) * .22; float over = ss(.0, .22, f) * ss(.02, .30, D / max(u_eye.z, .01)), g = .0042; float w0 = word(on, 1.6) * over; hx += (word(on + vec2(g, 0.), 1.6) * over - w0) * .030; hy += (word(on + vec2(0., g), 1.6) * over - w0) * .030;
     vec3 n = normalize(vec3(-hx, -hy, e * 3.4)), r = reflect(vec3(0., 0., -1.), n);
     float key = pow(max(dot(r, normalize(vec3(-.45, .75, .62))), 0.), 46.) * 1.7;
     float strip = pow(max(dot(r, normalize(vec3(.85, -.1, .42))), 0.), 22.) * .4;
@@ -74,6 +78,7 @@ void main() {
     float fr = pow(1. - n.z, 3.);
     vec3 s = u_goo * (.4 + 1.1 * h) + u_sheen * (fr * .42 + box) * u_gloss + vec3(1., .99, .97) * (key + strip) * u_gloss;
     s += Was(p + n.xy * .35) * .05 * fr;
+    s += u_sheen * w0 * (.16 + .16 * sat(n.y + .3)) * u_gloss;
     if (D < .02) {
       // a wet pearl: blue in the corners, white hot in the middle, one soft window in it, and fine roots of goo creeping in from the lid
       float S = sat(-D / (.11 * u_eye.z)), dome = sqrt(max(1. - (1. - S) * (1. - S), 0.)); vec2 z = (p - u_eye.xy) / u_eye.z; z.x = abs(z.x) - .11; vec3 N = normalize(vec3(G / e * (1. - S) * .9 + (z - vec2(.5, .2)) * .35, .45 + dome)), q = reflect(vec3(0., 0., -1.), N);
@@ -101,7 +106,7 @@ const act = (t) => {
 export default define({
   id: "symbiote",
   name: "Symbiote",
-  line: "Black goo swallows your page. Two eyes open in it, and look at you.",
+  line: "Black goo runs over your page and clings to every word. Two eyes open in it, and look at you.",
   seconds: 3.8,
   ends: 0.975,
   controls: {

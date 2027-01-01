@@ -8,7 +8,7 @@ declare const effect: Effect<{
   thick?: number;
   /** Drip width. 0.6 to 2, 1 as made. */
   wide?: number;
-  /** Clearness. 0 to 1, 0.75 as made. */
+  /** Clearness. 0 to 1, 0.85 as made. */
   clear?: number;
   /** Gloss. 0 to 2, 1 as made. */
   gloss?: number;

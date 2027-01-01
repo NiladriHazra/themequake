@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** Black goo swallows your page. Two eyes open in it, and look at you. */
+/** Black goo runs over your page and clings to every word. Two eyes open in it, and look at you. */
 declare const effect: Effect<{
   /** Goo. A hex colour, #07080c as made. */
   goo?: string;
