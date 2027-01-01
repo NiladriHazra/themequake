@@ -196,4 +196,36 @@ export const presets: Record<string, Preset[]> = {
   "pixel-settle": [
     { name: "Fine", set: { size: 4, grid: 0 } },
   ],
+  aperture: [
+    { name: "Brass", set: { metal: "#a8783a", blades: 7 } },
+    { name: "Twelve blades", set: { blades: 12, turn: 1.6 } },
+  ],
+  darkroom: [
+    { name: "Amber lamp", set: { lamp: "#ff9a1f" } },
+    { name: "Still bath", set: { bath: 0.2, grain: 1.4 } },
+  ],
+  "ink-drop": [
+    { name: "Crimson", set: { ink: "#a3123a" } },
+    { name: "Slow smoke", set: { ink: "#5b6270", curl: 1.6, dense: 0.6 } },
+  ],
+  "ice-over": [
+    { name: "Big crystals", set: { size: 1.8 } },
+    { name: "Hoarfrost", set: { size: 0.6, thick: 1.4, frost: "#f2f6ff" } },
+  ],
+  marbling: [
+    { name: "Endpaper", set: { one: "#7a1f2b", two: "#21402f", three: "#c8a04a", comb: 0.7 } },
+    { name: "No paint", set: { paint: 0 } },
+  ],
+  kaleidoscope: [
+    { name: "Ten mirrors", set: { mirrors: 10 } },
+    { name: "Triangle", set: { mirrors: 3, turn: 0.6 } },
+  ],
+  neon: [
+    { name: "Open late", set: { tube: "#ff5a1f", second: "#ffd23d" } },
+    { name: "One colour", set: { tube: "#7dff6a", second: "#7dff6a", flicker: 0 } },
+  ],
+  "window-light": [
+    { name: "Tall window", set: { panes: 1, soft: 0.6 } },
+    { name: "Cold morning", set: { sun: "#dfe8ff", moon: "#7f9cff", panes: 3 } },
+  ],
 };

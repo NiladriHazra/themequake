@@ -1,9 +1,11 @@
 import type { Effect } from "$themequake/index.js";
+import aperture from "$themequake/effects/aperture.js";
 import aurora from "$themequake/effects/aurora.js";
 import basalt from "$themequake/effects/basalt.js";
 import blind from "$themequake/effects/blind.js";
 import blockDrop from "$themequake/effects/block-drop.js";
 import bubblegum from "$themequake/effects/bubblegum.js";
+import darkroom from "$themequake/effects/darkroom.js";
 import deadweight from "$themequake/effects/deadweight.js";
 import departures from "$themequake/effects/departures.js";
 import downpour from "$themequake/effects/downpour.js";
@@ -17,15 +19,20 @@ import hairline from "$themequake/effects/hairline.js";
 import hammerfall from "$themequake/effects/hammerfall.js";
 import heatVision from "$themequake/effects/heat-vision.js";
 import hyperjump from "$themequake/effects/hyperjump.js";
+import iceOver from "$themequake/effects/ice-over.js";
+import inkDrop from "$themequake/effects/ink-drop.js";
 import iris from "$themequake/effects/iris.js";
 import joyride from "$themequake/effects/joyride.js";
+import kaleidoscope from "$themequake/effects/kaleidoscope.js";
 import kintsugi from "$themequake/effects/kintsugi.js";
 import liquidEclipse from "$themequake/effects/liquid-eclipse.js";
 import liquidGlass from "$themequake/effects/liquid-glass.js";
 import louvre from "$themequake/effects/louvre.js";
+import marbling from "$themequake/effects/marbling.js";
 import mercury from "$themequake/effects/mercury.js";
 import meteor from "$themequake/effects/meteor.js";
 import moonhop from "$themequake/effects/moonhop.js";
+import neon from "$themequake/effects/neon.js";
 import nightShift from "$themequake/effects/night-shift.js";
 import nineLives from "$themequake/effects/nine-lives.js";
 import origami from "$themequake/effects/origami.js";
@@ -48,6 +55,7 @@ import symbiote from "$themequake/effects/symbiote.js";
 import tablecloth from "$themequake/effects/tablecloth.js";
 import tone from "$themequake/effects/tone.js";
 import webspinner from "$themequake/effects/webspinner.js";
+import windowLight from "$themequake/effects/window-light.js";
 import zip from "$themequake/effects/zip.js";
 
 export const sets = [
@@ -85,41 +93,49 @@ const row = (fx: unknown, code: string, set: SetId, best: number): Entry => {
 export const effects: Entry[] = [
   row(webspinner, "webspinner", "animals", 0.5),
   row(hairline, "hairline", "everyday", 0.5),
+  row(windowLight, "windowLight", "light", 0.42),
   row(hammerfall, "hammerfall", "heroes", 0.5),
   row(sundown, "sundown", "nature", 0.47),
   row(mercury, "mercury", "light", 0.46),
   row(bubblegum, "bubblegum", "sweets", 0.53),
   row(fetchIt, "fetchIt", "animals", 0.5),
+  row(marbling, "marbling", "paper", 0.5),
   row(pinScreen, "pinScreen", "things", 0.42),
   row(eventHorizon, "eventHorizon", "space", 0.3),
   row(pageTurner, "pageTurner", "paper", 0.42),
   row(sheet, "sheet", "everyday", 0.3),
   row(blockDrop, "blockDrop", "arcade", 0.5),
+  row(neon, "neon", "light", 0.4),
   row(symbiote, "symbiote", "heroes", 0.58),
   row(kintsugi, "kintsugi", "things", 0.55),
   row(iris, "iris", "everyday", 0.5),
   row(blind, "blind", "animals", 0.42),
   row(flutedGlass, "flutedGlass", "light", 0.5),
+  row(aperture, "aperture", "things", 0.3),
   row(liquidGlass, "liquidGlass", "light", 0.62),
   row(firstBloom, "firstBloom", "nature", 0.36),
   row(tone, "tone", "everyday", 0.3),
   row(sentinel, "sentinel", "heroes", 0.58),
   row(joyride, "joyride", "things", 0.45),
+  row(iceOver, "iceOver", "nature", 0.3),
   row(aurora, "aurora", "space", 0.45),
   row(paintJob, "paintJob", "print", 0.5),
   row(meteor, "meteor", "space", 0.36),
   row(redaction, "redaction", "paper", 0.36),
   row(dusk, "dusk", "everyday", 0.45),
+  row(kaleidoscope, "kaleidoscope", "light", 0.42),
   row(sundae, "sundae", "sweets", 0.46),
   row(split, "split", "everyday", 0.5),
   row(moonhop, "moonhop", "animals", 0.45),
   row(portal, "portal", "heroes", 0.55),
   row(basalt, "basalt", "nature", 0.45),
+  row(inkDrop, "inkDrop", "light", 0.45),
   row(popArt, "popArt", "print", 0.4),
   row(origami, "origami", "paper", 0.42),
   row(louvre, "louvre", "everyday", 0.5),
   row(spectrum, "spectrum", "light", 0.6),
   row(zip, "zip", "things", 0.55),
+  row(darkroom, "darkroom", "light", 0.55),
   row(readThrough, "readThrough", "everyday", 0.5),
   row(nineLives, "nineLives", "animals", 0.78),
   row(hyperjump, "hyperjump", "space", 0.46),
