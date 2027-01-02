@@ -53,7 +53,7 @@
 <div class="time">
   <div class="top">
     <div class="run">
-      <button class="play" class:on={ed.playing} onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"} title="{ed.playing ? 'Pause' : 'Play'}  (space)">
+      <button class="play" class:on={ed.playing} onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"} data-tip="{ed.playing ? 'Pause' : 'Play'}  (space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M8 5.2 L13.2 8.3 L13.2 15.7 L8 18.8 Z" /><path class="b" d="M13 8.2 L19.4 12 L19.4 12 L13 15.800 Z" /></svg>
       </button>
       <p><b>{tell(t * ed.seconds)}</b><span>{" / "}{tell(ed.seconds)}</span> s</p>
@@ -64,8 +64,8 @@
     <div class="do">
       <div class="paces" title="Slow motion, only for looking"><Seg calm label="Playing speed" items={[...paces]} value={String(ed.slow) as "1"} onset={(v) => (ed.slow = +v)} /></div>
       <button class="pace" class:on={ed.slow !== 1} aria-label="Playing speed {ed.slow}. Change it" onclick={() => (ed.slow = { 1: 0.5, 0.5: 0.2 }[ed.slow] ?? 1)}>{paces.find((p) => +p.id === ed.slow)?.name}</button>
-      <button class:on={ed.loop} aria-pressed={ed.loop} aria-label="Loop" title="Play it over and over  (L)" onclick={() => (ed.loop = !ed.loop)}><Icon name="loop" size={18} /></button>
-      <button class:on={bare} class="big" aria-pressed={bare} aria-label="Only the picture" title="Only the picture  (F)" onclick={onbare}><Icon name="grow" size={18} /></button>
+      <button class:on={ed.loop} aria-pressed={ed.loop} aria-label="Loop" class="loop" data-tip={ed.loop ? "It starts over by itself  (L)" : "It plays once  (L)"} onclick={() => (ed.loop = !ed.loop)}><Icon name={ed.loop ? "loop" : "once"} size={18} /></button>
+      <button class:on={bare} class="big" aria-pressed={bare} aria-label="Only the picture" data-tip={bare ? "Show the panels  (F)" : "Only the picture  (F)"} onclick={onbare}><Icon name="grow" size={18} /></button>
     </div>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -205,6 +205,11 @@
   .do .on {
     background: var(--soft);
     color: var(--ink);
+  }
+  /* it is on: as raised as the chosen speed beside it */
+  .do .loop.on {
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--line), 0 1px 3px #0000001f;
   }
   .strip {
     position: relative;

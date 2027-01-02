@@ -1,9 +1,26 @@
 import type { Setting } from "$themequake/index.js";
 
 type Preset = { name: string; set: Record<string, Setting> };
+/** When in the film the looks of an effect are easiest to tell apart, where that is not its best moment. Then how near, and where. */
+export const shots: Record<string, [at: number, near?: number, eye?: [number, number]]> = {
+  hammerfall: [0.52, 1.4, [0.5, 0.45]],
+  downpour: [0.24],
+  sentinel: [0.72],
+  portal: [0.45],
+  meteor: [0.27],
+  joyride: [0.58],
+  "liquid-eclipse": [0.75],
+  zip: [0.48, 2, [0.8, 0.45]],
+  nebula: [0.39],
+  kintsugi: [0.51],
+  webspinner: [0.58],
+  "paper-plane": [0.42],
+  aperture: [0.3, 1.8, [0.72, 0.36]],
+};
+
 export const presets: Record<string, Preset[]> = {
   hammerfall: [
-    { name: "Ragnarok", set: { lightning: "#ff5a3c", pieces: 560, force: 1.7, bolts: 11, spin: 1.8, shake: 1.8 } },
+    { name: "Ragnarok", set: { lightning: "#ff5a3c", glass: "#ff6a45", pieces: 560, force: 1.7, bolts: 11, spin: 1.8, shake: 1.8 } },
     { name: "Clean break", set: { lightning: "#ffffff", pieces: 90, bolts: 1, storm: 0.3, shake: 0.2 } },
   ],
   zip: [

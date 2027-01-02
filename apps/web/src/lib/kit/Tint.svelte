@@ -1,6 +1,7 @@
 <script lang="ts">
   // a colour: a square for how strong and how bright, a rainbow for which one, and the hex if you know it
-  let { label, value, made, hint, onset, onhold }: { label: string; value: string; made?: string; hint?: string; onset: (v: string) => void; onhold?: (held: boolean) => void } = $props();
+  import type { Snippet } from "svelte";
+  let { label, value, made, hint, onset, onhold, onopen, children }: { label: string; value: string; made?: string; hint?: string; onset: (v: string) => void; onhold?: (held: boolean) => void; onopen?: (open: boolean) => void; children?: Snippet } = $props();
   let open = $state(false);
   type HSV = [number, number, number];
   const toHsv = (hex: string): HSV => {
@@ -56,12 +57,12 @@
 
 <div class="tint" class:open>
   <div class="row">
-    <button class="name" aria-expanded={open} onclick={() => (open = !open)}><i style:background={value}></i><span data-word>{label}</span></button>
+    <button class="name" aria-expanded={open} onclick={() => ((open = !open), onopen?.(open))}><i style:background={value}></i><span data-word>{label}</span></button>
     <input aria-label="{label}, hex" spellcheck="false" maxlength="7" value={value.slice(1).toUpperCase()} onfocus={(e) => e.currentTarget.select()} onblur={(e) => say(e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
   </div>
   {#if open}
     <div class="pick">
-      {#if hint}<p>{hint}</p>{/if}
+      {#if hint}<div><p>{hint}</p>{@render children?.()}</div>{/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="field" role="slider" tabindex="0" aria-label="{label}, strength and brightness" aria-valuenow={Math.round(mine[1] * 100)} aria-valuetext="{Math.round(mine[1] * 100)}% strong, {Math.round(mine[2] * 100)}% bright" style:--hue="hsl({mine[0]} 100% 50%)" {...drag((x, y) => put([mine[0], x, 1 - y]))} onkeydown={(e) => step(e, (x, y) => put([mine[0], near(mine[1] + x / 100), near(mine[2] + y / 100)]))}>
         <b style:left="{mine[1] * 100}%" style:top="{(1 - mine[2]) * 100}%" style:background={value}></b>
@@ -84,8 +85,10 @@
     height: 36px;
     border-radius: 8px;
   }
-  p {
+  .pick > div:first-child:has(p) {
     display: none;
+  }
+  p {
     color: var(--muted);
     text-wrap: pretty;
   }
@@ -181,7 +184,7 @@
     outline-offset: 2px;
   }
   @media (pointer: coarse) {
-    p {
+    .pick > div:first-child:has(p) {
       display: block;
     }
     .row {

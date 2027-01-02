@@ -35,7 +35,7 @@ export default define({
     metal: { group: "Metal", label: "Colour", hint: "Silver, gold, or any metal you like.", at: 0.45, type: "color", value: "#f2f4f8" },
     thick: { group: "Metal", label: "Thickness", hint: "How high the metal stands on the page.", at: 0.3, near: 2, eye: [0.8, 0.3], ends: ["A thin film", "A fat bead"], min: 0.4, max: 2, step: 0.05, value: 1 },
     ripple: { group: "Metal", label: "Ripples", hint: "How uneven the surface is.", at: 0.42, ends: ["Smooth mirror", "Choppy"], min: 0, max: 2, step: 0.05, value: 1 },
-    flow: { group: "Metal", label: "Ripple speed", hint: "How fast the ripples move. Press play to see it.", at: 0.42, move: [0.35, 0.55], near: 1.6, ends: ["Frozen", "Restless"], min: 0, max: 6, step: 0.1, value: 1 },
+    flow: { group: "Metal", label: "Ripple speed", hint: "How fast the ripples move.", at: 0.42, move: [0.35, 0.55], near: 1.6, ends: ["Frozen", "Restless"], min: 0, max: 6, step: 0.1, value: 1 },
     mirror: { group: "Metal", label: "Reflection", hint: "How clearly your page is mirrored in the metal.", at: 0.45, ends: ["Studio only", "Your page"], unit: "%", min: 0, max: 1, step: 0.02, value: 0.34 },
     lights: { group: "Light", label: "Studio lights", hint: "The two bright lamps you see in the metal.", at: 0.6, eye: [0.45, 0.4], near: 2, ends: ["Lamps off", "Bright lamps"], min: 0, max: 2, step: 0.05, value: 1 },
     glow: { group: "Light", label: "Glow", hint: "How far the brightest spots spread.", at: 0.6, eye: [0.46, 0.45], near: 2, ends: ["Crisp", "Dreamy"], unit: "%", min: 0, max: 1.5, step: 0.05, value: 0.25 },

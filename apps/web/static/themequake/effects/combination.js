@@ -39,7 +39,7 @@ export default define({
     turns: { group: "Dial", label: "Turns", hint: "How many times each ring goes round before it stops.", at: 0.5, move: [0.2, 0.7], ends: ["Once", "Three times"], unit: "turns", min: 1, max: 3, step: 1, value: 1 },
     order: { group: "Dial", label: "Starts with", hint: "Which ring moves first.", at: 0.3, type: "choice", choices: ["outside", "inside"], value: "outside" },
     late: { group: "Dial", label: "One by one", hint: "Whether the rings turn together or one after another.", at: 0.45, ends: ["All together", "One by one"], min: 0, max: 1.3, step: 0.05, value: 1 },
-    click: { group: "Dial", label: "Click", hint: "How far a ring runs past its place before it drops back.", at: 0.84, move: [0.66, 0.9], near: 1.4, ends: ["Stops dead", "Springs back"], min: 0, max: 4, step: 0.05, value: 1 },
+    click: { group: "Dial", label: "Click", hint: "How far a ring runs past its place before it drops back.", at: 0.7, near: 2.6, eye: [0.5, 0.5], move: [0.66, 0.78], ends: ["Stops dead", "Springs back"], min: 0, max: 4, step: 0.05, value: 1 },
     metal: { group: "Metal", label: "Colour", hint: "The colour of the metal edges and the light on them.", at: 0.5, near: 3.2, eye: [0.62, 0.4], type: "color", value: "#c9cdd6" },
     lip: { group: "Metal", label: "Edge width", hint: "How thick the metal edge of each ring is.", at: 0.5, near: 2, eye: [0.6, 0.35], ends: ["A wire", "A band"], min: 0.4, max: 3.5, step: 0.05, value: 1 },
     shine: { group: "Metal", label: "Shine", hint: "The light that lies across the rings while they turn.", at: 0.5, ends: ["Matt", "Polished"], min: 0, max: 5, step: 0.1, value: 1 },

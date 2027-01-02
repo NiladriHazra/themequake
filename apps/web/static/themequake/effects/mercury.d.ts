@@ -8,7 +8,7 @@ declare const effect: Effect<{
   thick?: number;
   /** Ripples. How uneven the surface is. 0 to 2, 1 as made. */
   ripple?: number;
-  /** Ripple speed. How fast the ripples move. Press play to see it. 0 to 6, 1 as made. */
+  /** Ripple speed. How fast the ripples move. 0 to 6, 1 as made. */
   flow?: number;
   /** Reflection. How clearly your page is mirrored in the metal. 0 to 1, 0.34 as made. */
   mirror?: number;

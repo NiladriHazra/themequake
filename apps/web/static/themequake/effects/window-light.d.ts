@@ -24,7 +24,7 @@ declare const effect: Effect<{
   slant?: number;
   /** Leaves. The shadow of a tree outside the window. 0 to 1, 0.62 as made. */
   leaves?: number;
-  /** Wind. How much the leaves move. Press play to see it. 0 to 4, 1 as made. */
+  /** Wind. How much the leaves move. 0 to 4, 1 as made. */
   wind?: number;
 }>;
 export default effect;
