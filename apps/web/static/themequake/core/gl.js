@@ -390,15 +390,16 @@ export function fit(k, w, h, dpr, solid, loose, scale = 1) {
   const key = `${W}x${H}`;
   let set = k.sets.get(key);
   if (!set) {
-    // the page, two artboards and a film strip are the most that is ever on the go
-    if (k.sets.size > 5) {
-      const [old, s] = k.sets.entries().next().value;
+    // big ones cost memory, and small ones next to nothing. so many small pictures never push out the big one, which takes long to make again
+    const big = W * H > 6e5, like = [...k.sets].filter(([, s]) => s.big === big);
+    if (like.length >= (big ? 4 : 8)) {
+      const [old, s] = like[0];
       s.chain.forEach((t) => t.free());
       for (const t of Object.values(s.side)) t.free();
       if (s.ms) gl.deleteFramebuffer(s.ms.fbo), s.ms.rb.forEach((r) => gl.deleteRenderbuffer(r));
       k.sets.delete(old);
     }
-    set = { chain: [target(gl, W, H)], ms: null, side: {} };
+    set = { big, chain: [target(gl, W, H)], ms: null, side: {} };
     for (let i = 0, a = W, b = H; i < 6; i++) set.chain.push(target(gl, (a = Math.max(2, a >> 1)), (b = Math.max(2, b >> 1))));
   } else k.sets.delete(key);
   k.sets.set(key, set);

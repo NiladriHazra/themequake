@@ -3,7 +3,8 @@
 import { replaceState } from "$app/navigation";
 import { scene, type Control, type Film, type Setting } from "$themequake/index.js";
 import { picture, stage as kit } from "$themequake/core/gl.js";
-import { rested, watch, work } from "$themequake/core/show.js";
+import { heat, rested, sow, watch, work } from "$themequake/core/show.js";
+import { hold as pause } from "$themequake/core/queue.js";
 import { calm } from "$themequake/core/page.js";
 import { surfaces } from "$themequake/core/words.js";
 import { effects, find, type Entry } from "$lib/effects";
@@ -48,6 +49,8 @@ export class Editor {
   /** The film strip is in a hand: nothing else gets drawn until it lets go. */
   scrubbing = false;
   ready = $state(false);
+  /** This effect is being got ready. The page it is tried on stands there meanwhile. */
+  waiting = $state(true);
   broken = $state(false);
   /** There is something to look at. */
   shown = $state(false);
@@ -94,6 +97,12 @@ export class Editor {
   #reeled = 0;
   #start = 0;
   #busy = 0;
+  #touched = 0;
+  /** Effects that may be opened next, most likely first. They are got ready while nothing moves. */
+  #next: string[] = [];
+  #warm = new Set<string>();
+  #warming = false;
+  #hand = 0;
   /** A hand is on a setting. What it does until it lets go is one step to undo. */
   #held = false;
 
@@ -103,7 +112,12 @@ export class Editor {
     this.#scratch = document.createElement("canvas").getContext("2d", { alpha: false });
     this.#last = performance.now();
     this.#raf = requestAnimationFrame(this.#tick);
+    const go = pause(() => !this.#quiet());
+    const hand = () => (this.#hand = performance.now());
+    for (const k of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(k, hand, { passive: true, capture: true });
     return () => {
+      go();
+      for (const k of ["pointermove", "pointerdown", "keydown", "wheel"]) removeEventListener(k, hand, { capture: true });
       this.#gone = true;
       cancelAnimationFrame(this.#raf);
       clearTimeout(this.#settle);
@@ -154,8 +168,45 @@ export class Editor {
     this.device = device;
   }
 
+  /** Nothing moves that a busy graphics card could hold up: it stands still, or has just arrived and rests. And no hand is on its way. */
+  #quiet() {
+    if (this.waiting || this.scrubbing || this.#held || this.#goal !== null || this.#start || this.#reels.size) return false;
+    if (performance.now() - this.#hand < 450) return false;
+    return !this.playing || (this.ended && this.#rest > REST * 0.5);
+  }
+  /** Somebody looks at this effect in the list: its shaders are built beside the page, so a click has less to wait for. */
+  eye(id: string) {
+    const e = find(id);
+    if (!e || id === this.id) return;
+    sow(e.fx()).catch(() => {});
+    this.#soon([id]);
+  }
+  /** The ones around it in the list are the likely next ones. */
+  #soon(first: string[] = []) {
+    const at = effects.findIndex((e) => e.id === this.id);
+    this.#next = [...new Set([...first, ...[1, 2, -1, 3].map((n) => effects[at + n]?.id ?? "")])].filter((id) => id && id !== this.id);
+    if (!this.#warming) void this.#ahead();
+  }
+  async #ahead() {
+    this.#warming = true;
+    for (let id; !this.#gone && (id = this.#next.find((n) => !this.#warm.has(n))); ) {
+      while (!this.#gone && !this.#quiet()) await new Promise((r) => setTimeout(r, 60));
+      const now = id;
+      if (this.#gone || this.#next.find((n) => !this.#warm.has(n)) !== now) continue;
+      try {
+        // another one is wanted more: this one goes on from there later
+        if (await heat(find(now)!.fx(), () => this.#gone || this.#next.find((n) => !this.#warm.has(n)) !== now)) this.#warm.add(now);
+      } catch {
+        // it says what is wrong when it is opened
+        this.#warm.add(now);
+      }
+    }
+    this.#warming = false;
+  }
+
   #renew() {
     this.#version++;
+    this.#touched = performance.now();
     clearTimeout(this.#settle);
     this.#settle = window.setTimeout(() => this.#keep(), 260);
   }
@@ -165,11 +216,18 @@ export class Editor {
     if (!set || this.#making[half] || this.#built[half] === this.#version) return;
     this.#making[half] = true;
     const version = this.#version;
+    const { id } = this;
+    const other = () => this.#gone || this.id !== id;
     try {
       const film = await this.#film(half, this.opts, set.dpr);
       // the first look is small and unseen, so the one that counts is not late
-      if (!work(this.id).known) await film.warm(() => this.#gone);
-      if (this.#gone) return film.free();
+      if (!other() && !work(id).known) await film.warm(other);
+      if (other()) return film.free();
+      if (this.waiting) {
+        this.waiting = false;
+        this.#warm.add(id);
+        this.#soon();
+      }
       this.#films[half]?.free();
       this.#films[half] = film;
       this.#built[half] = version;
@@ -180,7 +238,9 @@ export class Editor {
         this.#start = performance.now();
       }
     } catch (err) {
+      if (other()) return;
       console.warn("[themequake]", err);
+      this.waiting = false;
       this.#built[half] = version;
       this.broken = true;
     } finally {
@@ -202,7 +262,7 @@ export class Editor {
     if (!this.#set || this.broken) return;
     const half = this.x >= 1 ? 1 : 0;
     void this.#make(half);
-    if (this.#start && ((time - this.#start > 250 && !this.#jobs.size && !this.#working) || time - this.#start > 1600)) {
+    if (this.#start && ((time - this.#start > 250 && !this.#jobs.size && !this.#working) || time - this.#start > 900)) {
       this.#start = 0;
       if (!calm()) this.playing = true;
     }
@@ -248,7 +308,8 @@ export class Editor {
       mine.step = step;
     }
     // the other way is made while nobody is waiting for it, and small pictures only when there is time to spare
-    if (!this.scrubbing && (real < 0.024 || this.#start || time - this.#busy > 90)) {
+    // a setting under a hand has the graphics card to itself: the small pictures follow when it stands still
+    if (!this.scrubbing && !(this.#held && time - this.#touched < 160) && (real < 0.024 || this.#start || time - this.#busy > 90)) {
       this.#busy = time;
       if (this.#built[half] === this.#version && this.#built[1 - half] !== this.#version) void this.#make((1 - half) as 0 | 1);
       else if (this.#built[half]! >= 0) this.#work();
@@ -419,6 +480,15 @@ export class Editor {
     this.#goal = null;
     this.#start = 0;
     this.#jobs.clear();
+    // what it was before does not play on under another name: the page stands there until the new one is ready
+    for (const f of this.#films) f?.free();
+    this.#films = [null, null];
+    this.#built = [-1, -1];
+    this.#rough = 0;
+    this.waiting = true;
+    if (this.#set && this.#canvas) this.#page(this.#set.pics[0]!);
+    // its shaders are built while the page is still being drawn
+    sow(e.fx()).catch(() => {});
     if (this.ready && !calm()) this.playing = true;
     this.#renew();
   }
