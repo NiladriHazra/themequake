@@ -9,17 +9,35 @@
   import Strip from "$lib/site/Strip.svelte";
   import { stage } from "$lib/stage.svelte";
   import { looks, smalls } from "$lib/switches";
+  import { markup } from "$themequake/switches/made.js";
+  import { css } from "$themequake/switches/style.js";
 
   // the quiet ones: all a second or less
   const quiet = ["hairline", "iris", "louvre", "dusk", "soft-focus"];
   let effect = $state("louvre");
-  let ready = $state(false);
   onMount(() => {
     const end = stage.start();
     stage.load(effect);
-    import("$themequake/switches/index.js").then(() => (ready = true));
+    addEventListener("click", early, true);
+    import("$themequake/switches/index.js").then(() => {
+      removeEventListener("click", early, true);
+      // every one of them is alive now. what was pressed before is done once
+      for (const [at, v] of window.early ?? []) at.querySelector<HTMLElement>(v ? `input[value="${v}"]` : "button, .grip")?.click();
+      window.early?.clear();
+    });
     return end;
   });
+  // they stand in the page as it is sent, each with a picture of itself, and the library brings them to life where they are
+  const say = { label: "Theme", light: "Light", dark: "Dark", system: "System" };
+  const stand = (look: string, small = false) => markup(look, `stand-${look}-${small ? "s" : "l"}`, say, small).replace('value="light"', 'value="light" checked');
+  // somebody may press one before that, even before this script is here. so the same few words also stand at the top of the page
+  const early = (e: Event) => {
+    const el = e.target as HTMLElement, at = el.closest("theme-switch:not(:defined)");
+    if (at) (window.early ??= new Map()).set(at, el.closest<HTMLElement>("[data-v]")?.dataset.v);
+  };
+  const EARLY = `addEventListener("click",e=>{const a=e.target.closest("theme-switch:not(:defined)");if(a)(window.early??=new Map).set(a,e.target.closest("[data-v]")?.dataset.v)},true)`;
+  const tag = (name: string, text: string) => `<${name}>${text}</${name}>`;
+  const head = tag("style", css("class")) + tag("script", EARLY);
   const code = $derived(find(effect)!.code);
   const snippet = $derived(
     `<theme-switch look="lever"></theme-switch>\n\n<script type="module">\n  import { theme } from "/themequake/switches/index.js";\n  import ${code} from "/themequake/effects/${effect}.js";\n\n  theme.use(${code});\n</` + `script>`,
@@ -29,6 +47,7 @@
 <svelte:head>
   <title>Theme switches: Themequake</title>
   <meta name="description" content="Light and dark switches made like real objects: a chrome lever, liquid metal, a camera shutter, a lamp on a chain. One tag each, keyboard and screen reader ready." />
+  {@html head}
 </svelte:head>
 <svelte:window onkeydown={(e) => e.key === "Escape" && stage.drop()} />
 
@@ -41,7 +60,7 @@
   </div>
 
   <ul class="grid">
-    {#each looks as l (l.look)}<li><Look {l} {ready} /></li>{/each}
+    {#each looks as l (l.look)}<li><Look {l} ready still stand={stand(l.look)} /></li>{/each}
   </ul>
 
   <section>
@@ -50,7 +69,7 @@
       <p>All but the Rocker, 34 to 40 pixels high. At this size each one is drawn again, simpler and bolder. Set <code>--switch-size</code> to what your page needs.</p>
     </div>
     <ul class="row">
-      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} {ready} small /></li>{/each}
+      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} ready small still stand={stand(l.look, true)} /></li>{/each}
     </ul>
   </section>
 

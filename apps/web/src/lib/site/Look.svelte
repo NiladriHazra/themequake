@@ -2,14 +2,14 @@
   // one made switch on a tile of its own. pressing it changes that tile, and nothing else on the page
   import Copy from "$lib/kit/Copy.svelte";
   import type { Look } from "$lib/switches";
-  let { l, ready, small = false, night = false, still = false }: { l: Look; ready: boolean; small?: boolean; /** Show a picture of it until it is drawn. */ still?: boolean; /** How it starts. */ night?: boolean } = $props();
+  let { l, ready, small = false, night = false, still = false, stand = "" }: { l: Look; ready: boolean; small?: boolean; /** Show a picture of it until it is drawn. */ still?: boolean; /** How it starts. */ night?: boolean; /** Its markup, for a page that shows it before the library has loaded. */ stand?: string } = $props();
 </script>
 
 <article class:small>
   {#key night}
-    <div class="tile" class:dark={night} class:photo={l.photo} class:still style:--still={still ? `url(/page/switches/${l.look}-${night ? "night" : "day"}.webp)` : null} style:--switch-night={night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+    <div class="tile" class:dark={night} class:photo={l.photo} class:still style:--still={still ? `url(/page/switches/${l.look}${small ? "-small" : ""}-${night ? "night" : "day"}.webp)` : null} style:--switch-night={night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
       {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
-      {#if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
+      {#if stand}{@html `<theme-switch look="${l.look}" within=".tile">${stand}</theme-switch>`}{:else if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
     </div>
   {/key}
   {#if !small}
@@ -83,7 +83,7 @@
     background: #f4efe66b;
     backdrop-filter: blur(2px) saturate(1.25);
   }
-  .photo:global(.dark) :global(fieldset)::before {
+  .photo:global(.dark):has(:global([data-drawn])) :global(fieldset)::before {
     background: #0b162a80;
   }
   h3 {
