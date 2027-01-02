@@ -1,7 +1,5 @@
 <script lang="ts" module>
   const TITLE = "Dark mode, but something happens to your page";
-  // the opening is for somebody who arrives. coming back from another page here, the hammer simply lies there
-  let arrived = false;
 </script>
 
 <script lang="ts">
@@ -50,6 +48,10 @@
   let blow: [number, number, number] = [0, 0, 1]; // the middle of its head, and half as wide as that is
   let quake: Quake = null; // what goes on on that sheet
   let acting = $state(false);
+  let able = false; // the hammer and the liquid are there
+  let melts = false; // the liquid is there for this landing
+  let solid = $state(false); // the hammer is drawn. until then a picture of it lies there
+  let lying = $state(false); // and it does not come flying any more
   let mouse: [number, number] | null = null;
   let look = [0, 0];
   let frame = 0;
@@ -142,7 +144,7 @@
     return 1 - u * (0.35 + 0.65 * u); // it only gets faster
   };
   function start() {
-    arrived = true;
+    melts = !!hot;
     // they stand where they will stand afterwards, so the blow moves nothing out of its place
     for (const l of letters) ([l.dx, l.dy, l.a] = rest(l)), (l.vx = l.vy = l.va = 0), put(l);
     [clock, opening, falling] = [0, true, true];
@@ -152,6 +154,7 @@
   }
   /** Everything where it will lie, now. */
   function land() {
+    lying = true;
     head.style.opacity = "";
     hot?.level();
     // the far letters stay dark, so no ember walks along the line after this either
@@ -166,9 +169,9 @@
     const a = clock - FALL;
     // it strikes, springs back a little and lies still
     const ring = a > 0 && a < 0.9 ? Math.exp(-a * 7.5) * (1 - a / 0.9) : 0;
-    const big = 1 + k * (acting ? 2.1 : 1.5) - ring * 0.07 * Math.cos(a * 27);
-    // with the sheet over the page it comes from right in front of it, and through the middle of the name
-    const [x, y] = acting ? [-k * 1.25, -k * 0.55 - k ** 4 * 2.6] : [-k * 0.95, -k * 2.35];
+    const big = 1 + k * 2.1 - ring * 0.07 * Math.cos(a * 27);
+    // it comes from right in front of the sheet, and through the middle of the name
+    const [x, y] = [-k * 1.25, -k * 0.55 - k ** 4 * 2.6];
     thing.style.transform = k || ring ? `translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%) scale(${big.toFixed(4)})` : "";
     // its shadow is far off while it is, and comes in under it
     shade.style.opacity = k ? `calc(var(--deep) * ${((1 - k) ** 5).toFixed(3)})` : "";
@@ -176,7 +179,7 @@
   }
   // the sheet, and the heat that runs out into it from under the hammer. both know only the place and how far away something is
   function sink(t: number) {
-    if (!hot) return;
+    if (!hot || !melts) return;
     const [x, y, wide] = blow;
     // these letters are drawn by the liquid's canvas for as long as the sheet moves
     head.style.opacity = "0";
@@ -189,27 +192,33 @@
   // the sheet over the page, on which the name comes up. see quake.ts
   async function cover() {
     const veil = window.veil;
-    if (arrived || !veil?.up) return;
-    await document.fonts.ready;
+    if (!veil?.up) return;
     quake = await raise(veil, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp").catch(() => null);
+    if (!quake) veil.open();
   }
   function act() {
-    acting = true;
     // the line is written to its end first
     const go = () => {
       if (!box || !quake) return;
-      if (!window.veil!.up) return quake.free(), (acting = false), (quake = null), near(1) > 1 ? ((arrived = true), land()) : start();
+      if (!window.veil!.up) return quake.free(), void (quake = null);
       if (window.veil!.t < WRITE + 0.1) return void requestAnimationFrame(go);
-      play();
+      acting = true;
+      const lie = () => clock < 0 && (land(), wake());
+      quake.begin({
+        ready: () => able,
+        // the liquid may still be on its way. the letters only give way to the blow then
+        thrown: () => !!draw && there && (start(), true),
+        broken: lie,
+        skipped: lie,
+        gone: () => ((acting = false), (quake = null)),
+      });
     };
     go();
   }
-  function play() {
-    quake!.begin({ thrown: start, skipped: () => clock < 0 && ((arrived = true), land(), wake()), gone: () => ((acting = false), (quake = null)) });
-  }
+  const moving = () => !!quake?.busy || clock >= 0 || glows > 0;
 
   // somebody who has gone down to the effects is not waiting for any of this
-  const near = (rank: number) => (seen && scrollY < innerHeight * 0.35 ? rank : 4);
+  const near = (rank: number) => (seen && scrollY < innerHeight * 0.35 ? (window.veil?.up && !moving() ? 0 : rank) : 4);
   async function bring() {
     const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
     if (!box) return;
@@ -248,6 +257,11 @@
       }
       if (before < FALL && clock >= FALL) {
         falling = false;
+        if (!melts) for (const l of letters) {
+          const [ex, ey] = [l.x - blow[0], l.y - blow[1]];
+          const k = Math.exp(-Math.hypot(ex, ey) / blow[2]) * 1500;
+          (l.vx -= (ex / (Math.hypot(ex, ey) || 1)) * k), (l.vy -= (ey / (Math.hypot(ex, ey) || 1)) * k * 0.6), (l.va += (ex > 0 ? 1 : -1) * k * 0.004);
+        }
         // pressed while it was in the air: now it is there
         if (asked) go(asked), (asked = null);
       }
@@ -266,6 +280,7 @@
     if (pose.some((v, i) => Math.abs(v - was[i]!) > 0.0012)) (nth = 0), (was = pose);
     if (nth > 23) return busy;
     draw({ yaw: was[0], pitch: was[1], roll: was[2], ...FIT, j: base.j, nth: nth++ });
+    solid = true;
     return true;
   }
   function step(dt: number): boolean {
@@ -334,19 +349,31 @@
     const top = new IntersectionObserver(([x]) => ((lit = x!.isIntersecting), lit && wake()));
     top.observe(head);
     // nothing else is set up from the moment it sets off until the colours are gone. a press goes ahead of this
-    const go = hold(() => seen && (acting || clock >= 0 || glows > 0));
+    const go = hold(() => seen && moving());
     // and nothing that can wait goes before it
     let due = true;
     const wait = reserve(() => due);
     // it is only thrown once the letters can melt as well, so nothing is left to get ready on the way
-    const shown = () => !(arrived || calm() || taken || !draw || near(1) > 1);
-    Promise.all([bring().then(measure), kindle(), cover()])
+    const shown = () => !(calm() || taken || !draw || near(1) > 1);
+    // once the sheet has opened by itself, or for somebody who went on, the hammer has long been lying there
+    const veil = window.veil;
+    if (veil?.up) veil.opened = land;
+    else land();
+    // the quake comes before everything else. what follows it is got ready while the name stands
+    const first = cover();
+    first.then(() => (box ? quake && act() : quake?.free()));
+    first
+      .then(() => Promise.all([quake?.more(() => near(1)), bring().then(measure), kindle()]))
       // the one that lies there is the one that gets pressed first, maybe while the colours still flow and nothing else may be got ready
-      .then(() => (box && shown() ? (hot?.ready(getComputedStyle(head).color), sow(find(ID)!.fx() as { fx: unknown }).catch(() => {})) : undefined))
-      .then(() => box && (shown() ? (quake && window.veil?.up ? act() : (quake?.free(), start())) : (quake?.free(), land())), () => (there = false))
+      .then(() => (box && shown() ? (hot?.ready(getComputedStyle(head).color), Promise.race([sow(find(ID)!.fx() as { fx: unknown }).catch(() => {}), new Promise((ok) => setTimeout(ok, 300))])) : undefined))
+      .then(() => {
+        able = true;
+        if (box && !quake) land();
+      }, () => (there = false))
       .finally(() => (due = false));
     return () => {
       if (acting) quake?.end();
+      else quake?.free();
       window.veil?.done();
       go();
       wait();
@@ -423,12 +450,12 @@
 </script>
 
 <svelte:window onscroll={slide} onpointerdowncapture={reach} onclick={click} />
-<section class="hero" class:swung class:opening class:falling class:acting role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
+<section class="hero" class:swung class:opening class:falling class:acting={acting && !lying} role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
   <canvas class="fire" bind:this={fire} aria-hidden="true"></canvas>
-  <button class="thing" data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} class:up={away && !away[0]} style:translate={away && `${away[0]! * away[1]! * 22}vw ${-away[1]! * 130}svh`} style:rotate={away && `${away[0]! * away[1]! * 70}deg`} style:--low={away ? 1 - away[1]! : 1} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={toss} aria-label="Throw the hammer at this page">
+  <button class="thing" class:still={!solid} data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} class:up={away && !away[0]} style:translate={away && `${away[0]! * away[1]! * 22}vw ${-away[1]! * 130}svh`} style:rotate={away && `${away[0]! * away[1]! * 70}deg`} style:--low={away ? 1 - away[1]! : 1} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={toss} aria-label="Throw the hammer at this page">
     <canvas class="shade" bind:this={shade} width="96" height="96"></canvas>
     <canvas bind:this={canvas} width="760" height="760"></canvas>
     <span class="go">Throw it</span>
@@ -504,6 +531,13 @@
   }
   :global(.dark) .shade {
     --deep: 0.75;
+  }
+  /* until it is drawn, its picture is there (tools/header/hammer.mjs) */
+  .still canvas {
+    background: url("/page/hammer.webp") center / 100% 100% no-repeat;
+  }
+  .still .shade {
+    filter: brightness(0) blur(20px);
   }
   /* in front of the sheet it is about to break */
   .acting .thing {
