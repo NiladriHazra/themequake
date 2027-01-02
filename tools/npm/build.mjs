@@ -2,7 +2,7 @@
 //   bun run npm            builds it and lists what would go out
 // models and physics become modules of their own, fetched with import(). every bundler understands that, and none has to be told about .tq or .wasm
 import { execSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { effects } from "../../apps/web/src/lib/effects.ts";
@@ -49,7 +49,8 @@ const change = {
 for (const file of files) {
   const text = change[file]?.(readFileSync(lib + file, "utf8")) ?? readFileSync(lib + file, "utf8");
   if (/import\.meta/.test(text)) throw new Error(`${file} asks for a file beside it, and a bundler may lose that`);
-  put(file, text);
+  // "/*!" stays when a bundler makes the file small, so the line goes where it is seen once
+  put(file, `${/^(switches\/)?index\.js$/.test(file) ? "/*! Themequake, (c) 2026 Niladri Hazra, MIT with Commons Clause */" : "// Themequake, (c) 2026 Niladri Hazra, MIT with Commons Clause"}\n${text}`);
 }
 const data = (name, file) => put(`data/${name}.js`, `export default "${readFileSync(lib + file).toString("base64")}";\n`);
 data("core", "core/core.wasm");
@@ -71,12 +72,9 @@ const credits = readFileSync(`${lib}cast/CREDITS.md`, "utf8").split("\n").filter
 for (const n of cast) if (!credits.some((l) => l.startsWith(`- **${n}**`))) throw new Error(`nobody is credited for ${n}`);
 put("CREDITS.md", credits.join("\n"));
 
-// it goes nowhere without a licence
+cpSync(`${root}LICENSE`, `${out}LICENSE`);
 const pkg = JSON.parse(readFileSync(`${here}package.json`, "utf8"));
-const licence = `${root}LICENSE`;
-if (existsSync(licence)) cpSync(licence, `${out}LICENSE`), (pkg.license = "MIT");
-else Object.assign(pkg, { license: "UNLICENSED", private: true });
 put("package.json", `${JSON.stringify(pkg, null, 2)}\n`);
 
-console.log(`${effects.length} effects, models: ${cast.join(", ")}${pkg.private ? ". No LICENSE in the repository yet, so npm will refuse to publish this" : ""}`);
+console.log(`${effects.length} effects, models: ${cast.join(", ")}`);
 execSync("npm pack --dry-run", { cwd: out, stdio: "inherit" });

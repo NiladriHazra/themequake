@@ -1,67 +1,131 @@
+<div align="center">
+
 # Themequake
 
 **Dark mode, but something happens to your page.**
 
-44 light and dark theme switches that take the real page apart. Your own words, pictures and buttons get smashed, unzipped, webbed up or swallowed, and the other theme is underneath.
+35 theme transition animations and 15 theme switches for the web.<br />
+Press your dark mode toggle and the real page cracks, folds, melts or falls down a black hole. The other theme is underneath.
 
-![A few of the effects playing](docs/themequake.webp)
+[Start](#start) · [Effects](#effects) · [Switches](#switches) · [Settings](#settings) · [Docs](apps/web/static/themequake/README.md)
 
-Plain JavaScript and WebGL2. No dependencies, no build step.
+<img src="docs/themequake.webp" width="100%" alt="Six effects playing: Event Horizon, Mercury, Kintsugi, Fluted Glass, Paper Plane and Tablecloth" />
 
-## Use it
+</div>
 
-Copy [`apps/web/static/themequake`](apps/web/static/themequake) into the folder your site serves files from, or unpack [`themequake.zip`](apps/web/static/themequake.zip) there.
+- **It is your page.** Your own words, pictures and buttons are in the animation, not a screenshot you have to make.
+- **Small.** No dependencies. With Hairline a site loads 22 KB, with the heavy ones more. You only ship the effects you import.
+- **Plug and play.** Plain JavaScript, so it works in React, Next.js, Vue, Svelte and plain HTML. Types included.
+- **Kind.** People who ask for reduced motion, and browsers without WebGL2, get the theme change without the show.
+
+## Start
+
+Paste this into an HTML file and open it. Nothing to install:
 
 ```html
+<style>
+  html.dark { background: #111; color: #eee; }
+</style>
+
+<h1>Hello</h1>
 <button id="theme">Theme</button>
 
 <script type="module">
-  import { themequake } from "/themequake/index.js";
-  import hammerfall from "/themequake/effects/hammerfall.js";
+  import { themequake } from "https://cdn.jsdelivr.net/gh/NiladriHazra/themequake@707f6d7/apps/web/static/themequake/index.js";
+  import tide from "https://cdn.jsdelivr.net/gh/NiladriHazra/themequake@707f6d7/apps/web/static/themequake/effects/tide.js";
 
-  themequake("#theme", { effect: hammerfall });
+  themequake("#theme", { effect: tide });
 </script>
 ```
 
-Your site needs a dark theme already, switched by a `dark` class on `<html>`. The [library README](apps/web/static/themequake/README.md) covers other setups, every option and each effect's settings.
+For a real site, unpack [`themequake.zip`](apps/web/static/themequake.zip) into the folder your site serves files from, and import from there:
 
-People who ask for reduced motion, and browsers without WebGL2, get the theme change without the show.
+```js
+import { themequake } from "/themequake/index.js";
+import kintsugi from "/themequake/effects/kintsugi.js";
+
+themequake("#theme", { effect: kintsugi });
+```
+
+Your site needs a dark theme already, switched by a `dark` class on `<html>`, as Tailwind and shadcn/ui do it. For `data-theme="dark"` or your own store, see [Settings](#settings).
+
+<details>
+<summary><b>React and Next.js</b></summary>
+
+Put the unpacked folder in your source, and use this in a client component:
+
+```jsx
+"use client";
+import { useEffect, useRef } from "react";
+import { themequake } from "./themequake/index.js";
+import kintsugi from "./themequake/effects/kintsugi.js";
+
+export function ThemeButton() {
+  const button = useRef(null);
+  useEffect(() => themequake(button.current, { effect: kintsugi }).destroy, []);
+  return <button ref={button}>Theme</button>;
+}
+```
+
+</details>
+
+<details>
+<summary><b>Svelte</b></summary>
+
+Put the unpacked folder in `src/lib`:
+
+```svelte
+<script>
+  import { themequake } from "$lib/themequake/index.js";
+  import kintsugi from "$lib/themequake/effects/kintsugi.js";
+
+  const theme = (button) => themequake(button, { effect: kintsugi }).destroy;
+</script>
+
+<button {@attach theme}>Theme</button>
+```
+
+</details>
 
 ## Switches
 
-Twelve made like real objects, and five plain ones. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/switches-dark.webp" />
+  <img src="docs/switches-light.webp" width="100%" alt="Ten switches: Lamp, Shutter, Mercury, Dial, Lever, Glass, Flap, Wheel, Key and Rocker" />
+</picture>
+
+Ten made like real objects, and five plain ones. Each one works with a keyboard and a screen reader, remembers the choice, and follows the device until somebody chooses.
 
 ```html
-<theme-switch look="lever"></theme-switch>
+<theme-switch look="lamp"></theme-switch>
 
 <script type="module">
-  import "/themequake/switches/index.js";
+  import { theme } from "/themequake/switches/index.js";
+  import tide from "/themequake/effects/tide.js";
+
+  theme.use(tide); // leave this out and the theme changes at once
 </script>
 ```
 
 | Look | What it is |
 | --- | --- |
-| `lever` | a chrome toggle you can flick or push |
-| `mercury` | liquid metal that runs across a groove |
-| `rocker` | an enamel wall switch in a brass frame. Large only, from 64px |
 | `lamp` | a milk glass lamp on a pull chain |
-| `dial` | a turned dial: light, system, dark |
-| `glass` | a drop of glass over the words light, system and dark. In Chromium it bends the page under it, elsewhere it is frosted |
-| `key` | a keyboard key that goes down. Its word lights up at night |
 | `shutter` | camera blades that close over the light |
-| `jelly` | a light set in soft gel that gives where you press it |
-| `wheel` | a thumbwheel: light, system, dark |
+| `mercury` | liquid metal that runs across a groove |
+| `dial` | a turned dial: light, system, dark |
+| `lever` | a chrome toggle you can flick or push |
+| `glass` | a drop of glass over the words light, system and dark. In Chromium it bends the page under it, elsewhere it is frosted |
 | `flap` | a leaf from a station board that drops to the other word |
-| `slide` | a satin button in a channel that lights up |
-| `button` | plain: a sun that turns into a moon |
-| `plain` | plain: a sliding switch |
-| `word` | plain: a text link whose letters roll over |
-| `three` | plain: light, dark and system side by side. Add `names` to show the words |
-| `menu` | plain: light, dark and system behind one button |
+| `wheel` | a thumbwheel: light, system, dark |
+| `key` | a keyboard key that goes down. Its word lights up at night |
+| `rocker` | an enamel wall switch in a brass frame. Large only, from 64px |
+| `button`, `plain`, `word`, `three`, `menu` | plain ones: an icon, a sliding switch, a text link, three side by side, and a menu |
 
-The [library README](apps/web/static/themequake/README.md#switches) has the rest. See them all at `/switches` on the site.
+Size, your own words and a keyboard shortcut are in the [docs](apps/web/static/themequake/README.md#switches).
 
 ## Effects
+
+Strongest first. Each one is a file of its own.
 
 <table>
  <tr>
@@ -125,6 +189,20 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
  </tr>
 </table>
 
+## Settings
+
+Every effect has its own. Your editor lists them with their ranges:
+
+```js
+themequake("#theme", {
+  effect: kintsugi({ speed: 1.5 }),
+  from: "top right",        // where it starts. the button by default
+  attribute: "data-theme",  // for data-theme="dark". a "dark" class by default
+});
+```
+
+To change the theme your own way, pass `flip: (dark) => setTheme(dark ? "dark" : "light")`. The [docs](apps/web/static/themequake/README.md#options) have every option, and the two lines that stop a flash of the wrong theme.
+
 ## Work on it
 
 You need [Bun](https://bun.sh).
@@ -134,6 +212,7 @@ bun install
 bun run dev           # the site, on http://localhost:5173
 bun run check-types
 bun run pack          # after changing an effect: types, effect list and zip
+bun run npm           # builds the npm package and lists what is in it
 sh engine/build.sh    # after changing Rust: needs the wasm32-unknown-unknown target
 ```
 
@@ -146,6 +225,14 @@ sh engine/build.sh    # after changing Rust: needs the wasm32-unknown-unknown ta
 
 Every effect is a pure picture of one moment, `t` from 0 to 1. That is why it can play, stop, turn round or be scrubbed on a timeline.
 
+## License
+
+© 2026 [Niladri Hazra](https://github.com/NiladriHazra). [MIT with the Commons Clause](LICENSE).
+
+Use it for free in any site or app, also paid ones, and change what you like. Keep the license with it. You may not sell the components themselves. The [LICENSE](LICENSE) has the exact words.
+
 ## Credits
 
-Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid (MIT, [licence](apps/web/static/themequake/LICENSE-theme-fx)). The 3D models are by other people, mostly CC-BY: [who made what](apps/web/static/themequake/cast/CREDITS.md). Fonts are [Newsreader](apps/web/static/fonts/newsreader-LICENSE.txt) and [Azeret Mono](apps/web/static/fonts/azeret-mono-LICENSE.txt).
+Designed and made by [Niladri Hazra](https://github.com/NiladriHazra). If it made you smile, a star helps other people find it.
+
+Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid ([MIT](apps/web/static/themequake/LICENSE-theme-fx)). The 3D models are by other people, mostly CC-BY: [who made what](apps/web/static/themequake/cast/CREDITS.md). Fonts are [Newsreader](apps/web/static/fonts/newsreader-LICENSE.txt) and [Azeret Mono](apps/web/static/fonts/azeret-mono-LICENSE.txt).

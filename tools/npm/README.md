@@ -89,6 +89,8 @@ theme.use(tide);
 
 Use either a button of your own or these switches on a page. To have both, let your button call `theme.toggle()`.
 
+![Ten of the switches](https://raw.githubusercontent.com/NiladriHazra/themequake/main/docs/switches-light.webp)
+
 | Look | What it is |
 | --- | --- |
 | `lamp` | a milk glass lamp on a pull chain |
@@ -161,6 +163,10 @@ The choice is saved in `localStorage.theme`. Put this in the `<head>`, so nobody
 - It can be imported on a server. Nothing runs until there is a page.
 - Pictures and fonts from another domain only appear in the effect if that domain allows it (CORS). Iframes are left out while it runs, and come back untouched.
 - Put `data-themequake` on anything the effect should leave out.
+
+## License
+
+© 2026 [Niladri Hazra](https://github.com/NiladriHazra). MIT with the Commons Clause, see `LICENSE`: free in any site or app, also paid ones. You may not sell the components themselves.
 
 ## Credits
 
