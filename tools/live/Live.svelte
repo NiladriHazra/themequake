@@ -6,6 +6,7 @@
   import Hero from "$lib/site/Hero.svelte";
   import Library from "$lib/site/Library.svelte";
   import Switches from "$lib/site/Switches.svelte";
+  import Veil from "$lib/site/Veil.svelte";
   import { stage } from "$lib/stage.svelte";
 
   // the effect that is open in the editor
@@ -64,6 +65,7 @@
 {:else if all && Every}
   <Every />
 {:else}
+  <Veil />
   <Bar />
   <main><Hero {any} /><Library><Switches /></Library></main>
 {/if}

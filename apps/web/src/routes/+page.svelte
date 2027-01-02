@@ -9,6 +9,7 @@
   import Install from "$lib/site/Install.svelte";
   import Library from "$lib/site/Library.svelte";
   import Switches from "$lib/site/Switches.svelte";
+  import Veil from "$lib/site/Veil.svelte";
   import Wordmark from "$lib/site/Wordmark.svelte";
   import { stage } from "$lib/stage.svelte";
 
@@ -44,6 +45,7 @@
 </svelte:head>
 <svelte:window onkeydown={keys} />
 
+<Veil />
 <Bar />
 <main>
   <Hero {any} />

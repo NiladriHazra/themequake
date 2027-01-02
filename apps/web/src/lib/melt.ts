@@ -91,7 +91,7 @@ const GLYPH = GLYPH_V.replace("float(SETTLE)-.45", `${(SETTLE - 0.45).toFixed(3)
 const EM = 200; // how many dots high a letter is kept
 const PAD = 0.17; // how far around it, in letters
 /** How deep inside the letter every dot is, in letter heights. */
-function depth(ink: Uint8ClampedArray, w: number, h: number): Float32Array {
+export function depth(ink: Uint8ClampedArray, w: number, h: number, em = EM): Float32Array {
   const far = 1e9;
   const line = (f: Float64Array, n: number, v: Int32Array, z: Float64Array, d: Float64Array) => {
     let k = 0;
@@ -135,7 +135,7 @@ function depth(ink: Uint8ClampedArray, w: number, h: number): Float32Array {
   }
   run(out);
   run(inn);
-  return Float32Array.from(out, (o, i) => (Math.sqrt(inn[i]!) - Math.sqrt(o)) / EM);
+  return Float32Array.from(out, (o, i) => (Math.sqrt(inn[i]!) - Math.sqrt(o)) / em);
 }
 
 const pause = () => new Promise((r) => setTimeout(r));
