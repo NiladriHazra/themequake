@@ -1,17 +1,19 @@
+<script module lang="ts">
+  // the last count we were told. it stays while you go from page to page
+  let stars = $state<number | null>(null);
+</script>
+
 <script lang="ts">
   // the code on GitHub: one enamel badge in brass, with the mark and a gold star (tools/header). it leans towards the pointer and catches
   // the light there, sinks under the finger, and on a press the star spins and throws off a little gold. the link opens at once all the same.
   // how many people starred it is asked again every minute while someone is looking, and shown once it is a number worth showing
   import { onMount } from "svelte";
-  import { page } from "$app/state";
   import { calm } from "$themequake/core/page.js";
   import { turn } from "$themequake/core/queue.js";
   import { easel, motor, moves, Spring, type Cells, type Easel } from "$lib/frames";
   import { source } from "$lib/repo";
   import { stage } from "$lib/stage.svelte";
 
-  let fresh = $state<number | null>(null);
-  const stars = $derived<number | null>(fresh ?? page.data.stars ?? null);
   const short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
   const FROM = 100;
 
@@ -53,7 +55,7 @@
     moving = !!pen && (on || !rest);
     return !rest;
   });
-  const ready = () => moves().then((img) => ((pen ??= easel(pic, 98, 64, img, 4)), go.wake()), () => {});
+  const ready = () => moves().then((img) => pic && ((pen ??= easel(pic, 98, 64, img, 4)), go.wake()), () => {});
   $effect(() => {
     void dark;
     void over;
@@ -119,7 +121,7 @@
       if (document.hidden) return;
       try {
         const r = await fetch("/api/stars");
-        if (r.ok) fresh = (await r.json()).stars ?? fresh;
+        if (r.ok) stars = (await r.json()).stars ?? stars;
       } catch {
         // no count is fine, the link still works
       }

@@ -53,14 +53,14 @@ export class Spring {
 }
 /** Runs `step` every frame for as long as it returns true. `wake` starts it again. */
 export function motor(step: (s: number) => boolean) {
-  let frame = 0, last = 0;
+  let frame = 0, last = 0, over = false;
   const run = (now: number) => {
     const s = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
     last = now;
     frame = step(s) ? requestAnimationFrame(run) : 0;
   };
   return {
-    wake: () => void (frame ||= ((last = performance.now() - 16), requestAnimationFrame(run))),
-    stop: () => cancelAnimationFrame(frame),
+    wake: () => void (over || (frame ||= ((last = performance.now() - 16), requestAnimationFrame(run)))),
+    /** For good. */ stop: () => ((over = true), cancelAnimationFrame(frame)),
   };
 }

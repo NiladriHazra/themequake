@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   // where to go on the left and the code and the theme switch on the right, which stay with you
+  import { preloadCode } from "$app/navigation";
   import { turn } from "$themequake/core/queue.js";
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
@@ -22,7 +23,9 @@
     const eye = new IntersectionObserver(([x]) => (solid = !x!.isIntersecting));
     eye.observe(mark);
     const call = at ? 0 : setTimeout(() => turn(() => void hint++, 3), 5200);
-    return () => (eye.disconnect(), clearTimeout(call));
+    // the other pages are fetched while nothing else happens, so going there never waits for the network
+    const next = setTimeout(() => ["/", "/switches", "/studio/hammerfall"].forEach((to) => preloadCode(to).catch(() => {})), at ? 1500 : 6000);
+    return () => (eye.disconnect(), clearTimeout(call), clearTimeout(next));
   });
 </script>
 

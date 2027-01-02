@@ -36,7 +36,7 @@
     const end = setTimeout(() => (shown = false), 750);
     return () => clearTimeout(end);
   });
-  const ready = () => moves().then((img) => pen || ((pen = easel(pic, w, h, img)), (far.at = kind === "toggle" ? Math.round(stage.x) : 0), go.wake()), () => {});
+  const ready = () => moves().then((img) => pen || !pic || ((pen = easel(pic, w, h, img)), (far.at = kind === "toggle" ? Math.round(stage.x) : 0), go.wake()), () => {});
   $effect(() => void (on && ready()));
   onMount(() => {
     turn(ready, 3);
