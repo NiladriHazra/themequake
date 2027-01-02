@@ -25,10 +25,10 @@ export function still(look: string, small: boolean, night: boolean, load: "high"
   const W = (b.w + b.ax * 2) * 200, H = (b.h + b.ay * 2) * 200, X = W / 2 + b.x * 100, Y = H / 2 - b.y * 100, u = b.zoom * 100;
   const set = WORDS[small && look !== "flap" ? `${look}-small` : look], words = set?.[night ? "night" : "day"] ?? [];
   const write = ([text, x, y, wide, high, ink, much = 1, low]: Word, i: number) => {
-    const id = `still-${look}-${small ? "s" : "l"}-${i}`, line = `<text transform="translate(${X + x * u} ${Y - y * u}) scale(${wide} ${high})" y="${set!.size * u * (/glass/.test(look) ? 0.34 : 0.35)}" font-size="${set!.size * u}" fill="${ink}" opacity="${much}">${text}</text>`;
+    const id = `still-${look}-${small ? "s" : night ? "n" : "l"}-${i}`, line = `<text transform="translate(${X + x * u} ${Y - y * u}) scale(${wide} ${high})" y="${set!.size * u * (/glass/.test(look) ? 0.34 : 0.35)}" font-size="${set!.size * u}" fill="${ink}" opacity="${much}">${text}</text>`;
     // the gap between the two halves of a leaf, or the edge that a word goes behind
     const open = set!.gap ? `M0 0H${W}V${Y - 1.4 * b.zoom}H0ZM0 ${Y + 1.4 * b.zoom}H${W}V${H}H0Z` : low !== undefined ? `M0 0H${W}V${Y - low * u}H0Z` : "";
     return open ? `<clipPath id="${id}"><path d="${open}"/></clipPath><g clip-path="url(#${id})">${line}</g>` : line;
   };
-  return `<span class="still" aria-hidden="true" style="--w:${b.w + b.ax * 2};--h:${b.h + b.ay * 2}"><img src="${url(look, small, night)}" alt="" decoding="sync" ${load === "lazy" ? 'loading="lazy"' : `fetchpriority="${load}"`} onload="this.dataset.in=''">${words.length ? `<svg viewBox="0 0 ${W} ${H}" text-anchor="middle" font-weight="${set!.weight}">${words.map(write).join("")}</svg>` : ""}</span>`;
+  return `<span class="still ${night ? "night" : "day"}" aria-hidden="true" style="--w:${b.w + b.ax * 2};--h:${b.h + b.ay * 2}"><img src="${url(look, small, night)}" alt="" decoding="sync" ${load === "lazy" ? 'loading="lazy"' : `fetchpriority="${load}"`} onload="this.dataset.in=''">${words.length ? `<svg viewBox="0 0 ${W} ${H}" text-anchor="middle" font-weight="${set!.weight}">${words.map(write).join("")}</svg>` : ""}</span>`;
 }

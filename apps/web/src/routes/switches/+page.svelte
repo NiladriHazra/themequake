@@ -3,6 +3,7 @@
   import Code from "$lib/kit/Code.svelte";
   import Copy from "$lib/kit/Copy.svelte";
   import Icon from "$lib/kit/Icon.svelte";
+  import { EARLY, listen } from "$lib/early";
   import { find } from "$lib/effects";
   import Bar from "$lib/site/Bar.svelte";
   import Look from "$lib/site/Look.svelte";
@@ -15,27 +16,17 @@
   // the quiet ones: all a second or less
   const quiet = ["hairline", "iris", "louvre", "dusk", "soft-focus"];
   let effect = $state("louvre");
+  let ready = $state(false);
   onMount(() => {
     const end = stage.start();
     stage.load(effect);
-    addEventListener("click", early, true);
-    import("$themequake/switches/index.js").then(() => {
-      removeEventListener("click", early, true);
-      // every one of them is alive now. what was pressed before is done once
-      for (const [at, v] of window.early ?? []) at.querySelector<HTMLElement>(v ? `input[value="${v}"]` : "button, .grip")?.click();
-      window.early?.clear();
-    });
+    listen();
+    import("$themequake/switches/index.js").then(() => (ready = true));
     return end;
   });
   // they stand in the page as it is sent, each with a picture of itself, and the library brings them to life where they are
   const say = { label: "Theme", light: "Light", dark: "Dark", system: "System" };
   const stand = (look: string, small = false) => markup(look, `stand-${look}-${small ? "s" : "l"}`, say, small).replace('value="light"', 'value="light" checked');
-  // somebody may press one before that, even before this script is here. so the same few words also stand at the top of the page
-  const early = (e: Event) => {
-    const el = e.target as HTMLElement, at = el.closest("theme-switch:not(:defined)");
-    if (at) (window.early ??= new Map()).set(at, el.closest<HTMLElement>("[data-v]")?.dataset.v);
-  };
-  const EARLY = `addEventListener("click",e=>{const a=e.target.closest("theme-switch:not(:defined)");if(a)(window.early??=new Map).set(a,e.target.closest("[data-v]")?.dataset.v)},true)`;
   const tag = (name: string, text: string) => `<${name}>${text}</${name}>`;
   const head = tag("style", css("class")) + tag("script", EARLY);
   const code = $derived(find(effect)!.code);
@@ -60,7 +51,7 @@
   </div>
 
   <ul class="grid">
-    {#each looks as l, i (l.look)}<li><Look {l} ready load={i < 2 ? "high" : "low"} stand={stand(l.look)} /></li>{/each}
+    {#each looks as l, i (l.look)}<li><Look {l} {ready} load={i < 2 ? "high" : "low"} stand={stand(l.look)} /></li>{/each}
   </ul>
 
   <section>
@@ -69,7 +60,7 @@
       <p>All but the Rocker, 34 to 40 pixels high. At this size each one is drawn again, simpler and bolder. Set <code>--switch-size</code> to what your page needs.</p>
     </div>
     <ul class="row">
-      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} ready small stand={stand(l.look, true)} /></li>{/each}
+      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} {ready} small stand={stand(l.look, true)} /></li>{/each}
     </ul>
   </section>
 

@@ -1,7 +1,7 @@
 declare global {
   namespace App {}
   interface Window {
-    /** Switches that were pressed before the library had loaded, and the choice that was pressed on them. */
+    /** Cards whose switch was pressed before it was alive, and the choice that was pressed. See src/lib/early.ts. */
     early?: Map<Element, string | undefined>;
   }
 }

@@ -1,8 +1,9 @@
 <script lang="ts">
   // for a site that only needs the button: three of the made switches, and the way to the rest
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import Button from "$lib/kit/Button.svelte";
   import Look from "$lib/site/Look.svelte";
+  import { EARLY, listen } from "$lib/early";
   import { looks } from "$lib/switches";
   import { isDark } from "$themequake/core/page.js";
 
@@ -10,25 +11,33 @@
   const shown = looks.filter((l) => ["lamp", "shutter", "flap"].includes(l.look));
 
   let ready = $state(false);
-  let night = $state(false);
+  let night = $state<boolean | "page">("page");
+  let turn = $state(0);
   let box: HTMLElement;
   onMount(() => {
-    night = isDark();
+    listen();
     // their pictures are fetched once the page has nothing else to do, for whoever jumps straight down here
     const idle = globalThis.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
-    const fetchAll = () => idle(() => box.querySelectorAll<HTMLImageElement>("img").forEach((i) => (i.loading = "eager")));
+    const fetchAll = () => idle(() => box.querySelectorAll<HTMLImageElement>(".still img").forEach((i) => i.getClientRects().length && (i.loading = "eager")));
     document.readyState === "complete" ? fetchAll() : addEventListener("load", fetchAll, { once: true });
     // they come in just before they are needed, each time as light or as dark as the page is by then
     const eye = new IntersectionObserver(async ([x]) => {
       if (!x!.isIntersecting) return;
-      night = isDark();
       await import("$themequake/switches/index.js");
+      const now = isDark();
+      if (night === now) return;
+      if (ready) turn++;
+      night = now;
+      // the tile has to be dark before the switch on it looks
+      await tick();
       ready = true;
     }, { rootMargin: "600px" });
     eye.observe(box);
     return () => (eye.disconnect(), removeEventListener("load", fetchAll));
   });
 </script>
+
+<svelte:head>{@html `<script>${EARLY}</${"script"}>`}</svelte:head>
 
 <section id="switches" bind:this={box}>
   <div class="head">
@@ -39,7 +48,7 @@
     <Button href="/switches">See all {looks.length} switches</Button>
   </div>
   <ul>
-    {#each shown as l (l.look)}<li><Look {l} {ready} {night} load="lazy" /></li>{/each}
+    {#each shown as l (l.look)}<li><Look {l} {ready} {night} {turn} load="lazy" /></li>{/each}
   </ul>
 </section>
 
