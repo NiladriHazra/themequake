@@ -5,6 +5,7 @@
   import Icon from "$lib/kit/Icon.svelte";
   import { EARLY, listen } from "$lib/early";
   import { find } from "$lib/effects";
+  import "$lib/resting";
   import Bar from "$lib/site/Bar.svelte";
   import Look from "$lib/site/Look.svelte";
   import Strip from "$lib/site/Strip.svelte";

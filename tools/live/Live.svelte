@@ -1,19 +1,33 @@
 <script lang="ts">
   // the page as one file that runs anywhere: the same opening, the same parts, the same effects and the same editor as the site
-  import { tick } from "svelte";
+  import { onMount, tick, type Component } from "svelte";
   import { effects } from "$lib/effects";
   import Bar from "$lib/site/Bar.svelte";
   import Hero from "$lib/site/Hero.svelte";
   import Library from "$lib/site/Library.svelte";
   import { stage } from "$lib/stage.svelte";
-  import Studio from "$lib/studio/Studio.svelte";
 
   // the effect that is open in the editor
-  let open = $state((window as unknown as { __first: string }).__first);
+  let open = $state("");
+  // the editor and the effects that are not on show come when somebody asks for the editor, or is about to
+  let Studio = $state.raw<Component<{ id: string }> | null>(null);
+  let coming: Promise<unknown> | null = null;
+  const bring = () => (coming ??= Promise.all([import("$lib/studio/Studio.svelte"), import("$lib/resting")]).then(([m]) => (Studio = m.default)).catch((e) => ((coming = null), Promise.reject(e))));
+  const soon = (ev: Event) => void ((ev.target as Element).closest?.('[href^="/studio/"], [aria-label^="Customize"]') && bring().catch(() => {}));
+  onMount(() => {
+    const first = (window as unknown as { __first?: string }).__first;
+    if (first) void to(`/studio/${first}`);
+  });
   $effect(() => (open ? undefined : stage.start()));
+  let turns = 0;
   async function to(path: string) {
     const was = open;
-    open = path.match(/^\/studio\/([\w-]+)/)?.[1] ?? "";
+    const next = path.match(/^\/studio\/([\w-]+)/)?.[1] ?? "";
+    const turn = ++turns;
+    if (next) await bring();
+    // somebody went on to something else while it was on its way
+    if (turn !== turns) return;
+    open = next;
     await tick();
     if (!open) document.getElementById(path.slice(2))?.scrollIntoView({ behavior: was ? "instant" : "smooth" });
   }
@@ -33,8 +47,8 @@
   const keys = (e: KeyboardEvent) => e.key === "Escape" && stage.drop();
 </script>
 
-<svelte:window onkeydown={keys} onclick={go} ongo={(ev: Event) => to((ev as CustomEvent<string>).detail)} />
-{#if open}
+<svelte:window onkeydown={keys} onpointerover={soon} onfocusin={soon} onclick={go} ongo={(ev: Event) => to((ev as CustomEvent<string>).detail)} />
+{#if open && Studio}
   {#key open}<Studio id={open} />{/key}
 {:else}
   <Bar />

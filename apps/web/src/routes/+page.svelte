@@ -29,6 +29,8 @@
 </script>
 
 <svelte:head>
+  <!-- the painting inside the headline is asked for by a script, which would be late -->
+  <link rel="preload" href="/page/plume.webp" as="image" type="image/webp" fetchpriority="low" media="(prefers-reduced-motion: no-preference)" />
   <title>Themequake: theme switch components</title>
   <meta property="og:title" content="Themequake" />
   <meta property="og:description" content={about} />

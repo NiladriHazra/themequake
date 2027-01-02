@@ -50,7 +50,8 @@
       going = true;
       round = false;
       if (film.readyState > 0) begin();
-      else film.load();
+      // on its way already? then asking again would only start it over
+      else if (film.networkState !== HTMLMediaElement.NETWORK_LOADING) film.load();
     },
     stop() {
       going = live = false;
@@ -77,8 +78,10 @@
   // svelte-ignore state_referenced_locally
   let gone = cards[id]?.film === false;
   const lost = () => ((gone = true), seen(self, false));
+  // a film is a megabyte or more, so it is only fetched ahead of its turn once somebody has come down to the films
+  let close = $state(false);
   $effect(() => {
-    if (ahead && !gone && !calm() && film.readyState === 0) (film.preload = "auto"), film.load();
+    if (close && ahead && !gone && !calm() && film.readyState === 0) (film.preload = "auto"), film.load();
   });
   let inside = $state(false);
   $effect(() => seen(self, inside && turn));
@@ -88,6 +91,9 @@
     const e = find(id)!;
     const eye = new IntersectionObserver(([x]) => (stage.sight(self, x!.intersectionRatio > 0.6 ? e : null), (inside = !gone && x!.intersectionRatio > 0.6)), { threshold: [0, 0.6, 0.61] });
     eye.observe(film);
+    // those beside it lie outside the window, but they are close as soon as it is
+    const door = new IntersectionObserver(([x]) => x!.isIntersecting && ((close = true), door.disconnect()));
+    door.observe(film.closest("ul") ?? film);
     const host = film.closest("button");
     // a finger has no hover. there they only take turns, and a tap plays the real thing
     const aim = (ev: Event) => {
@@ -100,6 +106,7 @@
     if (mouse) for (const k of ["pointerenter", "pointerleave"]) host?.addEventListener(k, aim);
     return () => {
       eye.disconnect();
+      door.disconnect();
       stage.sight(self, null);
       seen(self, false);
       if (over) point(self, false);

@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit";
 import { find } from "$lib/effects";
+import "$lib/resting";
 
 // it draws with the browser alone, so there is nothing to make on the server
 export const ssr = false;

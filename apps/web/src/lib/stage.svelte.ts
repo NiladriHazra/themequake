@@ -3,7 +3,7 @@ import { goto } from "$app/navigation";
 import { tick } from "svelte";
 import { early, hand, isDark, type Hand, type Setting } from "$themequake/index.js";
 import { calm, paint, root, site } from "$themequake/core/page.js";
-import { effects, find, type Entry } from "./effects";
+import { effects, find, resting, type Entry } from "./effects";
 
 export type Spot = [number, number];
 type Seen = { off(): number };
@@ -116,7 +116,7 @@ class Stage {
   read() {
     const p = new URLSearchParams(location.hash.slice(1));
     const id = p.get("e");
-    if (!id || !find(id)) return;
+    if (!id || !(find(id) || resting.has(id))) return;
     p.delete("e");
     void goto(`/studio/${id}${p.size ? `#${p}` : ""}`, { replaceState: true });
   }

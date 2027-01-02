@@ -1,7 +1,23 @@
+/* the headlines are all set in this one weight, so that is all a visitor waits for (tools/fonts.py) */
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-300.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0, U+2013-2014, U+2018-2019, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-300-more.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+A1-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+201A, U+201E, U+2022, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+/* the small pages in the editor use a heavier one */
 @font-face {
   font-family: "Newsreader";
   src: url("/fonts/newsreader-latin-opsz-normal.woff2") format("woff2");
-  font-weight: 200 800;
+  font-weight: 301 800;
   font-display: swap;
 }
 @font-face {
@@ -36,6 +52,15 @@
   font-family: "Serif stand-in";
   src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
   size-adjust: 100.8%;
+}
+/* the letters of the giant headline are wider than the same ones set small, so its stand-in is too */
+@font-face {
+  font-family: "Title stand-in";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
+  size-adjust: 109.4%;
+  ascent-override: 67.2%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
 }
 :root {
   --ground: #f9f8f2;
@@ -137,6 +162,9 @@ img {
   font-family: var(--serif);
   font-weight: 300;
   letter-spacing: -0.035em;
+}
+h1.serif {
+  font-family: "Newsreader", "Title stand-in", Georgia, serif;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

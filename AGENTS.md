@@ -12,3 +12,6 @@
 - Every effect must still switch the theme with reduced motion on, and in a browser without WebGL2.
 - Only add models whose licence allows it, and credit them in `cast/CREDITS.md`.
 - Keep `/api/health`: the host checks it. `bun run check-types` must come back with no errors or warnings.
+- The home page only loads the effects on show (`src/lib/effects.ts`). The hidden ones are in `src/lib/resting.ts`, which only the editor and the switches page import.
+- Hover films are a megabyte or more each: nothing may fetch one before somebody has scrolled to it. The headline font is a small cut of Newsreader made by `tools/fonts.py`; a new weight or letter on the home page needs it run again.
+- `node tools/live/build.mjs <out dir>` makes the live page as a folder. Publish all of it, not `index.html` alone.

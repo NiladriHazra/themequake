@@ -7,7 +7,7 @@
 
   // another page brings its own switch
   let { at, children }: { at?: "switches"; children?: Snippet } = $props();
-  let wide = $state(68);
+  let wide = $state(76);
   // over the opening it is only words. once the page has moved, it gets a ground of its own, so nothing runs into it
   let mark: HTMLElement;
   let solid = $state(false);
