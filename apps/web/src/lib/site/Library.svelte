@@ -27,9 +27,10 @@
     if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "instant" });
   }
   // the ones with a card of their own lie in the row, strongest first, and the rest follows underneath
-  const top = all.filter((e) => cards[e.id]);
+  const inRow = (id: string) => !!cards[id] && !cards[id]!.grid;
+  const top = all.filter((e) => inRow(e.id));
   const open = $derived(top.length > 3 && kind === "all" && !words.length);
-  const rest = $derived(open ? list.filter((e) => !cards[e.id]) : list);
+  const rest = $derived(open ? list.filter((e) => !inRow(e.id)) : list);
   const clear = () => ((prefs.find = ""), (kind = "all"));
   // what you look for is in all of them
   $effect(() => {
