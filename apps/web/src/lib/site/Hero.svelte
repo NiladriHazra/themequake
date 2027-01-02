@@ -8,11 +8,12 @@
   // the headline, and a real object that has landed in it. letters get out of its way, and out of the way of the pointer
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
-  import { effects } from "$lib/effects";
+  import { effects, find } from "$lib/effects";
   import { melt, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
   import { hold, turn } from "$themequake/core/queue.js";
+  import { sow } from "$themequake/core/show.js";
   import { stage } from "$lib/stage.svelte";
 
   let { any }: { any: (ev: MouseEvent) => void } = $props();
@@ -41,6 +42,7 @@
   let clock = -1; // seconds since it was thrown, -1 is not under way
   let glows = 0; // what is left of them. counted, because a pointer that plays with the headline keeps it warm much longer
   let opening = $state(false);
+  let falling = $state(false);
   let alone = false; // only the letters that were hit can be liquid, until the heat of the blow is gone or the pointer comes
   let hit: [number, number, number] = [0, 0, 1];
   let mouse: [number, number] | null = null;
@@ -133,7 +135,7 @@
     letters.forEach((l, i) => (l.near = Math.max(0, 1 - (far[i]! - first) / (hit[2] * 0.45)) ** 1.1));
     for (const l of letters) (l.near = l.near < 0.1 ? 0 : l.near), (l.on = l.near ? 1 : 0);
     alone = true;
-    [clock, opening] = [0, true];
+    [clock, opening, falling] = [0, true, true];
     fly();
     thing.style.visibility = "";
     wake();
@@ -143,7 +145,7 @@
     for (const l of letters) if (l.sx || l.sy || l.sa) (l.sx = l.sy = l.sa = 0), put(l);
     // the far letters stay dark, so no ember walks along the line after this either
     if (clock >= 0) walks = 1;
-    [clock, opening] = [-1, false];
+    [clock, opening, falling] = [-1, false, false];
     thing.style.transform = shade.style.opacity = "";
     thing.style.visibility = "";
   }
@@ -213,7 +215,12 @@
       const before = clock;
       clock += dt;
       tilt = fly();
-      if (before < FALL && clock >= FALL) strike();
+      if (before < FALL && clock >= FALL) {
+        falling = false;
+        strike();
+        // pressed while it was in the air: now it is there
+        if (asked) go(asked), (asked = null);
+      }
       if (clock >= FALL + QUAKE) land();
       else if (clock >= FALL) quake(clock - FALL);
     }
@@ -304,8 +311,11 @@
     // nothing else is set up from the moment it sets off until the colours are gone. a press goes ahead of this
     const go = hold(() => seen && (clock >= 0 || glows > 0));
     // it is only thrown once the letters can melt as well, so nothing is left to get ready on the way
+    const shown = () => !(arrived || calm() || taken || !draw || near(1) > 1);
     Promise.all([bring().then(measure), kindle()])
-      .then(() => (arrived || calm() || taken || !draw || near(1) > 1 ? land() : start()), () => (there = false));
+      // the one that lies there is the one that gets pressed first, maybe while the colours still flow and nothing else may be got ready
+      .then(() => (shown() ? sow(find(ID)!.fx() as { fx: unknown }).catch(() => {}) : undefined))
+      .then(() => (shown() ? start() : land()), () => (there = false));
     return () => {
       go();
       cancelAnimationFrame(frame);
@@ -348,7 +358,23 @@
     // whatever was still warm cools down, and no ember starts on a page that has only just come to rest
     return () => ((walks = 1), (mouse = null), (still = performance.now() + 1400), wake());
   });
+  // in the air it cannot be caught. a press on it, or on where it will lie, counts once it has landed
+  type Spot = { detail: number; clientX: number; clientY: number };
+  let asked: Spot | null = null;
+  let sooner = false;
+  const go = (at: Spot) => void stage.show(ID, { currentTarget: thing, detail: at.detail, clientX: at.clientX, clientY: at.clientY } as unknown as MouseEvent);
+  const toss = (ev: MouseEvent) => {
+    const at = { detail: ev.detail, clientX: ev.clientX, clientY: ev.clientY };
+    if (falling) asked = at;
+    else go(at);
+  };
+  const click = (ev: MouseEvent) => {
+    const o = box.getBoundingClientRect();
+    if (sooner && !thing.contains(ev.target as Node) && Math.hypot(ev.clientX - o.left - hit[0], ev.clientY - o.top - hit[1]) < hit[2] * 0.6) toss(ev);
+    sooner = false;
+  };
   const press = (ev: PointerEvent) => {
+    sooner = falling;
     if (thing.contains(ev.target as Node)) return;
     const o = box.getBoundingClientRect();
     const [x, y] = [ev.clientX - o.left, ev.clientY - o.top];
@@ -360,12 +386,12 @@
 </script>
 
 <svelte:window onscroll={slide} />
-<section class="hero" class:swung class:opening role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
+<section class="hero" class:swung class:opening class:falling role="presentation" bind:this={box} onclick={click} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
   <canvas class="fire" bind:this={fire} aria-hidden="true"></canvas>
-  <button class="thing" data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} class:up={away && !away[0]} style:translate={away && `${away[0]! * away[1]! * 22}vw ${-away[1]! * 130}svh`} style:rotate={away && `${away[0]! * away[1]! * 70}deg`} style:--low={away ? 1 - away[1]! : 1} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={(ev) => stage.show(ID, ev)} aria-label="Throw the hammer at this page">
+  <button class="thing" data-themequake={stage.id === ID ? "" : undefined} class:gone={!there} class:up={away && !away[0]} style:translate={away && `${away[0]! * away[1]! * 22}vw ${-away[1]! * 130}svh`} style:rotate={away && `${away[0]! * away[1]! * 70}deg`} style:--low={away ? 1 - away[1]! : 1} style:visibility="hidden" bind:this={thing} onpointerenter={() => stage.near(stage.e)} onclick={toss} aria-label="Throw the hammer at this page">
     <canvas class="shade" bind:this={shade} width="96" height="96"></canvas>
     <canvas bind:this={canvas} width="760" height="760"></canvas>
     <span class="go">Throw it</span>
@@ -446,7 +472,7 @@
     z-index: 2147483090;
     pointer-events: none;
   }
-  .opening .thing {
+  .falling .thing {
     pointer-events: none;
   }
   .swung .go,
