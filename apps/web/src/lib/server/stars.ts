@@ -21,8 +21,6 @@ async function ask() {
   }
 }
 
-/** The last count we were given, without waiting. */
-export const known = () => stars;
 /** The count, at most a minute old with a token. Without one GitHub allows 60 questions an hour, so five minutes. A failed answer keeps the last count. */
 export async function count() {
   if (!asking && Date.now() - asked > (env.GITHUB_TOKEN ? 60_000 : 300_000)) {

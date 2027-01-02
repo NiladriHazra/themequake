@@ -47,8 +47,7 @@
 <Bar />
 <main>
   <Hero {any} />
-  <Library />
-  <Switches />
+  <Library><Switches /></Library>
   <Install {swap} />
 </main>
 <footer>
@@ -65,7 +64,7 @@
   main {
     padding: 0 var(--edge);
   }
-  main > :global(:is(#switches, #install)) {
+  main > :global(#install) {
     margin-top: clamp(96px, 18svh, 180px);
   }
   footer {

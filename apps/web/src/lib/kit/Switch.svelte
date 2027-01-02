@@ -4,7 +4,7 @@
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import { turn } from "$themequake/core/queue.js";
-  import { show, strip } from "$lib/frames";
+  import { easel, motor, moves, Spring, type Cells, type Easel } from "$lib/frames";
   import { stage } from "$lib/stage.svelte";
 
   const GO = 32; // how far a finger takes it from one side to the other
@@ -16,48 +16,38 @@
   let carried = $state<number | null>(null);
   let from: { x: number; at: number } | null = null;
   let dragged = false;
-  // it leans the way it is about to go
+  // pointed at, it rolls far enough to show what is on its other side
   const live = $derived(stage.running || stage.held);
-  const to = $derived(carried ?? (live ? stage.x : Math.abs(stage.x - (over && !carried ? 0.14 : 0))));
+  const to = $derived(carried ?? (live ? stage.x : Math.abs(stage.x - (over && !carried ? 0.3 : 0))));
 
-  // in the strip day is picture 2 and night picture 27. what lies outside is for when it rolls a little too far
-  const MANY = 30, DAY = 2, WAY = 25;
-  let g: CanvasRenderingContext2D | null = null;
-  let img: HTMLImageElement | null = null;
-  let at = 0, speed = 0, last = 0, frame = 0;
-  function tick(now: number) {
-    const s = Math.min(0.032, (now - last) / 1000 || 0.016);
-    last = now;
-    if (calm()) (at = to), (speed = 0);
-    else
-      for (let i = 0; i < 4; i++) {
-        // a heavy ball in a ring: it rolls a little too far and comes back
-        speed += ((to - at) * 300 - speed * 19) * (s / 4);
-        at += speed * (s / 4);
-      }
-    const still = Math.abs(to - at) < 0.001 && Math.abs(speed) < 0.01;
-    if (still) at = to;
-    show(g!, img!, MANY, DAY + at * WAY);
+  // day is picture 2 and night picture 27. what lies outside is for when it rolls a little too far.
+  const BALL: Cells = { y: 256, w: 42, h: 42, row: 8 }, DAY = 2, WAY = 25;
+  let pen: Easel | null = null;
+  // a heavy ball in a ring: it rolls a little too far and comes back
+  const ball = new Spring(0, 300, 19);
+  const go = motor((s) => {
+    if (!pen) return false;
+    const still = ball.go(to, s, calm());
+    pen.clear();
+    pen.put(BALL, Math.min(29, Math.max(0, DAY + ball.at * WAY)), 1, 11, 11);
     // lying still it is the finer photograph underneath
-    moving = !still || (at > 0 && at < 1);
-    frame = still ? 0 : requestAnimationFrame(tick);
-  }
+    moving = !still || (ball.at > 0 && ball.at < 1);
+    return !still;
+  });
   $effect(() => {
     void to;
-    if (img && !frame) (last = performance.now()), (frame = requestAnimationFrame(tick));
+    go.wake();
   });
-  const fetch = () =>
-    strip("ball").then((i) => {
-      if (img) return;
-      img = i;
-      at = Math.round(stage.x);
-      (last = performance.now()), (frame ||= requestAnimationFrame(tick));
+  const ready = () =>
+    moves().then((img) => {
+      if (pen) return;
+      pen = easel(pic, 64, 64, img);
+      ball.at = Math.round(stage.x);
+      go.wake();
     }, () => {});
   onMount(() => {
-    g = pic.getContext("2d");
-    at = to;
-    turn(fetch, 2);
-    return () => cancelAnimationFrame(frame);
+    turn(ready, 2);
+    return go.stop;
   });
 
   function take(ev: PointerEvent) {
@@ -98,7 +88,7 @@
   onclick={hit}
   onpointerdown={take}
   onpointermove={move}
-  onpointerenter={(ev) => ((over = ev.pointerType === "mouse"), fetch())}
+  onpointerenter={(ev) => ((over = ev.pointerType === "mouse"), ready())}
   onpointerleave={() => (over = false)}><canvas bind:this={pic} aria-hidden="true"></canvas></button>
 
 <style>
@@ -118,18 +108,16 @@
     inset: -12px;
     width: 64px;
     height: 64px;
-    background: center / 100% 100% no-repeat;
     pointer-events: none;
     transition: scale 0.4s var(--spring);
   }
   button::before {
-    background-image: image-set(url("/page/header/ball-day.webp") 2x, url("/page/header/ball-day-3x.webp") 3x);
+    background: image-set(url("/page/header/rest.webp") 2x, url("/page/header/rest-3x.webp") 3x) 0 -64px / 196px 168px no-repeat;
   }
   :global(.dark) button::before {
-    background-image: image-set(url("/page/header/ball-night.webp") 2x, url("/page/header/ball-night-3x.webp") 3x);
+    background-position-x: -64px;
   }
-  canvas,
-  .moving::before {
+  canvas {
     visibility: hidden;
   }
   .moving canvas {
