@@ -97,12 +97,25 @@ def clay(name, c): return mat(name, c, .34, coat=.55, coat_rough=.12)
 
 # --- the cards. each makes its things once and gives back what puts them where they are at t
 def hammer():
+    """Steel, black enamel, brass and walnut, the same as on the page. x points out of the broad face"""
     d = np.load(HAMMER); root = bpy.data.objects.new('hammer', None); bpy.context.collection.objects.link(root)
-    steel = mat('steel', '#a5aab2', .27, 1); k = attr(steel, 'k'); wire(steel, ramp(steel, k.outputs['Fac'], (.2, '#a8adb6'), (.9, '#15171c')), body(steel).inputs['Base Color'])
-    n = noise(steel, 7, 6); r = node(steel, 'ShaderNodeMapRange'); wire(steel, n, r.inputs[0]); r.inputs[3].default_value = .2; r.inputs[4].default_value = .36; wire(steel, r.outputs[0], body(steel).inputs['Roughness'])
-    brass = mat('brass', '#c79a55', .2, 1); hide = mat('hide', '#6b2f14', .5, coat=.25, coat_rough=.3); k = attr(hide, 'k'); wire(hide, ramp(hide, k.outputs['Fac'], (.0, '#1a0a05'), (.55, '#7a3718'), (1, '#98491f')), body(hide).inputs['Base Color']); bump(hide, noise(hide, 60), .25)
-    tie = mat('tie', '#5a2812', .55); bump(tie, noise(tie, 70), .3)
-    for n, m in (('steel', steel), ('band', brass), ('leather', hide), ('brass', brass), ('strap', tie)): o = thing(n, d[n + '_p'], d[n + '_t'], m, k=d[n + '_k']); o.parent = root
+    def lathe(m):          # fine lines left by the lathe: along the axis on the side, outwards on the face
+        sep = node(m, 'ShaderNodeSeparateXYZ'); wire(m, node(m, 'ShaderNodeTexCoord').outputs['Object'], sep.inputs[0])
+        r = node(m, 'ShaderNodeMath', operation='POWER'); sq = node(m, 'ShaderNodeMath', operation='MULTIPLY_ADD'); y2 = node(m, 'ShaderNodeMath', operation='MULTIPLY'); r.inputs[1].default_value = .5
+        for k in (0, 1): wire(m, sep.outputs['Y'], y2.inputs[k]); wire(m, sep.outputs['Z'], sq.inputs[k])
+        wire(m, y2.outputs[0], sq.inputs[2]); wire(m, sq.outputs[0], r.inputs[0]); add = node(m, 'ShaderNodeMath', operation='ADD'); wire(m, sep.outputs['X'], add.inputs[0]); wire(m, r.outputs[0], add.inputs[1])
+        n = node(m, 'ShaderNodeTexNoise', noise_dimensions='1D', Scale=90, Detail=2); wire(m, add.outputs[0], n.inputs['W']); return sep, r.outputs[0], n.outputs[0]
+    iron = mat('steel', '#b9bfc8', .24, 1); sep, r, lines = lathe(iron)
+    stops = [(0, 1), (.026, 1), (.029, 0)]          # a quake on the face, in brass: each ring a little further out and a little finer
+    for at, w in ((.075, .009), (.135, .008), (.208, .007), (.292, .006)): stops += [(at - w - .002, 0), (at - w, 1), (at + w, 1), (at + w + .002, 0)]
+    wide = node(iron, 'ShaderNodeMath', operation='MULTIPLY'); wide.inputs[1].default_value = 2; wire(iron, r, wide.inputs[0]); rings = ramp(iron, wide.outputs[0], *[(at * 2, '#ffffff' if on else '#000000') for at, on in stops])
+    front = node(iron, 'ShaderNodeMath', operation='GREATER_THAN'); front.inputs[1].default_value = .58; wire(iron, sep.outputs['X'], front.inputs[0]); inlay = node(iron, 'ShaderNodeMath', operation='MULTIPLY'); wire(iron, rings, inlay.inputs[0]); wire(iron, front.outputs[0], inlay.inputs[1])
+    wire(iron, ramp(iron, inlay.outputs[0], (0, '#b9bfc8'), (1, '#d9a75c')), body(iron).inputs['Base Color'])
+    worn = node(iron, 'ShaderNodeMapRange'); wire(iron, noise(iron, 6, 6), worn.inputs[0]); worn.inputs[3].default_value = .17; worn.inputs[4].default_value = .33; wire(iron, worn.outputs[0], body(iron).inputs['Roughness']); bump(iron, lines, .10, .004)
+    knob = mat('ball', '#b9bfc8', .2, 1); brass = mat('brass', '#cba468', .24, 1); paint = mat('enamel', '#040507', .34, coat=.8, coat_rough=.05); walnut = mat('walnut', '#5a2d16', .36, coat=.6, coat_rough=.14)
+    grain = node(walnut, 'ShaderNodeMapping'); grain.inputs['Scale'].default_value = (30, 2.2, 30); wire(walnut, node(walnut, 'ShaderNodeTexCoord').outputs['Object'], grain.inputs['Vector'])
+    n = node(walnut, 'ShaderNodeTexNoise', Scale=1, Detail=6); wire(walnut, grain.outputs[0], n.inputs['Vector']); wire(walnut, ramp(walnut, n.outputs[0], (.30, '#2c1309'), (.52, '#6e3a1c'), (.72, '#9a5a2e')), body(walnut).inputs['Base Color']); bump(walnut, n.outputs[0], .12, .004)
+    for n, m in (('steel', iron), ('ball', knob), ('enamel', paint), ('wood', walnut), ('band', brass), ('brass', brass)): thing(n, d[n + '_p'], d[n + '_t'], m).parent = root
     return root
 def cells(hit, poly, rng):
     """A pane broken from one place, into long uneven splinters: cracks run out from the blow and bend, and each gap between two is snapped across where it likes"""
@@ -171,9 +184,8 @@ def hammerfall(dark):
         # it comes from in front, over the right shoulder, and goes back the same way
         back = ss(0, 1, (hitting - t) / .26) if t < hitting else ss(.16, .62, u); lift = back ** 1.25; kick = .05 * math.sin(min(u * 16, math.pi)) if u > 0 else 0
         grip = Vector((.26, -.95, .16)).normalized(); down = Vector((-.60, .0, -.80)); down = (down - grip * down.dot(grip)).normalized(); side = grip.cross(down)
-        m = Matrix((-down, -grip, (-down).cross(-grip))).transposed().to_4x4(); turn = Matrix.Rotation(-lift * 1.5, 4, side)
-        seen = m.to_3x3().transposed() @ Vector((0, 0, 1)); tie = next(o for o in h.children if o.name.startswith('strap')); tie.matrix_local = Matrix.Rotation(math.atan2(seen.x, seen.z), 4, 'Y')   # the loop faces you
-        face = Vector((*hit, .245)) + Vector((0, 0, 1)) * kick; mid = face - down * .62 * S_; pivot = mid + grip * 1.7
+        m = Matrix((down, -grip, down.cross(-grip))).transposed().to_4x4(); turn = Matrix.Rotation(-lift * 1.5, 4, side)
+        face = Vector((*hit, .245)) + Vector((0, 0, 1)) * kick; mid = face - down * .64 * S_; pivot = mid + grip * 1.7
         h.matrix_world = Matrix.Translation(Vector((lift * 4.2, lift * 3.4, lift * 5.5))) @ Matrix.Translation(pivot) @ turn @ Matrix.Translation(mid - pivot) @ m @ Matrix.Scale(S_, 4)
         h.scale = (S_,) * 3
     return put, ('#d4d6d6', '#17191c')

@@ -24,7 +24,7 @@ declare const effect: Effect<{
   glass?: string;
   /** Crack layout. Where the cracks run. Shuffle until you like how it breaks. 1 to 99, 7 as made. */
   pattern?: number;
-  /** Lightning colour. The colour of the lightning, the hit and the signs on the hammer. A hex colour, #7cc4ff as made. */
+  /** Lightning colour. The colour of the lightning, the hit and the rings on the hammer. A hex colour, #7cc4ff as made. */
   lightning?: string;
   /** Bolts. How many bolts strike the hammer on its way in. 0 to 12, 2 as made. */
   bolts?: number;
