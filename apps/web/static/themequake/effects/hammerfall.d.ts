@@ -16,7 +16,7 @@ declare const effect: Effect<{
   gravity?: number;
   /** Thickness. How thick the glass is. You see it on the broken sides. 0.2 to 4, 1 as made. */
   thick?: number;
-  /** See-through. How far you can look through a piece once it has come loose. 0 to 1, 0.85 as made. */
+  /** See-through. How far you can look through a piece once it has come loose. 0 to 1, 0 as made. */
   clear?: number;
   /** Glitter. Tiny crumbs of glass that sparkle around the hit. 0 to 900, 260 as made. */
   dust?: number;

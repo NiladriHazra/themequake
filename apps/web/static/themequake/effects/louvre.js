@@ -11,17 +11,18 @@ vec3 seen(vec2 s){ float w=2.*asp/u_n,th=w*u_thick*.5,g=floor((s.x+asp)/w); vec2
   float best=1e3,side=0.,who=0.,lx=0.,lz=0.,an=0.; 
   for(int j=-1;j<=1;j++){ float i=g+float(j); if(i<0.||i>u_n-1.) continue; float a=turned(i)*PI*u_way*u_turns,ca=cos(a),sa=sin(a); vec2 c=vec2(-asp+(i+.5)*w,-th); vec2 o1=vec2(s.x,0.)-c; o1-=dir*w; 
     vec2 dd=vec2(dir.x,-1.); o1=vec2(s.x-dir.x*w,w)-c; vec2 lo=vec2(ca*o1.x+sa*o1.y,-sa*o1.x+ca*o1.y),ld=vec2(ca*dd.x+sa*dd.y,-sa*dd.x+ca*dd.y); ld+=vec2(equal(ld,vec2(0.)))*1e-6; vec2 b=vec2(w*.5,th); vec2 t0=(-b-lo)/ld,t1=(b-lo)/ld; vec2 a0=min(t0,t1),a1=max(t0,t1); float n0=max(a0.x,a0.y),f0=min(a1.x,a1.y); if(n0<f0+1e-5&&n0<best){ best=n0; who=i; side=a0.x>a0.y?1.:0.; vec2 h=lo+ld*n0; lx=h.x; lz=h.y; an=a; } }
-  vec3 paperC=mix(PA,PB,ss(.25,.75,t));
-  if(best>900.){ // the wall behind: in the shade of the slats, with light coming through between them
-    vec2 wp=vec2(s.x*(1.+w*1.6/DD),s.y*(1.+w*1.6/DD)); float i=(wp.x+asp)/w+.35; float op=abs(sin(turned(clamp(floor(i),0.,u_n-1.))*PI*u_turns)); float bar=ss(.05,.30,abs(fract(i)-.5)); return paperC*mix(.50,.86,op*bar)*(.95+.08*s.y)+vec3(.03); }
+  
+  if(best>900.){ // between the slats the other page is already there, in their soft shadow, and brightest where they stand open
+    vec2 wp=vec2(s.x*(1.+w*1.6/DD),s.y*(1.+w*1.6/DD)); float i=(wp.x+asp)/w+.35; float op=abs(sin(turned(clamp(floor(i),0.,u_n-1.))*PI*u_turns)); float bar=ss(.05,.30,abs(fract(i)-.5)); return Next(s)*mix(1.,mix(.66,1.,op*bar),min(u_shade,1.5)); }
   float depth=best-w; float y=s.y*(1.+depth/DD); float ca=cos(an),sa=sin(an),c0=-asp+(who+.5)*w; float still=abs(sa);
   if(side<.5){ bool back=lz<0.; vec2 q=vec2(c0+(back?-lx:lx),y); vec2 uv=toP(q)/u_size; vec3 f=back?Next(q):Was(q); vec2 n=back?vec2(sa,-ca):vec2(-sa,ca); 
     // one lamp up by the button. a sheen crosses each face as it swings through it
-    float li=dot(n,normalize(vec2(u_way*-.45,.9))); float lam=li/.894; float sh=pow(sat(dot(n,normalize(vec2(u_way*-.62,.78+.10*s.y)))),60.); f*=mix(1.,.58+.42*sat(lam),min(u_shade,2.)*ss(0.,.25,still)); f+=(f*.35+.16)*sh*ss(.10,.5,still)*u_shade*u_shine;
+    float li=dot(n,normalize(vec2(u_way*-.45,.9))); float lam=li/.894; float sh=pow(sat(dot(n,normalize(vec2(u_way*-.62,.78+.10*s.y)))),60.); f*=mix(1.,mix(back?.76:.58,.58,D)+mix(back?.24:.42,.42,D)*sat(lam),min(u_shade,2.)*ss(0.,.25,still)); f+=(f*.35+.16)*sh*ss(.10,.5,still)*u_shade*u_shine;
     // the faces shade each other where they come close, and the cut edge catches light
     float e=w*.5-abs(lx); f*=1.-.14*exp(-e*(26./w)*.35)*still*u_shade*.8; f+=vec3(.55)*u_rim*exp(-e*u_size.y*.5/1.2)*ss(.05,.3,still)*(.25+.75*sat(li))*.5; return f; }
   // the edge: solid board, light on one long corner
-  float li=abs(sa)*.75+.25; float z=lz/th; vec3 m=mix(PA,PB,ss(-.9,.9,-z)); m=mix(m,u_board,.34+.6*sat(max(u_board.r,max(u_board.g,u_board.b))-min(u_board.r,min(u_board.g,u_board.b))-.06))*(.66+.42*li); m*=.94+.06*vn(vec2(y*3.,z*9.+who*7.)); m+=vec3(.34)*u_rim*ss(.72,1.,abs(z))*li; return m*(1.-.10*u_shade*(1.-s.y*.5)); }
+  float li=abs(sa)*.75+.25; float z=lz/th; vec3 m=mix(PA,PB,ss(-.9,.9,-z)); m=mix(m,u_board,.34+.6*sat(max(u_board.r,max(u_board.g,u_board.b))-min(u_board.r,min(u_board.g,u_board.b))-.06))*(.66+.42*li); m*=.94+.06*vn(vec2(y*3.,z*9.+who*7.)); // light runs the length of the edge as the slat swings, with a fainter one behind it
+  float far=fract(abs(an)/PI+1e-4),at=s.y-(1.7-3.4*far)*-u_way; m*=.62+.30*sat(1.-abs(z)); m+=vec3(1.,.985,.95)*(exp(-at*at*7.)*.85+exp(-(at+.9)*(at+.9)*22.)*.30)*u_shine*(.55+.45*li); m+=vec3(.5)*u_rim*ss(.55,1.,abs(z))*li; return m*(1.-.10*u_shade*(1.-s.y*.5)); }
 void main(){ vec2 p=start(); PA=textureLod(u_old,vec2(.5),12.).rgb; PB=textureLod(u_new,vec2(.5),12.).rgb; float w=2.*asp/u_n,i=clamp(floor((p.x+asp)/w),0.,u_n-1.); float k0=turned(i),k1=turned(max(i-1.,0.)),k2=turned(min(i+1.,u_n-1.)); 
   // at rest it is the page itself, to the pixel
   if(max(k0,max(k1,k2))<1e-5){ o=vec4(Was(p),1.); return; } if(min(k0,min(k1,k2))>1.-1e-5){ o=vec4(Next(p),1.); return; }
@@ -35,7 +36,7 @@ export default define({
   moments: [[0, "First slat turns"], [0.3, "The wave crosses"], [0.84, "Last slat closes"]],
   controls: {
     slats: { group: "Slats", label: "How many", hint: "How many slats your page is cut into.", at: 0.5, ends: ["A few wide ones", "Many"], min: 0.4, max: 2.5, step: 0.05, value: 1 },
-    thick: { group: "Slats", label: "Thickness", hint: "How thick the board of each slat is.", at: 0.65, near: 1.8, eye: [0.27, 0.5], ends: ["Thin card", "Solid board"], min: 0.04, max: 0.3, step: 0.01, value: 0.13 },
+    thick: { group: "Slats", label: "Thickness", hint: "How thick the board of each slat is.", at: 0.65, near: 1.8, eye: [0.27, 0.5], ends: ["Thin card", "Solid board"], min: 0.04, max: 0.3, step: 0.01, value: 0.05 },
     board: { group: "Slats", label: "Cut edge", hint: "The colour of the board you see at the side of each slat.", at: 0.4, near: 3, eye: [0.66, 0.5], type: "color", value: "#ccc7bf" },
     deep: { group: "Slats", label: "Depth", hint: "How strongly a slat seems to swing towards you and away.", at: 0.65, near: 1.8, eye: [0.24, 0.6], ends: ["Flat", "Deep"], min: 0.2, max: 2.5, step: 0.05, value: 1 },
     wave: { group: "Turn", label: "Wave", hint: "Whether the slats turn together or one after another.", at: 0.4, ends: ["All together", "One by one"], min: 0, max: 2, step: 0.05, value: 0.9 },
