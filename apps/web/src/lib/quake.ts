@@ -1,11 +1,15 @@
 // the opening. the uneasy line on the sheet (veil.ts) breaks out: the quake throws the name up out of it, as liquid metal, and then the hammer
 // comes down through the whole sheet on its way to the page. the sheet has the colour of the other theme, so this is what the components do
-import { compiled, FULL, gently, mesh, program } from "$themequake/core/gl.js";
+import { begun, compiled, FULL, gently, mesh, program } from "$themequake/core/gl.js";
 import { depth } from "$lib/melt";
-import { THICK, WAVE, type Veil } from "$lib/veil";
+import { THICK, WAVE, WRITE, type Veil } from "$lib/veil";
 
-/** Seconds from the first shock until the hammer is thrown. */
+/** Seconds from the first shock until the hammer is thrown, if it is there by then. */
 export const THROW = 1.22;
+/** From here on the name stands. until the throw, other things may be got ready beside it. */
+const STANDS = 0.95;
+/** So long after the sheet was first seen it breaks, with the hammer or without. */
+const LAST = 4.2;
 const NAME = ["Theme", "quake"];
 const K = 46;
 const EM = 300; // how many dots high a letter is kept. these are larger on the screen than the headline
@@ -139,11 +143,22 @@ const ease = (a: number, b: number, x: number) => {
 };
 
 export type Quake = Awaited<ReturnType<typeof raise>>;
+/** Gets the line's way into the name ready, and nothing else. What the sheet breaks into comes after, with more(). */
 export async function raise(veil: Veil, font: string, painting: string) {
   const canvas = veil.el.lastElementChild as HTMLCanvasElement;
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, powerPreference: "high-performance" });
   if (!gl?.getExtension("EXT_color_buffer_float")) return null;
   gl.getExtension("OES_texture_float_linear");
+  canvas.style.visibility = "hidden";
+  // these are built beside the page while the letters are worked out
+  const flat = FULL.replace(".5-a_pos.y*.5", ".5+a_pos.y*.5"); // v_uv runs down the page everywhere, and so do the rows of the field
+  const [wire, glyph, scene] = [program(gl, flat, WIRE), program(gl, GLYPH_V, GLYPH_F), program(gl, FULL, SCENE)];
+  begun(gl, { rank: 0 });
+  const img = new Image();
+  img.src = painting;
+  const seen = img.decode();
+  seen.catch(() => {});
+  await document.fonts.load(font.replace("$", "99px"), NAME.join(""));
   const [w, h] = [veil.el.clientWidth, veil.el.clientHeight];
   let dpr = Math.min(devicePixelRatio, 2, Math.sqrt(4.2e6 / (w * h)));
   const ground = getComputedStyle(canvas.parentElement!).getPropertyValue("--sheet").trim();
@@ -198,18 +213,14 @@ export async function raise(veil: Veil, font: string, painting: string) {
     gl.bindTexture(gl.TEXTURE_2D, atlas);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, c.x, 0, c.w, c.h, gl.RED, gl.FLOAT, d);
   }
-  const img = new Image();
-  img.src = painting;
-  await img.decode();
+  await seen;
   const paint = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, paint);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
   gl.generateMipmap(gl.TEXTURE_2D);
   soft(gl.LINEAR_MIPMAP_LINEAR);
 
-  // v_uv runs down the page everywhere, and so do the rows of the field
-  const flat = FULL.replace(".5-a_pos.y*.5", ".5+a_pos.y*.5");
-  const [wire, glyph, scene, shard] = [program(gl, flat, WIRE), program(gl, GLYPH_V, GLYPH_F), program(gl, FULL, SCENE), program(gl, SHARD_V, SHARD_F)];
+  let shard: ReturnType<typeof program>;
   const all = mesh(gl, [2]).fill(new Float32Array([-1, -1, 3, -1, -1, 3]));
   const quads = mesh(gl, [4, 4, 4, 4], { each: true, usage: gl.DYNAMIC_DRAW });
   const bits = mesh(gl, [2, 2, 1, 4]);
@@ -239,7 +250,7 @@ export async function raise(veil: Veil, font: string, painting: string) {
       // it shoots up past its height, comes back and shivers until it stands
       const up = a <= 0 ? 0 : 1 - Math.exp(-a * 7.2) * (Math.cos(a * 15) - 0.1 * Math.sin(a * 15));
       // and once more when the hammer is about to come
-      const shiver = a <= 0 ? 0 : Math.exp(-a * 3.4) + 0.16 * ease(THROW - 0.1, THROW + 0.35, q);
+      const shiver = a <= 0 ? 0 : Math.exp(-a * 3.4) + 0.16 * ease(sent - 0.1, sent + 0.35, q) + 0.035 * ease(THROW, THROW + 1, Math.min(q, sent));
       data.set([l.x, l.y, l.mid, 0, -l.c.l * k, -l.c.t * k, l.c.w * k, l.c.h * k, l.c.x / W, 0, l.c.w / W, l.c.h / H, up, 1 + (1 - up) * 0.16, l.turn * shiver * Math.cos(a * 17), shiver * Math.sin(a * 61 + i) * em * 0.018], i * 16);
     });
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo);
@@ -256,7 +267,7 @@ export async function raise(veil: Veil, font: string, painting: string) {
     gl!.disable(gl!.BLEND);
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
     gl!.viewport(0, 0, canvas.width, canvas.height);
-    scene({ u_f: sheet, u_paint: paint, u_size: [w, h], u_from: from, u_ground: tone, u_shade: coming, u_half: em * (lines.length > 1 ? 0.95 : 0.5), u_em: em, u_q: q, u_sec: sec, u_dark: dark, u_px: w / canvas.width, u_grow: 0.03 * ease(0.1, 0.5, q), u_gleam: -0.3 + 1.7 * ease(0.55, 1.45, q) });
+    scene({ u_f: sheet, u_paint: paint, u_size: [w, h], u_from: from, u_ground: tone, u_shade: coming, u_half: em * (lines.length > 1 ? 0.95 : 0.5), u_em: em, u_q: q, u_sec: sec, u_dark: dark, u_px: w / canvas.width, u_grow: 0.03 * ease(0.1, 0.5, q), u_gleam: -0.3 + 1.7 * ease(0.55, 1.45, q < 1.6 ? q : 0.5 + ((q - 1.6) % 1.5)) });
     all.draw();
   }
   const keep = () => (gl!.bindTexture(gl!.TEXTURE_2D, still), gl!.copyTexSubImage2D(gl!.TEXTURE_2D, 0, 0, 0, 0, 0, canvas.width, canvas.height));
@@ -270,12 +281,34 @@ export async function raise(veil: Veil, font: string, painting: string) {
     gl!.disable(gl!.BLEND);
   }
   const free = () => gl!.getExtension("WEBGL_lose_context")?.loseContext();
+  // since the first shock, since the line began, the last picture, since the sheet broke, when the hammer was sent
+  let [q, sec, last, broke, sent] = [0, 0, 0, -1, 1e9];
+  let whole = false; // it can break
+  let on = false;
   await compiled(gl, { rank: 0 });
-  await gently(gl, () => (paintName(0.3, 0, [0, 0, 0]), keep(), bits.fill(pieces(w, h, w / 2, h / 2)), paintBits(0.1, w / 2, h / 2)), { rank: 0 });
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  await gently(gl, () => paintName(0.3, 0, [0, 0, 0]), { rank: 0 });
+  /** What is left to get ready. */
+  async function more(rank: () => number) {
+    shard = program(gl!, SHARD_V, SHARD_F);
+    await compiled(gl!, { rank });
+    // drawn into nothing: the name is on the canvas by now. the pieces go onto the same kind of picture as later
+    const [x, y] = [w / 2, h / 2];
+    await gently(gl!, () => {
+      if (broke >= 0) return;
+      bits.fill(pieces(w, h, x, y));
+      gl!.enable(gl!.SCISSOR_TEST);
+      gl!.scissor(0, 0, 1, 1);
+      gl!.viewport(0, 0, canvas.width, canvas.height);
+      gl!.enable(gl!.BLEND);
+      gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
+      shard({ u_was: still, u_size: [w, h], u_hit: [x, y], u_t: 0.1, u_cast: 1, u_dark: dark, u_edge: 2.2 * dpr });
+      bits.draw();
+      gl!.disable(gl!.BLEND);
+      gl!.disable(gl!.SCISSOR_TEST);
+    }, { rank });
+    whole = true;
+  }
 
-  let [q, sec, last, broke] = [0, 0, 0, -1];
   let [x, y] = [0, 0];
   let coming = [0, 0, 0];
   let frame = 0;
@@ -283,6 +316,7 @@ export async function raise(veil: Veil, font: string, painting: string) {
   let slow = 0;
   function strike(px: number, py: number) {
     if (broke >= 0 || !veil.up) return;
+    if (!whole) return away();
     [x, y, broke] = [px, py, 0];
     paintName(q, sec, coming);
     keep();
@@ -290,8 +324,15 @@ export async function raise(veil: Veil, font: string, painting: string) {
     // from now on the page is there to be used
     veil.el.style.background = "none";
     veil.el.style.pointerEvents = "none";
-    (veil.el.firstElementChild as HTMLElement).style.display = "none";
+    veil.wipe();
     paintBits(0, x, y);
+  }
+  // somebody was faster than the pieces
+  function away() {
+    broke = 0;
+    cancelAnimationFrame(frame);
+    veil.el.style.pointerEvents = "none";
+    veil.el.animate({ opacity: 0 }, { duration: 260, fill: "forwards" }).finished.then(end, end);
   }
   function end() {
     cancelAnimationFrame(frame);
@@ -299,14 +340,16 @@ export async function raise(veil: Veil, font: string, painting: string) {
     free();
     over();
   }
-  /** Goes on from the line. thrown: now the hammer has to set off. gone: nothing is left of it. skipped: somebody wants to get on. */
-  function begin({ thrown, gone, skipped }: { thrown: () => void; gone: () => void; skipped: () => void }) {
+  /** Goes on from the line. ready: the hammer is there. thrown: now it has to set off; if it can't, the next shock breaks the sheet. gone: nothing is left of it. skipped: somebody wants to get on. */
+  function begin({ ready, thrown, broken, gone, skipped }: { ready: () => boolean; thrown: () => boolean; broken: () => void; gone: () => void; skipped: () => void }) {
     over = gone;
-    let sent = false;
+    on = true;
+    canvas.style.visibility = "";
+    let alone = false;
     sec = veil.take((px, py) => {
       // somebody does not wait for the hammer: it breaks where they press
       if (broke >= 0) return;
-      sent = true;
+      sent = Math.min(sent, q);
       skipped();
       strike(px < 0 ? w / 2 : px, py < 0 ? h / 2 : py);
     });
@@ -325,11 +368,15 @@ export async function raise(veil: Veil, font: string, painting: string) {
         paintBits(broke, x, y);
       } else {
         paintName(q, sec, coming);
-        if (q >= THROW && !sent) (sent = true), thrown();
+        if (q >= THROW && sent > q && (ready() || veil.t > LAST)) (sent = q), (alone = !thrown());
+        // nothing came. then it is the quake itself that breaks it
+        if (alone && q > sent + 0.34) broken(), strike(w * 0.56, h * 0.5);
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
-  return { begin, strike, shade: (px: number, py: number, dim: number) => void (coming = [px, py, dim]), free, end, get broken() { return broke >= 0; } };
+  return { begin, strike, shade: (px: number, py: number, dim: number) => void (coming = [px, py, dim]), free, end, more,
+    /** It moves fast now, and nothing may get in between. */
+    get busy() { return on ? broke >= 0 || sent < 1e9 || q < STANDS : veil.t > WRITE - 0.15; } };
 }
