@@ -76,7 +76,7 @@
       const low = foot.getBoundingClientRect().bottom - o.top - letters[0]!.y;
       foot.remove();
       for (const l of letters) l.oy = low;
-      hot.resize(o.width, Math.min(o.height, h.bottom - o.top + em * 0.9), em, Math.min(devicePixelRatio, o.width < 600 ? 3 : 2) * share);
+      hot.resize(o.width, Math.round(Math.min(o.height, h.bottom - o.top + em * 0.9)), em, Math.min(devicePixelRatio, o.width < 600 ? 3 : 2) * share);
     }
     // measured where it lands, not where it happens to be on the way down
     const was = thing.style.transform;

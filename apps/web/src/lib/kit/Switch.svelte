@@ -1,14 +1,16 @@
 <script lang="ts">
-  // the theme switch: a stone ball in a groove, in the light by day and with the light behind it by night. press it and the effect
-  // plays; or take the ball across yourself, and the page goes with it. it is in front of every effect and goes exactly as far as it does
+  // the theme switch: a ball in a brass ring, ivory on one side and black on the other (tools/header). press it and the effect plays;
+  // or roll it over yourself, and the page goes with it. it is in front of every effect and goes exactly as far as it does
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
-  import { AIR, draw, GO, H, W } from "$lib/ball";
+  import { turn } from "$themequake/core/queue.js";
+  import { show, strip } from "$lib/frames";
   import { stage } from "$lib/stage.svelte";
 
+  const GO = 32; // how far a finger takes it from one side to the other
   let el: HTMLButtonElement;
   let pic: HTMLCanvasElement;
-  let drawn = $state(false);
+  let moving = $state(false);
   let over = $state(false);
   let down = $state(false);
   let carried = $state<number | null>(null);
@@ -16,38 +18,45 @@
   let dragged = false;
   // it leans the way it is about to go
   const live = $derived(stage.running || stage.held);
-  const to = $derived(carried ?? (live ? stage.x : Math.abs(stage.x - (over ? 0.07 : 0))));
+  const to = $derived(carried ?? (live ? stage.x : Math.abs(stage.x - (over && !carried ? 0.14 : 0))));
 
+  // in the strip day is picture 2 and night picture 27. what lies outside is for when it rolls a little too far
+  const MANY = 30, DAY = 2, WAY = 25;
   let g: CanvasRenderingContext2D | null = null;
-  let at = 0, speed = 0, press = 0, last = 0, frame = 0;
+  let img: HTMLImageElement | null = null;
+  let at = 0, speed = 0, last = 0, frame = 0;
   function tick(now: number) {
     const s = Math.min(0.032, (now - last) / 1000 || 0.016);
     last = now;
-    if (calm()) (at = to), (speed = 0), (press = +down);
-    else {
-      // a ball on a spring. at the end of the groove it knocks and comes back a little
+    if (calm()) (at = to), (speed = 0);
+    else
       for (let i = 0; i < 4; i++) {
-        speed += ((to - at) * 420 - speed * 30) * (s / 4);
+        // a heavy ball in a ring: it rolls a little too far and comes back
+        speed += ((to - at) * 300 - speed * 19) * (s / 4);
         at += speed * (s / 4);
-        if (at < 0) (at = 0), (speed *= -0.35);
-        if (at > 1) (at = 1), (speed *= -0.35);
       }
-      press += (+down - press) * Math.min(1, s * 24);
-    }
-    const still = Math.abs(to - at) < 0.0005 && Math.abs(speed) < 0.005 && Math.abs(+down - press) < 0.01;
-    if (still) (at = to), (press = +down);
-    draw(g!, Math.min(3, Math.max(2, devicePixelRatio)), at, press);
-    drawn = true;
+    const still = Math.abs(to - at) < 0.001 && Math.abs(speed) < 0.01;
+    if (still) at = to;
+    show(g!, img!, MANY, DAY + at * WAY);
+    // lying still it is the finer photograph underneath
+    moving = !still || (at > 0 && at < 1);
     frame = still ? 0 : requestAnimationFrame(tick);
   }
   $effect(() => {
-    void [to, down];
-    if (g && !frame) (last = performance.now()), (frame = requestAnimationFrame(tick));
+    void to;
+    if (img && !frame) (last = performance.now()), (frame = requestAnimationFrame(tick));
   });
+  const fetch = () =>
+    strip("ball").then((i) => {
+      if (img) return;
+      img = i;
+      at = Math.round(stage.x);
+      (last = performance.now()), (frame ||= requestAnimationFrame(tick));
+    }, () => {});
   onMount(() => {
     g = pic.getContext("2d");
     at = to;
-    if (g) tick(performance.now());
+    turn(fetch, 2);
     return () => cancelAnimationFrame(frame);
   });
 
@@ -79,41 +88,56 @@
 <svelte:window onpointerup={leave} onpointercancel={leave} />
 <button
   bind:this={el}
-  class:drawn
+  class:moving
+  class:down
   type="button"
   data-switch
   data-themequake
   aria-label="Switch between light and dark"
-  title="{stage.e.name}. Press it, or drag the ball"
-  style="--w: {W}px; --h: {H}px; --air: {AIR}px"
+  title="{stage.e.name}. Press it, or roll the ball"
   onclick={hit}
   onpointerdown={take}
   onpointermove={move}
-  onpointerenter={(ev) => (over = ev.pointerType === "mouse")}
+  onpointerenter={(ev) => ((over = ev.pointerType === "mouse"), fetch())}
   onpointerleave={() => (over = false)}><canvas bind:this={pic} aria-hidden="true"></canvas></button>
 
 <style>
   button {
     position: relative;
     flex: none;
-    width: var(--w);
-    height: var(--h);
-    border-radius: var(--h);
-    background: #d9d3c1;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
   }
-  :global(.dark) button {
-    background: #12120f;
-  }
-  button.drawn {
-    background: none;
-  }
+  button::before,
   canvas {
+    content: "";
     position: absolute;
-    inset: calc(var(--air) * -1);
-    width: calc(100% + var(--air) * 2);
-    height: calc(100% + var(--air) * 2);
+    inset: -12px;
+    width: 64px;
+    height: 64px;
+    background: center / 100% 100% no-repeat;
     pointer-events: none;
+    transition: scale 0.4s var(--spring);
+  }
+  button::before {
+    background-image: image-set(url("/page/header/ball-day.webp") 2x, url("/page/header/ball-day-3x.webp") 3x);
+  }
+  :global(.dark) button::before {
+    background-image: image-set(url("/page/header/ball-night.webp") 2x, url("/page/header/ball-night-3x.webp") 3x);
+  }
+  canvas,
+  .moving::before {
+    visibility: hidden;
+  }
+  .moving canvas {
+    visibility: visible;
+  }
+  .down::before,
+  .down canvas {
+    scale: 0.95;
+    transition-duration: 0.1s;
   }
 </style>

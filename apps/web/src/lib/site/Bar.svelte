@@ -7,7 +7,7 @@
 
   // another page brings its own switch
   let { at, children }: { at?: "switches"; children?: Snippet } = $props();
-  let wide = $state(76);
+  let wide = $state(40);
   // over the opening it is only words. once the page has moved, it gets a ground of its own, so nothing runs into it
   let mark: HTMLElement;
   let solid = $state(false);
@@ -26,7 +26,7 @@
     <a href="/switches" aria-current={at ? "page" : undefined}>Switches</a>
   </nav>
   <a class="brand serif" href="/"><Logo size={24} />Themequake</a>
-  <div class="code" style:margin-right="{wide + 10}px"><Stars /></div>
+  <div class="code" style:margin-right="{wide + 14}px"><Stars /></div>
 </header>
 <div class="theme" bind:clientWidth={wide}>{#if children}{@render children()}{:else}<Switch />{/if}</div>
 
