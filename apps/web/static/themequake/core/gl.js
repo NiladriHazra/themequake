@@ -1,5 +1,7 @@
 // the drawing kit. one canvas and one context for every effect, drawn in high dynamic range so light can be brighter than white
 
+import { turn } from "./queue.js";
+
 export const sat = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ss = (a, b, x) => {
@@ -71,17 +73,17 @@ export const solid = (gl, vs, fs) => program(gl, HEAD + PROJ + vs, HEAD + "out v
 const FS = (body) => `#version 300 es
 precision highp float; precision highp sampler2D; in vec2 v_uv; out vec4 o; ${body}`;
 
-// programs the browser is still compiling. it does that beside the page, as long as nobody asks for the result too early
+// shaders that are asked for but not ready yet. they are only noted down at first: building them is the queue's work
 const making = new WeakMap();
 const rest = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Waits for the graphics card to finish without holding up the page, and says how long that took. */
-export function through(gl, exact) {
+export function through(gl, exact, most = 400) {
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
   gl.flush();
   return new Promise((done) => {
     const look = () => {
       const ms = performance.now() - from;
-      if (ms < 400 && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
+      if (ms < most && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
       gl.deleteSync(sync);
       pipe?.port1.close();
       done(ms);
@@ -92,33 +94,114 @@ export function through(gl, exact) {
   });
 }
 
-/** Waits until every shader asked for so far is compiled, without holding up the page. */
-export async function compiled(gl) {
-  const set = making.get(gl);
+/**
+ * Gets every shader asked for so far built without holding up the page. The browser does that beside it, but an answer from a busy
+ * graphics card takes as long as all it still has to do, so nothing is asked before everything is there.
+ * only: just these, and what every effect needs. rank and tag: its place in the queue.
+ */
+export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
+  const list = [...(making.get(gl) || [])].filter((one) => !only || one.common || only.includes(one));
+  // somebody in more of a hurry may get them built first
+  if (list.length) await Promise.race([Promise.all(list.map((one) => one.done)), turn(() => build(gl, list), rank, tag)]);
+}
+async function build(gl, list) {
+  for (const one of list) one.start();
+  gl.flush();
   const ext = gl.getExtension("KHR_parallel_shader_compile");
-  for (const one of set || []) {
-    while (ext && !gl.isContextLost() && !gl.getProgramParameter(one.p, ext.COMPLETION_STATUS_KHR)) await rest(8);
-    // asked while the card is busy with something else, even a short answer is a long wait
-    await through(gl);
-    if (set.has(one)) one.read();
+  for (const one of list) while (ext && !gl.isContextLost() && !one.linked(ext)) await rest(12);
+  await through(gl, false, 5000);
+  for (const [i, one] of list.entries()) {
+    if (gl.isContextLost()) return;
+    one.ask();
+    if (i % 5 === 4) await rest(0);
   }
 }
 
-/** Programs that have not drawn anything yet. The graphics card only gets one ready for real at its first picture. */
+/**
+ * The first time a shader draws, the graphics card stops for everything else until it has it ready, the page included: nothing for a
+ * small one, half a second for a big one. Once for every way of drawing with it. So this draws the same picture over and over with
+ * one new shader more each time, and the page gets its frames in between.
+ */
+const known = new WeakMap();
+export async function gently(gl, paint, { rank = 0, tag = null, stop = () => false } = {}) {
+  if (!known.has(gl)) known.set(gl, new Map());
+  const seen = known.get(gl);
+  let few = 4;
+  for (let more = true, n = 0; more && n < 40 && !stop() && !gl.isContextLost(); n++) {
+    await turn(async () => {
+      more = false;
+      if (stop() || gl.isContextLost()) return;
+      // a big one goes alone, small ones a few at a time, and more of them as long as that is quick
+      let room = few, mode = "";
+      const names = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"];
+      gl.blendFunc = (a, b) => ((mode = `${a},${b}`), WebGL2RenderingContext.prototype.blendFunc.call(gl, a, b));
+      for (const name of names)
+        gl[name] = (...a) => {
+          const p = gl.getParameter(gl.CURRENT_PROGRAM), to = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+          const key = `${kinds.get(to) || (to ? "picture" : "screen")} ${gl.isEnabled(gl.BLEND) ? mode : ""}`;
+          if (!seen.has(p)) seen.set(p, new Set());
+          if (!seen.get(p).has(key)) {
+            const cost = weight.get(p) > 7000 ? few : 1;
+            if (room < cost) return void (more = true);
+            room -= cost;
+            seen.get(p).add(key);
+          }
+          WebGL2RenderingContext.prototype[name].apply(gl, a);
+        };
+      try {
+        paint();
+      } finally {
+        for (const name of [...names, "blendFunc"]) delete gl[name];
+      }
+      few = (await through(gl, false, 5000)) < 20 ? few * 2 : 4;
+    }, rank, tag);
+  }
+}
+// what a shader draws into is part of how it is got ready
+const kinds = new WeakMap();
+/** Says that this is a place where every dot is drawn several times over. */
+export const manifold = (fbo) => kinds.set(fbo, "many");
+const weight = new WeakMap();
+
+/** Programs that have not drawn anything yet. */
 export const unused = new Set();
 
+// what every effect needs belongs to none of them
+let common = false;
+/** Shaders asked for in here are got ready with whichever effect comes first. */
+export const shared = (make) => {
+  const was = common;
+  common = true;
+  try {
+    return make();
+  } finally {
+    common = was;
+  }
+};
+
+const many = new WeakMap();
+/** How many samples a dot can have at most. Asked once: an answer from a busy graphics card takes a while. */
+export const samples = (gl) => many.get(gl) ?? (many.set(gl, gl.getParameter(gl.MAX_SAMPLES)), many.get(gl));
+
 export function program(gl, vs, fs) {
-  const p = gl.createProgram();
-  const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-    return s;
-  });
-  gl.linkProgram(p);
-  let info = null;
-  const read = () => {
+  let p = null, parts, info = null, tell;
+  const start = () => {
+    if (p) return p;
+    p = gl.createProgram();
+    parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      return s;
+    });
+    gl.linkProgram(p);
+    weight.set(p, fs.length);
+    return p;
+  };
+  const ask = () => {
+    if (info) return tell();
+    start();
     making.get(gl).delete(me);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p));
     info = {};
@@ -127,13 +210,14 @@ export function program(gl, vs, fs) {
       const u = gl.getActiveUniform(p, i);
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
+    tell();
   };
-  const me = { p, read };
+  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) };
   if (!making.has(gl)) making.set(gl, new Set());
   making.get(gl).add(me);
   unused.add(me);
   return (values) => {
-    if (!info) read();
+    if (!info) ask();
     unused.delete(me);
     gl.useProgram(p);
     let unit = 0;
@@ -240,6 +324,9 @@ let kit = null;
 export const away = () => kit?.canvas.remove();
 export function stage() {
   if (kit && !kit.gl.isContextLost()) return kit;
+  return shared(open);
+}
+function open() {
   const canvas = document.createElement("canvas");
   canvas.dataset.themequake = "";
   canvas.setAttribute("aria-hidden", "true");
@@ -303,7 +390,7 @@ export function fit(k, w, h, dpr, solid, loose, scale = 1) {
   k.sets.set(key, set);
   if (solid && !set.ms) {
     // the same for every size on this screen: another number would mean getting every shader ready again
-    const n = Math.min(innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2 > 3.2e6 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES));
+    const n = Math.min(innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2 > 3.2e6 ? 2 : 4, samples(gl));
     const fbo = gl.createFramebuffer();
     const rb = [gl.createRenderbuffer(), gl.createRenderbuffer()];
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -312,6 +399,7 @@ export function fit(k, w, h, dpr, solid, loose, scale = 1) {
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, W, H);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, rb[i]);
     });
+    manifold(fbo);
     set.ms = { fbo, rb };
   }
   Object.assign(k, { W, H, OW, OH, w, h, dpr, chain: set.chain, side: set.side, ms: solid ? set.ms : null });

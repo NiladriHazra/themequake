@@ -1,8 +1,8 @@
 // the sculpting kit. a model is a shape written as a distance, plus what each part is made of. this lights it like a studio shot
-import { HEAD, program, target } from "./gl.js";
+import { HEAD, program, shared, target } from "./gl.js";
 
 const KIT = `
-uniform vec4 u_rect,u_fine; uniform sampler2D u_rough; uniform vec3 u_at,u_m0,u_m1,u_m2,u_rim,u_bg; uniform float u_k,u_j[32],u_mode,u_R,u_alpha,u_floor;
+uniform vec4 u_rect,u_fine; uniform sampler2D u_rough; uniform vec3 u_at,u_m0,u_m1,u_m2,u_rim,u_bg; uniform float u_k,u_j[32],u_R,u_alpha,u_floor;
 // nothing, in a way no compiler can see through: it keeps loops as loops. unrolled, every turn is another copy of the whole model to get ready
 #define NIL min(0,int(u_R))
 struct Skin{ vec3 c; float rough,metal,fuzz,coat; vec3 glow; };
@@ -17,9 +17,10 @@ float rod(vec3 p,float r,float h){ vec2 q=vec2(length(p.xz)-r,abs(p.y)-h); retur
 vec2 U(vec2 a,vec2 b){ return a.x<b.x?a:b; }
 vec2 mul(vec2 p,float a){ float c=cos(a),s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }
 float hash(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0,1);
-  return mix(mix(mix(hash(i),hash(i+e.yxx),f.x),mix(hash(i+e.xyx),hash(i+e.yyx),f.x),f.y),mix(mix(hash(i+e.xxy),hash(i+e.yxy),f.x),mix(hash(i+e.xyy),hash(i+1.),f.x),f.y),f.z); }
-float fbm(vec3 p){ return vn(p)*.5+vn(p*2.03+7.)*.27+vn(p*4.1+3.)*.15+vn(p*8.3)*.08; }
+// all eight corners at once
+float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 x=fract((i.x+vec4(0,1,0,1))*.3183099+.1)*17.,y=fract((i.y+vec4(0,0,1,1))*.3183099+.1)*17.; vec2 z=fract((i.z+vec2(0,1))*.3183099+.1)*17.;
+  vec4 a=fract(x*y*z.x*(x+y+z.x)),b=fract(x*y*z.y*(x+y+z.y)),m=mix(vec4(a.xz,b.xz),vec4(a.yw,b.yw),f.x); return mix(mix(m.x,m.y,f.y),mix(m.z,m.w,f.y),f.z); }
+float fbm(vec3 p){ float s=0.; for(int i=NIL;i<4;i++) s+=vn(i<1?p:i<2?p*2.03+7.:i<3?p*4.1+3.:p*8.3)*(i<1?.5:i<2?.27:i<3?.15:.08); return s; }
 `;
 const BALD = `const float u_hair=0.; vec4 hair(float m,vec3 p){ return vec4(0); }\n`;
 const OUTER = `vec2 skirt(vec3 p){ vec2 m=map(p); if(u_hair>0.&&m.x<.22) m.x-=hair(m.y,p).w; return m; }\n`;
@@ -29,9 +30,6 @@ float pane(vec3 r,vec3 b,vec2 s,float w){ vec3 t=normalize(cross(vec3(0,1,0),b))
 vec3 studio(vec3 r,float k){ float w=.03+k*1.1,f=1./(1.+k*2.4); vec3 c=mix(vec3(.10,.10,.115),vec3(.62,.65,.7),ss(-.9,.9,r.y+.15*r.z));
   c+=vec3(1.,.97,.92)*3.6*f*pane(r,normalize(vec3(-.55,.75,.62)),vec2(.62,.42),w); c+=vec3(.86,.93,1.)*2.6*f*pane(r,normalize(vec3(.93,.18,.18)),vec2(.16,.9),w); c+=vec3(1.)*.9*f*pane(r,normalize(vec3(-.9,-.05,-.35)),vec2(.14,.8),w);
   return c+u_rim*ss(.2,-.8,r.z)*.7; }
-// the soft shadow. hair can do with half the steps
-float shade(vec3 p,vec3 l,bool fur){ float s=1.,t=fur?.05:.03; for(int i=NIL;i<18;i++){ float h=map(p+l*t).x; s=min(s,.5+.5*h/(.13*t)); t+=clamp(h,fur?.05:.025,fur?.3:.16); if(s<0.||t>(fur?1.4:2.)||(fur&&i==8)) break; } s=max(s,0.); return s*s*(3.-2.*s); }
-float near(vec3 p,vec3 n){ float o=0.,k=1.; for(int i=1+NIL;i<5;i++){ float h=.055*float(i); o+=(h-map(p+n*h).x)*k; k*=.72; } return sat(1.-2.1*o); }
 vec3 slope(vec3 p,float e){ vec3 n=vec3(0); for(int i=NIL;i<4;i++){ vec3 k=.5773*(2.*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.); n+=k*map(p+k*e*1.7321).x; } return normalize(n); }
 vec3 lit(vec3 n,vec3 rd,mat3 M,Skin s,float sh,float ao){
   vec3 L=normalize(vec3(-.5,.72,.62)),wn=M*n,v=-(M*rd),r=reflect(-v,wn); float nv=max(dot(wn,v),0.);
@@ -56,15 +54,19 @@ vec4 fluff(vec3 p,vec3 n,vec3 D,mat3 M,float m,float cw,vec4 hr,Skin s,float sh,
     if(a>.97||h<=.02) break; q+=D*st*(.85+.3*hash(q*517.)); }
   return vec4(sum,a); }
 void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat3(u_m0,u_m1,u_m2); float px=2./u_size.y/u_px/u_k;
-  if(u_mode>.5){ // what falls on the paper, or on the table under it
+#if PASS==1
+  { // what falls on the paper, or on the table under it
     vec3 L=normalize(u_floor>.5?vec3(-.42,1.,.25):vec3(-.34,.62,.8)); vec3 g;
     if(u_floor>.5){ vec3 rd=normalize(vec3(q,-E)); float fy=u_at.y-u_k*u_floor; float y=q.y-fy; g=vec3(q.x,fy,-(y)*3.2+u_at.z); if(abs(y)>1.) discard; }
     else g=vec3(q,0.);
     vec3 a=(g-u_at)/u_k*M,l=L*M; float s=1.,t=.02,far=length(a)+u_R; for(int i=NIL;i<26;i++){ float h=map(a+l*t).x; s=min(s,.5+.5*h/(.02+.2*t)); t+=clamp(h,.035,.3); if(s<.01||t>far) break; } s=max(s,0.);
-    float k=1.-s*s*(3.-2.*s); if(u_floor>.5){ float c=1.-ss(0.,.34,map(a+vec3(0,.02,0)*M).x); k=max(k*.72,c*.95)*exp(-dot(a.xz,a.xz)*.35); } o=vec4(0.,0.,0.,k*(u_floor>.5?.42:.36)*u_alpha); return; }
+    float k=1.-s*s*(3.-2.*s); if(u_floor>.5){ float c=1.-ss(0.,.34,map(a+vec3(0,.02,0)*M).x); k=max(k*.72,c*.95)*exp(-dot(a.xz,a.xz)*.35); } o=vec4(0.,0.,0.,k*(u_floor>.5?.42:.36)*u_alpha); }
+#else
   vec3 O=(ro-u_at)/u_k*M,D=normalize(vec3(q,-E))*M; float b=dot(O,D),h=b*b-dot(O,O)+u_R*u_R,cw=px;
   // the first go is a rough one: thick rays that only find out where to start looking, and where there is nothing at all
-  if(u_mode<-.5){ float R=cw*1.1,H=(u_R+R)*(u_R+R)-u_R*u_R+h; if(H<0.) discard; H=sqrt(H); float d=max(-b-H,0.),f=-b+H; for(int i=NIL;i<60;i++){ float x=skirt(O+D*d).x; if(x<R){ o=vec4(max(d-R*.3,.01),0.,0.,1.); return; } d+=x*.8; if(d>f) discard; } o=vec4(d,0.,0.,1.); return; }
+#if PASS==2
+  { float R=cw*1.1,H=(u_R+R)*(u_R+R)-u_R*u_R+h; if(H<0.) discard; H=sqrt(H); float d=max(-b-H,0.),f=-b+H; for(int i=NIL;i<60;i++){ float x=skirt(O+D*d).x; if(x<R){ o=vec4(max(d-R*.3,.01),0.,0.,1.); return; } d+=x*.8; if(d>f) discard; } o=vec4(d,0.,0.,1.); return; }
+#else
   float from=texelFetch(u_rough,ivec2(clamp((v_px-u_fine.xy)*u_fine.zw,vec2(0.),vec2(159.))),0).r; if(from<=0.||h<0.) discard; h=sqrt(h);
   float d=max(-b-h,from),far=-b+h,best=1e3,bd=d; vec2 m=vec2(1.); bool hit=false,end=false;
   // when nothing was hit it goes back once to where it came nearest. every place that asks for the shape is a whole copy of it, so there are as few as can be
@@ -73,11 +75,21 @@ void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat
   a*=u_alpha; vec4 f=vec4(0); vec3 c=vec3(0);
   // the hair first, then the skin where the hair lets it through. both go through the same lines
   for(int go=u_hair>0.?NIL:1;go<2;go++){ vec3 p=O+D*d; vec4 hr=u_hair>0.?hair(m.y,p):vec4(0); bool fur=go==0&&hr.w>.004; if(go==0&&!fur) continue;
-    vec3 n=slope(p,fur?max(cw,.004):max(cw*.9,.0011)); Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); skin(m.y,p,n,s); vec3 N=fur?n:normalize(n); float sh=shade(p+N*(fur?.02:.012),normalize(vec3(-.5,.72,.62))*M,fur),ao=near(fur?p-N*hr.w*.5:p,N);
+    // which way it faces, then how deep it lies, then the soft shadow, for which hair can do with half the steps. one after the other in one loop: the shape stands in it only once
+    Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); vec3 n=vec3(0),N=n,l=normalize(vec3(-.5,.72,.62))*M,at; float e1=fur?max(cw,.004):max(cw*.9,.0011),ao=0.,w=1.,sh=1.,t=fur?.05:.03;
+    for(int i=NIL;i<26;i++){ vec3 k=.5773*(2.*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.); float r=.055*float(i-3);
+      at=i<4?p+k*e1*1.7321:i<8?(fur?p-N*hr.w*.5:p)+N*r:p+N*(fur?.02:.012)+l*t; float h=map(at).x;
+      if(i<4){ n+=k*h; if(i==3){ n=normalize(n); skin(m.y,p,n,s); N=fur?n:normalize(n); } }
+      else if(i<8){ ao+=(r-h)*w; w*=.72; }
+      else{ sh=min(sh,.5+.5*h/(.13*t)); t+=clamp(h,fur?.05:.025,fur?.3:.16); if(sh<0.||t>(fur?1.4:2.)||(fur&&i==16)) break; } }
+    ao=sat(1.-2.1*ao); sh=max(sh,0.); sh=sh*sh*(3.-2.*sh);
     if(!fur){ if(f.a>0.&&hr.w>.004) s.c*=.3; c=CLEARLY lit(N,D,M,s,sh,ao); break; }
     f=fluff(p,N,D,M,m.y,cw,hr,s,sh,ao); if(f.a>.8) f/=f.a; f.a=max(f.a,1e-5); float e=d; vec2 k=vec2(1e3,0.); if(f.a<.97) for(int i=NIL;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; }
     if(k.x>=cw*.6){ o=vec4(max(f.rgb,0.),f.a)*a; return; } d=e; m=k; }
-  o=vec4(max(f.rgb+c*(1.-f.a),0.),1.)*a; }`;
+  o=vec4(max(f.rgb+c*(1.-f.a),0.),1.)*a;
+#endif
+#endif
+}`;
 // see-through things look at whatever is behind them. on the page that is the page
 const CLEAR = `
 vec3 behind(vec2 q,vec3 r){ if(u_bg.x<0.) return next(toP(q)); return u_bg*(.8+.35*ss(-1.,1.,q.y))+vec3(1.)*.5*ss(.3,.95,r.y); }
@@ -118,8 +130,8 @@ function room(gl) {
     rooms.set(gl, {
       none: none.tex,
       count: 0,
-      lay: program(gl, HEAD + V, LAY),
-      sweep: program(gl, HEAD + V, SWEEP),
+      lay: shared(() => program(gl, HEAD + V, LAY)),
+      sweep: shared(() => program(gl, HEAD + V, SWEEP)),
       // grows when it has to and is shared by every model
       get(id, w, h) {
         const t = made[id];
@@ -138,7 +150,9 @@ export function sculpt(gl, model) {
   const [front, back] = LIGHT.split("void main(){");
   const hair = model.hair ? `const float u_hair=${model.hair.fine.toFixed(1)};${model.hair.comb}` : BALD;
   const clear = /rough=-/.test(model.shape);
-  const ink = program(gl, HEAD + V, `${HEAD}in vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${clear ? CLEAR : ""}void main(){${back.replace("CLEARLY", clear ? "s.rough<0.?clear(p,n,D,M,s,q):" : "")}`);
+  // the shadow, the rough look and the picture itself are three small shaders and not one big one: the page stands still while the graphics
+  // card draws with a shader for the first time, so three short stops with pictures in between are better than a long one
+  const [ink, dim, rough] = [0, 1, 2].map((pass) => program(gl, HEAD + V, `${HEAD}\n#define PASS ${pass}\nin vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${clear ? CLEAR : ""}void main(){${back.replace("CLEARLY", clear ? "s.rough<0.?clear(p,n,D,M,s,q):" : "")}`));
   const back0 = gl.getParameter(gl.FRAMEBUFFER_BINDING);
   const all = room(gl);
   gl.bindFramebuffer(gl.FRAMEBUFFER, back0);
@@ -223,7 +237,7 @@ export function sculpt(gl, model) {
       if (q[2] - q[0] > 1 && q[3] - q[1] > 1) {
         // a shadow is soft, so a small one will do
         const dots = Math.min(dpr, Math.sqrt(26000 / ((q[2] - q[0]) * (q[3] - q[1]))));
-        const s = inside(tag + "shadow", q, [dots, dots], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: dots, u_mode: 1, u_alpha: alpha * shadow, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
+        const s = inside(tag + "shadow", q, [dots, dots], (rect) => (dim({ ...put, u_fill: 1, u_rect: rect, u_px: dots, u_alpha: alpha * shadow, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
         put0((rub) => rub || lay(s, q, 0));
       }
     }
@@ -232,9 +246,9 @@ export function sculpt(gl, model) {
       const [bw, bh] = [q[2] - q[0], q[3] - q[1]];
       if (bw > 1 && bh > 1) {
         const few = Math.min(ROUGH / Math.max(bw, bh), dpr / 4);
-        const first = inside(tag + "rough", q, [few, few], (rect) => (ink({ ...put, u_fill: 1, u_rect: rect, u_px: few, u_mode: -1, u_alpha: 1, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
+        const first = inside(tag + "rough", q, [few, few], (rect) => (rough({ ...put, u_fill: 1, u_rect: rect, u_px: few, u_alpha: 1, u_fine: [0, 0, 0, 0], u_rough: all.none }), quad()));
         // rough rows count from the bottom, page rows from the top
-        const near1 = { u_rough: first.t.tex, u_fine: [q[0], q[3], first.W / bw, -first.H / bh], u_mode: 0, u_alpha: alpha };
+        const near1 = { u_rough: first.t.tex, u_fine: [q[0], q[3], first.W / bw, -first.H / bh], u_alpha: alpha };
         // hair is by far the dearest thing here and soft anyway: fewer points for it leave the rest of the page sharp
         const most = model.hair ? 0.55 + 0.5 * (base.scale || 1) : dpr;
         const dots = Math.min(dpr, most, Math.sqrt((points || fine.now) / (bw * bh)));

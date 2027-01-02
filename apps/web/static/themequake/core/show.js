@@ -1,7 +1,8 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
-import { away, begin, blend, compiled, end, fit, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
+import { held, hold as pause, rush } from "./queue.js";
+import { away, begin, blend, compiled, end, fit, gently, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -145,12 +146,16 @@ let next = null;
 let timer = 0;
 // a page that is being scrolled is left alone: no picture of it, nothing set up. that waits until a hand moves over it again
 let hands = true, wanted = false;
+// the one that is next is the one under the hand, and not just the one on the button
+let meant = false, worn = null;
 const idle = () => !now && hands && !document.hidden;
 const later = (ms = 220) => {
   clearTimeout(timer);
   wanted = true;
-  timer = setTimeout(() => idle() && (window.requestIdleCallback || ((f) => f()))(() => {
+  timer = setTimeout(() => held() ? now || later(300) : idle() && (window.requestIdleCallback || ((f) => f()))(() => {
     if (!idle() || !next) return;
+    // what can be seen goes before a picture of the page for a button that nobody is near
+    if (held() || (walking && !meant)) return later(300);
     wanted = false;
     ahead(origin(null));
   }, { timeout: 900 }), ms);
@@ -158,13 +163,13 @@ const later = (ms = 220) => {
 const ahead = (from) => shoot(!fresh(), false).then((p) => prepare(next.fx, next.opts, p, from, !isDark())).then((d) => d.warm(() => !idle() || d.dead)).then((d) => idle() && !d.dead && d.steady()).catch(() => {});
 
 // effects somebody may press soon, got ready one at a time in quiet moments: files, shaders, and a few moments drawn on a page the size of a stamp
-let line = [], walking = false, rolled = 0;
-const quiet = () => !now && !busy && !document.hidden && performance.now() - rolled > 900;
+let line = [], doing = null, walking = false, rolled = 0;
+const quiet = () => !now && !busy && !held() && !document.hidden && performance.now() - rolled > 900;
 /** Gets these effects ready in quiet moments, first to last. A new list takes the place of the old one. */
 export function early(list) {
   listen();
-  // the one on the button always comes first
-  line = [next, ...list].filter((e) => e && !stage().hot.has(e.fx.id));
+  // under the hand, then what is in sight, then the one on the button
+  line = [meant && next, ...list, next, worn].filter((e, i, all) => e && !stage().hot.has(e.fx.id) && all.findIndex((o) => o?.fx === e.fx) === i);
   if (!walking) (walking = true), walk().finally(() => ((walking = false), rest()));
 }
 // draws a few moments of an effect on a page the size of a stamp. that is when a graphics card gets its shaders ready for real
@@ -176,7 +181,7 @@ async function heat({ fx, opts }, stop, hurry) {
   // handing shaders over holds the page up for a moment, so not while it is moving
   if (stop()) return;
   k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
-  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true });
+  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true, rank: hurry ? 0 : meant && next?.fx === fx ? 1 : 3 });
   await d.warm(stop, false, hurry);
   d.free();
 }
@@ -216,11 +221,14 @@ function rest() {
 async function walk() {
   while (line.length) {
     while (!quiet()) await new Promise((r) => setTimeout(r, 200));
-    const e = line.shift();
+    const was = line, e = (doing = line.shift());
     if (!e || stage().hot.has(e.fx.id)) continue;
     try {
-      await heat(e, () => !quiet());
-      if (!stage().hot.has(e.fx.id) && !line.some((o) => o.fx === e.fx)) line.push(e);
+      // something more urgent came first in line, even half way through this one
+      const other = () => line !== was && line[0] && line[0].fx !== e.fx && !stage().hot.has(line[0].fx.id);
+      await heat(e, () => !quiet() || other());
+      // the shaders it has got so far stay ready, so it goes on from there. a new list has it in it, if it is still wanted
+      if (!stage().hot.has(e.fx.id) && line === was) line.unshift(e);
     } catch (err) {
       // it says what is wrong when it is played
       stage().hot.add(e.fx.id);
@@ -276,13 +284,13 @@ const program = (k, fx) => {
 };
 
 /** Sets one effect up on a pair of pictures and gives back a function that draws any moment of it. */
-export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false }) {
+export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, words, loose = false, rank = 0 }) {
   const k = stage();
   const [open] = await Promise.all([fx.rust ? loadCore() : null, ...(fx.cast || []).map(fetchCast)]);
   const { gl } = k;
   const unit = sat(Math.min(h, w * 1.2) / 900, 0.12, 1.5);
   const tools = program(k, fx);
-  await compiled(gl);
+  await compiled(gl, { rank, tag: fx.id, only: k.own.get(fx.id) });
   const night = fx.mirror ? true : toDark;
   // a mirrored effect always tells the story of the dark, and light is that story run backwards
   const from = night ? 0 : 1;
@@ -293,7 +301,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   const before = new Set(unused);
   const film = fx.scene(ctx);
   const own = [...k.own.get(fx.id), ...[...unused].filter((p) => !before.has(p))];
-  await compiled(gl);
+  await compiled(gl, { rank, tag: fx.id, only: own });
   // an effect in two halves does its small pictures first, so the big one is opened once and never left half way
   const draw = typeof film === "function" ? film : film.draw;
   const mine = work(fx.id);
@@ -307,6 +315,12 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     begin(k);
     return draw(moment, sec, now) || {};
   };
+  const onto = (rest, t) => {
+    blend(gl, "over");
+    k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
+    k.full.draw();
+    gl.disable(gl.BLEND);
+  };
   // shut is how much of the film goes by while the shutter is open. 0 is a sharp still
   const at = (t, sec = t * fx.seconds, shut = 0) => {
     const look = paint(t, sec, dpr, loose ? 1 : STEPS[mine.step], shut);
@@ -319,12 +333,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     }
     end(k, look);
     // the page goes on last, straight onto the screen, so it is sharp however small the rest was worked out
-    if (rest > 0) {
-      blend(gl, "over");
-      k.page({ ...base, u_old: tex[toDark ? 0 : 1], u_new: tex[toDark ? 1 : 0], u_which: t > 0.5 ? 1 : 0, u_rest: rest });
-      k.full.draw();
-      gl.disable(gl.BLEND);
-    }
+    if (rest > 0) onto(rest, t);
   };
   /** Copies what was just drawn onto a 2d canvas. Call it straight after drawing. */
   at.onto = (c) => {
@@ -338,11 +347,15 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
     for (const t of [0.02, 0.2, 0.35, 0.55, 0.75]) {
       if (stop()) return at;
       if (at.hot) break;
-      end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
-      await through(gl);
+      // drawing pauses between shaders, so a press takes over the moment it comes
+      await gently(gl, () => {
+        end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));
+        if (t < 0.1) onto(1, t);
+      }, { rank: hurry ? 0 : rank, tag: fx.id, stop });
       // somebody is waiting: enough once every shader has drawn something
       if (hurry && !own.some((p) => unused.has(p))) break;
     }
+    if (stop()) return at;
     at.hot = true;
     k.hot.add(fx.id);
     if (timed && !mine.known) await time(stop);
@@ -389,6 +402,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
 let now = null;
 /** True while an effect has the page. */
 export const playing = () => !!now;
+pause(playing);
 
 function cover(k, w, h) {
   if (k.canvas.isConnected && k.at === `${w}|${h}`) return;
@@ -398,6 +412,8 @@ function cover(k, w, h) {
 }
 
 function prepare(fx, opts, pics, origin, toDark) {
+  // pressed while it was waiting for its turn
+  if (now) rush(fx.id);
   const id = [fx.id, JSON.stringify(opts), pics.key, ...origin.map(Math.round), toDark].join("|");
   if (!ready.has(id)) {
     if (ready.size > 3) {
@@ -405,7 +421,7 @@ function prepare(fx, opts, pics, origin, toDark) {
       p.then((d) => d.free(), () => {});
       ready.delete(old);
     }
-    ready.set(id, scene(fx, opts, { ...pics, origin, toDark }));
+    ready.set(id, scene(fx, opts, { ...pics, origin, toDark, rank: now ? 0 : meant ? 1 : 3 }));
   }
   return ready.get(id);
 }
@@ -631,8 +647,11 @@ export function define(fx) {
     return {
       fx,
       opts,
-      async warm() {
+      // hand: somebody is pointing at it. without that it is only the one on the button
+      async warm(hand = false) {
         const mine = (next = { fx, opts });
+        meant = hand;
+        if (!hand) worn = mine;
         listen();
         // tiles that slide past under a still pointer are not meant
         const landed = async () => {
@@ -640,12 +659,11 @@ export function define(fx) {
           return next === mine;
         };
         if (!(await landed())) return;
+        early([doing, ...line]);
         await Promise.all([files(fx), warmCapture()]);
-        // the files took their time, and the page may be moving by now
-        if (!(await landed())) return;
+        if (next !== mine) return;
         program(stage(), fx);
         later(60);
-        early(line);
       },
       play: (click) => run(fx, opts, click),
       turn: () => !!now && ((now.dir *= -1), true),

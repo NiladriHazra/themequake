@@ -10,7 +10,7 @@
   import { melt, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
-  import { rested } from "$lib/rested";
+  import { hold, turn } from "$themequake/core/queue.js";
   import { stage } from "$lib/stage.svelte";
 
   let { any }: { any: (ev: MouseEvent) => void } = $props();
@@ -34,6 +34,7 @@
   let hot: Awaited<ReturnType<typeof melt>> = null;
   let drop = 0; // 1 is out of sight above, 0 is landed
   let fall = false;
+  let flight = -1e9; // when it set off, and then when it landed
   let hit: [number, number, number] = [0, 0, 1];
   let mouse: [number, number] | null = null;
   let look = [0, 0];
@@ -125,8 +126,10 @@
 
   async function bring() {
     const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
-    await rested();
-    draw = portrait(canvas, model);
+    const first = portrait(canvas, model);
+    await first.ready(FIT);
+    await first.ready({ ...FIT, nth: 0 });
+    draw = first;
     base = { yaw: 0, pitch: 0, roll: 0, ...model.show };
     if (!draw(FIT)) return void (there = false);
     // its shadow is its own outline, taken once. the softness is a still picture, so it costs nothing while you scroll
@@ -134,7 +137,7 @@
     c.drawImage(canvas, 0, 0, shade.width, shade.height);
     c.globalCompositeOperation = "source-in";
     c.fillRect(0, 0, shade.width, shade.height);
-    if (!calm()) (drop = 1), (fall = true);
+    if (!calm()) (drop = 1), (fall = true), (flight = performance.now());
     thing.style.visibility = "";
   }
 
@@ -160,7 +163,7 @@
     let busy = false;
     if (fall) {
       drop = Math.max(0, drop - dt * (0.6 + (1 - drop) * 7));
-      if (!drop) (fall = false), slam();
+      if (!drop) (fall = false), (flight = performance.now()), slam();
     }
     for (const l of letters) {
       const [x, y, a] = rest(l);
@@ -197,7 +200,7 @@
   async function kindle() {
     if (calm()) return;
     await document.fonts.ready;
-    await rested();
+    await turn(() => {}, 2); // a quiet moment
     const c = document.createElement("canvas").getContext("2d")!;
     c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");
@@ -228,11 +231,14 @@
     eye.observe(box);
     const top = new IntersectionObserver(([x]) => ((lit = x!.isIntersecting), lit && wake()));
     top.observe(head);
+    // nothing else is set up from the moment it sets off until the letters are back in their places
+    const go = hold(() => seen && performance.now() - flight < (fall ? 3000 : 900));
     bring()
       .then(measure)
       .then(kindle)
       .catch(() => (there = false));
     return () => {
+      go();
       cancelAnimationFrame(frame);
       size.disconnect();
       eye.disconnect();

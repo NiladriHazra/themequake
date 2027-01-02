@@ -27,7 +27,8 @@ export interface Control {
 export interface Made {
   fx: unknown;
   opts: Record<string, Setting>;
-  warm(): Promise<void>;
+  /** hand: somebody is pointing at it, so it goes before everything else. */
+  warm(hand?: boolean): Promise<void>;
   play(click: { toDark: boolean; origin: [number, number]; flip: () => void }): Promise<void>;
   turn(): boolean;
 }

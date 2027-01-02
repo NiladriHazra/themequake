@@ -13,4 +13,4 @@ export interface Pose {
   /** Draws what stands behind it. Give back a texture of it and glass bends that. */
   under?: (gl: WebGL2RenderingContext, w: number, h: number) => WebGLTexture | void;
 }
-export function portrait(canvas: HTMLCanvasElement, model: object): (pose?: Pose) => boolean;
+export function portrait(canvas: HTMLCanvasElement, model: object): ((pose?: Pose) => boolean) & { ready(pose?: Pose, rank?: number): Promise<void> };

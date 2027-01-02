@@ -6,6 +6,7 @@ import { calm, paint, root, site } from "$themequake/core/page.js";
 import { effects, find, type Entry } from "./effects";
 
 export type Spot = [number, number];
+type Seen = { off(): number };
 type Opts = Record<string, Setting>;
 
 class Stage {
@@ -82,16 +83,16 @@ class Stage {
   }
   /** The pointer is over it: get its shaders ready so a click starts at once. */
   near(e: Entry) {
-    if (!this.running && !this.held && !calm()) e.fx().warm().catch(() => {});
+    if (!this.running && !this.held && !calm()) e.fx().warm(true).catch(() => {});
   }
   /** It is on screen, or no longer: what can be seen is got ready in quiet moments. */
-  #sight = new Map<object, Entry>();
+  #sight = new Map<Seen, Entry>();
   #look = 0;
-  sight(film: object, e: Entry | null) {
+  sight(film: Seen, e: Entry | null) {
     if (!!e === this.#sight.has(film)) return;
     e ? this.#sight.set(film, e) : this.#sight.delete(film);
     clearTimeout(this.#look);
-    this.#look = window.setTimeout(() => calm() || early([...new Set(this.#sight.values())].map((s) => s.fx())), 400);
+    this.#look = window.setTimeout(() => calm() || early([...new Set([...this.#sight].sort(([a], [b]) => a.off() - b.off()).map(([, s]) => s))].map((s) => s.fx())), 400);
   }
   /** Plays it on this page. */
   async show(id: string, ev: MouseEvent) {
