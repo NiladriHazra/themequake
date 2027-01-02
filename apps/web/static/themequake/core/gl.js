@@ -102,19 +102,26 @@ export function through(gl, exact, most = 400) {
 export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
   const list = [...(making.get(gl) || [])].filter((one) => !only || one.common || only.includes(one));
   // somebody in more of a hurry may get them built first
-  if (list.length) await Promise.race([Promise.all(list.map((one) => one.done)), turn(() => build(gl, list), rank, tag)]);
+  if (list.length) await Promise.race([Promise.all(list.map((one) => one.done)), build(gl, list, rank, tag)]);
 }
-async function build(gl, list) {
-  for (const one of list) one.start();
+/** Hands shaders over to be built beside the page, without waiting for them. */
+export const begun = (gl, { rank = 3, tag = null, only }) => turn(() => {
+  for (const one of only || making.get(gl) || []) one.start();
   gl.flush();
+}, rank, tag);
+async function build(gl, list, rank, tag) {
+  await begun(gl, { rank, tag, only: list });
+  // nobody has to wait for his turn while these are being built
   const ext = gl.getExtension("KHR_parallel_shader_compile");
   for (const one of list) while (ext && !gl.isContextLost() && !one.linked(ext)) await rest(12);
-  await through(gl, false, 5000);
-  for (const [i, one] of list.entries()) {
-    if (gl.isContextLost()) return;
-    one.ask();
-    if (i % 5 === 4) await rest(0);
-  }
+  await turn(async () => {
+    await through(gl, false, 5000);
+    for (const [i, one] of list.entries()) {
+      if (gl.isContextLost()) return;
+      one.ask();
+      if (i % 5 === 4) await rest(0);
+    }
+  }, rank, tag);
 }
 
 /**
@@ -153,7 +160,7 @@ export async function gently(gl, paint, { rank = 0, tag = null, stop = () => fal
       } finally {
         for (const name of [...names, "blendFunc"]) delete gl[name];
       }
-      few = (await through(gl, false, 5000)) < 20 ? few * 2 : 4;
+      few = (await through(gl, false, 5000)) < 30 ? few * 2 : 4;
     }, rank, tag);
   }
 }

@@ -124,11 +124,13 @@
     hot?.heat(hit[0], hit[1] - hit[2] * 0.3, hit[0], hit[1] - hit[2] * 0.3, { r: hit[2] * 0.62, hot: 1.3, burst: hit[2] * 2.4 });
   }
 
+  // somebody who has gone down to the effects is not waiting for any of this
+  const near = (rank: number) => (seen && scrollY < innerHeight * 0.35 ? rank : 4);
   async function bring() {
     const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
     const first = portrait(canvas, model);
-    await first.ready(FIT);
-    await first.ready({ ...FIT, nth: 0 });
+    await first.ready(FIT, () => near(1));
+    await first.ready({ ...FIT, nth: 0 }, () => near(1));
     draw = first;
     base = { yaw: 0, pitch: 0, roll: 0, ...model.show };
     if (!draw(FIT)) return void (there = false);
@@ -200,12 +202,12 @@
   async function kindle() {
     if (calm()) return;
     await document.fonts.ready;
-    await turn(() => {}, 2); // a quiet moment
+    await turn(() => {}, () => near(2)); // a quiet moment
     const c = document.createElement("canvas").getContext("2d")!;
     c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");
     sink = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200;
-    hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp").catch(() => null);
+    hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp", () => near(2)).catch(() => null);
     measure();
   }
   // it only runs while something moves, and never while the page scrolls

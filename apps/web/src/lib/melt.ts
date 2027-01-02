@@ -116,7 +116,7 @@ function depth(ink: Uint8ClampedArray, w: number, h: number): Float32Array {
 
 const pause = () => new Promise((r) => setTimeout(r));
 
-export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: string, painting: string) {
+export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: string, painting: string, rank: () => number) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true });
   if (!gl?.getExtension("EXT_color_buffer_float")) return null;
   gl.getExtension("OES_texture_float_linear");
@@ -279,10 +279,10 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     if (!vel || gl!.isContextLost()) return;
     for (const t of [vel, velB, way, wayB, p, pB, null]) t === undefined || (into(t), gl!.clearColor(0, 0, 0, 0), gl!.clear(gl!.COLOR_BUFFER_BIT));
   }
-  await compiled(gl, { rank: 2 });
+  await compiled(gl, { rank });
   // everything is drawn once very small and stone cold, so the first touch has nothing left to get ready
   resize(64, 64, 20, 1);
-  await gently(gl, () => (heat(8, 8, 9, 9, { hot: 0 }), draw(0.016, 0, false)), { rank: 2 });
+  await gently(gl, () => (heat(8, 8, 9, 9, { hot: 0 }), draw(0.016, 0, false)), { rank });
   out();
   size = [0, 0];
   return { heat, draw, resize, out, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };

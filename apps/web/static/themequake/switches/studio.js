@@ -145,20 +145,25 @@ const done = async (card) => {
   while (!card.isContextLost() && card.clientWaitSync(sync, 0, 0) === card.TIMEOUT_EXPIRED) await rest(4);
 };
 // builds one and draws a dot with it, and asks nothing before the graphics card has finished, so the page is never held up
-async function build(name, it) {
-  const card = gl;
-  if (it.ok !== null || it.built || !card || made.get(name) !== it) return;
-  const { p, parts } = (it.built = program(name));
-  card.flush();
+function build(name, it) {
+  if (it.ok !== null || it.built || !gl || made.get(name) !== it) return;
+  it.built = program(name);
+  gl.flush();
+}
+// it is built beside the page, and nobody else has to wait for that
+async function built(it) {
+  const card = gl, p = it.built?.p;
+  if (!p || !card || it.ok !== null) return;
   const fast = card.getExtension("KHR_parallel_shader_compile");
   if (fast) while (!card.isContextLost() && !card.getProgramParameter(p, fast.COMPLETION_STATUS_KHR)) await rest(4);
-  await done(card);
 }
 // the first drawing is what the page stands still for, so it has a turn of its own: somebody may have begun to scroll meanwhile
 async function first(name, it) {
   const card = gl;
   if (it.ok !== null || !it.built || !card || made.get(name) !== it || card.isContextLost()) return;
   const { p, parts } = it.built;
+  await done(card);
+  if (card.isContextLost() || it.ok !== null) return;
   const ok = card.getProgramParameter(p, card.LINK_STATUS);
   if (!ok) console.warn(`theme-switch ${name}:`, card.getShaderInfoLog(parts[1]) || card.getProgramInfoLog(p));
   else {
@@ -171,12 +176,12 @@ async function first(name, it) {
 }
 
 /** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. rank: its place in the queue. Even one that is on screen waits until the page holds still. */
-export function ready(name, rank = 3) {
+export function ready(name, rank = 4) {
   if (!open()) return null;
   if (!made.has(name)) made.set(name, { ok: null, rank: 9 });
   const it = made.get(name);
   if (it.ok !== null) return it.ok || null;
-  if (rank < it.rank) (it.rank = rank), turn(() => build(name, it), rank).then(() => turn(() => first(name, it), rank)).catch(() => (it.ok = false));
+  if (rank < it.rank) (it.rank = rank), turn(() => build(name, it), rank).then(() => built(it)).then(() => turn(() => first(name, it), rank)).catch(() => (it.ok = false));
   return false;
 }
 

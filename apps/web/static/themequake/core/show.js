@@ -1,8 +1,8 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
-import { held, hold as pause, rush } from "./queue.js";
-import { away, begin, blend, compiled, end, fit, gently, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
+import { held, hold as pause, reserve, rush } from "./queue.js";
+import { away, begin, begun, blend, compiled, end, fit, gently, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -155,7 +155,7 @@ const later = (ms = 220) => {
   timer = setTimeout(() => held() ? now || later(300) : idle() && (window.requestIdleCallback || ((f) => f()))(() => {
     if (!idle() || !next) return;
     // what can be seen goes before a picture of the page for a button that nobody is near
-    if (held() || (walking && !meant)) return later(300);
+    if (held() || (walking && !(meant && stage().hot.has(next.fx.id)))) return later(200);
     wanted = false;
     ahead(origin(null));
   }, { timeout: 900 }), ms);
@@ -218,17 +218,32 @@ function rest() {
     await shoot(true, false).catch(() => {});
   }, 1000);
 }
+const asked = new Set();
+async function soon({ fx }) {
+  if (asked.has(fx.id)) return;
+  asked.add(fx.id);
+  await files(fx);
+  const k = stage();
+  program(k, fx);
+  await begun(k.gl, { tag: fx.id, only: k.own.get(fx.id) });
+}
+// while there are tiles in sight left to do, nothing that is further away gets in between
+reserve(() => walking);
 async function walk() {
   while (line.length) {
     while (!quiet()) await new Promise((r) => setTimeout(r, 200));
     const was = line, e = (doing = line.shift());
     if (!e || stage().hot.has(e.fx.id)) continue;
+    // the ones after it are built meanwhile, beside the page
+    for (const o of line.slice(0, 3)) soon(o).catch(() => {});
     try {
       // something more urgent came first in line, even half way through this one
       const other = () => line !== was && line[0] && line[0].fx !== e.fx && !stage().hot.has(line[0].fx.id);
       await heat(e, () => !quiet() || other());
       // the shaders it has got so far stay ready, so it goes on from there. a new list has it in it, if it is still wanted
       if (!stage().hot.has(e.fx.id) && line === was) line.unshift(e);
+      // the first one is there. a picture of the page is the other half of a quick start, and the same for all of them
+      if (stage().hot.has(e.fx.id) && spare > 0 && quiet() && !fresh()) spare--, await shoot(true, false).catch(() => {});
     } catch (err) {
       // it says what is wrong when it is played
       stage().hot.add(e.fx.id);
