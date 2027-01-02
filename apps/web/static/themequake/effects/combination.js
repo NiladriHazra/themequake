@@ -9,7 +9,9 @@ vec3 steel(float r,vec2 n){ float g=vn(vec2(r*260.,3.))*.5+vn(vec2(r*90.,7.))*.5
 float dial(float k){ k=sat(k); float e=k*k*k*(k*(6.*k-15.)+10.); return e+.010*u_click*sin(ss(.72,1.,k)*PI)*ss(.72,.86,k); }
 void main(){ vec2 p=start(); vec2 d=p; float r=length(d),px=2./u_size.y; float w=length(vec2(asp,1.))/u_rings; float i=floor(r/w),f=r/w-i; float way=mod(i,2.)<.5?1.:-1.;
   // one ring after another, the outermost first, two or three moving at a time
-  float nth=u_in>.5?min(i,u_rings-1.):u_rings-1.-i; float lag=nth/max(u_rings-1.,1.)*.58*u_late; float k=sat((t-.02-lag)/(.37+.58*(1.-u_late))); float e=dial(k); float live=ss(lag*.55,lag*.55+.10,t)*ss(1.,.88,t);
+  float nth=u_in>.5?min(i,u_rings-1.):u_rings-1.-i; float lag=nth/max(u_rings-1.,1.)*.50*u_late,turn1=.34+.50*(1.-u_late); float k=sat((t-.02-lag)/turn1); float e=dial(k); 
+  // once a ring has clicked home, its edges sink back into the page, one ring after another
+  float home=.02+lag+turn1; float live=ss(lag*.55,lag*.55+.10,t)*ss(min(home+.14,1.),home-.01,t);
   float a=way*e*TAU*u_turns; vec2 q=turn(a,d); vec2 at=e<=0.||e==1.?d:q; float off=max(abs(at.x)-asp,abs(at.y)-1.);
   // the change is a circle too, and it widens across the ring while the ring turns
   float go=(ss(.16,.80,k)*1.04-.02-f)*w; float ch=k<=0.?0.:k>=1.?1.:ss(-px,px,go);

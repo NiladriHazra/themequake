@@ -12,7 +12,7 @@ export const cards: Record<string, { at: number | [number, number]; film: false 
   origami: { at: 0.32, film: false },
   "power-cycle": { at: 0.24, film: false },
   aperture: { at: 0.713, film: false },
-  zip: { at: 0.34, film: false },
+  zip: { at: 0.34, film: 2.6 },
 };
 /** The moment in the picture of an effect. back: on the way from dark to light. */
 export const moment = (id: string, best: number, back: boolean) => [cards[id]?.at ?? best].flat()[back ? 1 : 0] ?? [cards[id]?.at ?? best].flat()[0]!;
