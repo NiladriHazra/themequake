@@ -4,7 +4,7 @@
 // film: how many seconds its film takes one way, or false while it has none. the others still show the small page they were filmed over
 export const cards: Record<string, { at: number | [number, number]; film: false | number; grid?: true }> = {
   hammerfall: { at: 0.4, film: 2.4 },
-  tide: { at: 0.2155, film: false },
+  tide: { at: 0.2155, film: 2.6 },
   "event-horizon": { at: 0.42, film: false },
   poster: { at: 0.4, film: false, grid: true },
   "paper-plane": { at: 0.56, film: false },
