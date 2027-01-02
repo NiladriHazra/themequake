@@ -20,7 +20,7 @@
   });
 </script>
 
-<div class="seg" class:wide class:calm role="radiogroup" aria-label={label} bind:this={row}>
+<div class="seg" class:unplaced={!tab} class:wide class:calm role="radiogroup" aria-label={label} bind:this={row}>
   {#if tab}<span class="tab" style:width="{tab.w}px" style:translate="{tab.x}px"></span>{/if}
   {#each items as i (i.id)}
     <label data-on={i.id === value || undefined}><input type="radio" name={id} value={i.id} checked={i.id === value} onchange={() => onset(i.id)} />{#if face}{@render face(i)}{:else}{i.name}{/if}</label>
@@ -68,6 +68,10 @@
   [data-on]:hover {
     color: var(--act-on);
   }
+  /* until the script has measured where the tab goes, the picked one wears its colour itself */
+  .unplaced [data-on] {
+    background: var(--act);
+  }
   /* for tools: a quiet track, and the picked one lies on top */
   .calm {
     gap: 0;
@@ -81,10 +85,14 @@
   .calm .tab {
     top: 2px;
     bottom: 2px;
+  }
+  .calm .tab,
+  .calm.unplaced [data-on] {
     background: var(--raised);
     box-shadow: 0 1px 2px #00000024, 0 0 0 0.5px #0000001f;
   }
-  :global(.dark) .calm .tab {
+  :global(.dark) .calm .tab,
+  :global(.dark) .calm.unplaced [data-on] {
     background: #4a4a42;
   }
   .calm [data-on],
