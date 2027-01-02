@@ -10,6 +10,7 @@
     "build": "bun run --cwd apps/web build",
     "start": "bun run --cwd apps/web start",
     "pack": "bun run --cwd apps/web pack",
+    "npm": "bun tools/npm/build.mjs",
     "check-types": "bun run --cwd apps/web check-types"
   },
   "description": "Light and dark theme switches that take the real page apart"
