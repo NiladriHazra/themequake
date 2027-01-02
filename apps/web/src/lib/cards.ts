@@ -12,7 +12,7 @@ export const cards: Record<string, { at: number | [number, number]; film: false 
   kintsugi: { at: 0.5, film: 2.6 },
   origami: { at: 0.46, film: false },
   "power-cycle": { at: 40 / 156, film: 2.6 },
-  aperture: { at: 0.713, film: false },
+  aperture: { at: 78 / 120, film: 2.0 },
   zip: { at: 0.34, film: 2.6 },
 };
 /** The moment in the picture of an effect. back: on the way from dark to light. */
