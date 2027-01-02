@@ -265,7 +265,7 @@ def tide(dark):
     f = np.hypot(*np.meshgrid(np.fft.fftfreq(1024, 1 / 1024), np.fft.fftfreq(1024, 1 / 1024))); cloud = np.fft.ifft2(np.fft.fft2(rng.normal(size=(1024, 1024))) * np.where(f < 6, 0, np.maximum(f, 1) ** -1.75)).real; cloud /= cloud.std(); cloud = np.pad(cloud, ((0, 2), (0, 2)), 'wrap')
     from scipy.ndimage import gaussian_filter
     calm = gaussian_filter(cloud, 7); calm /= calm.std()
-    chance = lambda x, y, k=1., of=cloud: map_coordinates(of, np.mod(np.array(np.broadcast_arrays(y, x)) * k * 128., 1024), order=3 if of is calm else 1)
+    chance = lambda x, y, k=1., of=cloud, soft=False: map_coordinates(of, np.mod(np.array(np.broadcast_arrays(y, x)) * k * 128., 1024), order=3 if soft or of is calm else 1)
     # bubbles lie in nets, fine in one place and coarse in another
     pts = rng.uniform((-2.4, -.3), (2.4, 3.2), (26000, 2)); size = .050 + .030 * np.clip(chance(pts[:, 0], pts[:, 1], .5), -1, 1.6) + .035 * ss(.3, 1.4, pts[:, 1]); keep, grid = [], {}
     for p, s_ in zip(pts, size):
@@ -274,7 +274,7 @@ def tide(dark):
     nets = cKDTree(np.array(keep))
     def put(t):
         reach = -1.5 + 3.05 * abs(t * 2 - 1) ** 1.35; s = t * 2.45          # it turns round without standing still
-        edge_ = wave(X, s) + .050 * chance(X + 3, .3 * s + 1, .8) + .007 * chance(X + 1, .5 * s, 2.6); d = -Y - reach - edge_            # how far behind the front. it runs out in lobes
+        edge_ = wave(X, s) + .050 * chance(X + 3, .3 * s + 1, .8, soft=True) + .007 * chance(X + 1, .5 * s, 2.6, soft=True); d = -Y - reach - edge_            # how far behind the front. it runs out in lobes
         deep = ss(0, .75, d) * .085 + rim(d / .05) * .016; swell = .008 * np.sin(d * 13 - s * 6 + 1.6 * chance(X, Y * .4, .5, calm)) * ss(.15, .7, d) + .0032 * chance(X + s * .2, Y - s * .5, 1.5, calm) * ss(.05, .4, d)
         high = np.where(d > 0, deep + swell, 0) * ss(0, .04, inside); top = ground + high
         bx, by = X + .030 * chance(X, d, 1.3), d * (1.25 - .2 * ss(0, .8, d)) + .030 * chance(X + 4, d + 2, 1.3); near, _ = nets.query(np.stack([bx, by], -1), k=4); wall = -np.log(np.exp(-near[:, 1:] / .010).sum(1)) * .010 - near[:, 0]
