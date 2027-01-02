@@ -221,7 +221,7 @@ vec4 ray(vec2 p){
   },
   // one key of a good keyboard. the mark on it turns over, and lights up at night
   key: {
-    w: 1, air: [0.35, 0.45], top: 0.95, step: 0.8, spring: [260, 24], push: [1100, 42],
+    w: 1, air: [0.35, 0.45], top: 0.95, step: 0.8, spring: [260, 24], push: [1100, 42], words: "key",
     glsl: `
 float deep(){return press*.46;}
 vec2 map(vec3 p){
@@ -238,13 +238,15 @@ vec2 map(vec3 p){
 }
 Mat mat(float id,vec3 p,vec3 n){
   if(id<1.5)return Mat(mix(vec3(.1,.1,.105),vec3(.035),night),0.,.35,vec3(0),0.);
-  vec2 q=p.xy-vec2(0,.035);float r=length(q),up=step(.55,p.z+deep());
-  // a full round by day. by night a bite is out of it and the light comes through what is left
-  float e=max(.008,.7/unit),R=mix(.21,.34,tiny);
-  float mark=smoothstep(e,-e,max(r-R,R*.84-length(q-R*mix(vec2(2.2,1.3),vec2(.5,.3),x))))*up;
+  vec2 q=p.xy-vec2(0,.035);float r=length(vec2(max(abs(q.x)-.3,0.),q.y)),up=step(.55,p.z+deep());
+  // the word is cut through the cap: one fades out before the other comes up, and by night the light is behind it
+  vec2 at=vec2(q.x/1.2+.5,clamp(q.y/1.2,-.24,.24));
+  float mark=(texture(words,at+vec2(0,.75)).a*smoothstep(.45,.15,x)+texture(words,at+vec2(0,.25)).a*smoothstep(.55,.85,x))*up*(1.-tiny);
   vec3 c=mix(vec3(.86,.19,.07),vec3(.045,.045,.05),night);
   c*=(1.+.05*(noise(p.xy*150.)-.5))*(1.-.3*press);
-  vec3 glow=vec3(1.,.42,.12)*mark*night*1.25+vec3(.8,.2,.06)*up*night*.1*exp(-max(r-.2,0.)*7.);
+  vec3 warm=vec3(1.,.42,.12),glow=warm*mark*night*1.25+vec3(.8,.2,.06)*up*(1.-tiny)*night*.1*exp(-max(r-.1,0.)*7.);
+  // too small for a word: the light comes up round the cap instead
+  glow+=warm*(1.-up)*tiny*night*.9*smoothstep(.75,.0,p.z+deep());
   return Mat(mix(c,vec3(.97,.93,.87),mark),0.,.38,glow,0.);
 }`,
   },

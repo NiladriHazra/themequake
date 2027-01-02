@@ -68,8 +68,8 @@ export function make(box, look, say, pick, fail, tell) {
   function write() {
     if (!shape.words) return;
     // side by side under the glass, round the wheel, or one behind the other on the flaps. sizes are in half switch heights
-    const all = /flap|rocker/.test(shape.words) ? [say.light, say.dark] : [say.light, say.system, say.dark];
-    const [W, H, big, fit] = { true: [shape.w * 2, 2, s.tiny ? 0.68 : 0.6, 2.5], wheel: s.tiny ? [2.68, 3.2, 0.78, 2.5] : [2.2, 1.8, 0.37, 1.9], rocker: [1.2, 1.84, 0.26, 0.96], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
+    const all = /flap|rocker|key/.test(shape.words) ? [say.light, say.dark] : [say.light, say.system, say.dark];
+    const [W, H, big, fit] = { true: [shape.w * 2, 2, s.tiny ? 0.68 : 0.6, 2.5], wheel: s.tiny ? [2.68, 3.2, 0.78, 2.5] : [2.2, 1.8, 0.37, 1.9], rocker: [1.2, 1.84, 0.26, 0.96], key: [1.2, 1.2, 0.36, 0.94], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
     const c = getComputedStyle(pic), w = Math.round(W * s.unit), h = Math.round(H * s.unit);
     const key = [c.color, c.fontFamily, c.fontWeight, w, h, ...all].join();
     if (key === was) return;
