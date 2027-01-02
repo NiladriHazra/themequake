@@ -68,8 +68,30 @@ export function origin(button, from = site.from) {
 
 const bare = (c) => c === "transparent" || /[,/]\s*0\)$/.test(c);
 
+// looking at the page in its other theme makes the browser go over all of it twice. so what was seen is kept for as long as nothing it
+// hangs on has changed: what the page and its body are marked with, and the style sheets
+const kept = [];
+const marks = () => {
+  const own = (el) => [...el.attributes].filter((a) => a.name !== site.attribute || a.name === "class").map((a) => `${a.name}=${a.name === "class" ? a.value.split(/\s+/).filter((c) => c !== "dark" && c !== "light").join(" ") : a.name === "style" ? a.value.replace(/color-scheme:[^;]*;?/g, "").trim() : a.value}`);
+  const sheets = [...document.styleSheets, ...(document.adoptedStyleSheets || [])].map((s) => {
+    try {
+      return s.disabled ? "" : s.cssRules.length;
+    } catch {
+      return s.href;
+    }
+  });
+  return [...own(root()), "|", ...own(document.body), "|", ...sheets, matchMedia("(prefers-color-scheme: dark)").matches, innerWidth].join();
+};
+
 /** The colour of the empty page in a theme, as css and as 0..1 numbers. */
 export function ground(dark) {
+  const other = isDark() !== dark, key = other && marks();
+  if (other && kept[+dark]?.key === key) return kept[+dark].is;
+  const is = bottom(dark);
+  if (other) kept[+dark] = { key, is };
+  return is;
+}
+function bottom(dark) {
   const css = lookAs(dark, () => {
     for (const el of [document.body, root()]) {
       const c = getComputedStyle(el).backgroundColor;
