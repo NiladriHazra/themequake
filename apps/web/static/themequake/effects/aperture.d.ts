@@ -14,7 +14,7 @@ declare const effect: Effect<{
   edge?: number;
   /** Brushed metal. The fine scratches in the blades. 0 to 5, 1 as made. */
   grain?: number;
-  /** Lens size. How much metal there is around the hole. 0.5 to 1.5, 1 as made. */
+  /** Lens size. How big the lens is when it lands. 0.5 to 1.5, 1 as made. */
   wide?: number;
   /** Outer ring. How thick the ring around the blades is. 0 to 3, 1 as made. */
   barrel?: number;
