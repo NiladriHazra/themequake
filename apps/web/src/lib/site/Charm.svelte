@@ -3,7 +3,7 @@
   // or a page whose corner turns over. point at the word and the page turns; the ball only leans, for it says where the page is and is not the way to change that
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
-  import { turn } from "$themequake/core/queue.js";
+  import { hold, turn } from "$themequake/core/queue.js";
   import { easel, motor, moves, Spring, type Cells, type Easel } from "$lib/frames";
   import { stage } from "$lib/stage.svelte";
 
@@ -15,14 +15,14 @@
   let shown = $state(false);
   const far = new Spring(0, 150, 15);
   const night = $derived(stage.x > 0.5);
+  const cells: Cells = $derived(kind === "toggle" ? { y: 424, w: 54, h: 34, row: 6 } : { y: 526, w: 40, h: 40, row: 8, from: +night * 13 });
   const to = $derived(kind === "sheet" ? +(on || shown) : Math.abs(stage.x - (on || shown ? 0.24 : 0)));
   const go = motor((s) => {
     if (!pen) return false;
     const still = far.go(to, s, calm()), at = Math.min(1, Math.max(0, far.at));
-    pen.clear();
-    if (kind === "toggle") pen.put({ y: 424, w: 54, h: 34, row: 6 }, at * 16);
-    else pen.put({ y: 526, w: 40, h: 40, row: 8, from: +night * 13 } satisfies Cells, at * 12);
-    moving = !still || at !== (kind === "toggle" ? +night : 0);
+    const seen = !still || at !== (kind === "toggle" ? +night : 0);
+    if (seen || moving) pen.clear(), pen.put(cells, at * (kind === "toggle" ? 16 : 12));
+    moving = seen;
     return !still;
   });
   $effect(() => {
@@ -32,11 +32,15 @@
   });
   $effect(() => {
     if (!hint || calm()) return;
+    // nothing else is set up while it moves
+    let busy = true;
+    const go = hold(() => busy);
     shown = true;
-    const end = setTimeout(() => (shown = false), 750);
-    return () => clearTimeout(end);
+    const back = setTimeout(() => (shown = false), 750);
+    const end = setTimeout(() => ((busy = false), go()), 1600);
+    return () => (clearTimeout(back), clearTimeout(end), go());
   });
-  const ready = () => moves().then((img) => pen || !pic || ((pen = easel(pic, w, h, img)), (far.at = kind === "toggle" ? Math.round(stage.x) : 0), go.wake()), () => {});
+  const ready = () => moves(cells, kind === "toggle" ? 17 : 26).then((img) => pen || !pic || ((pen = easel(pic, w, h, img)), (far.at = kind === "toggle" ? Math.round(stage.x) : 0), go.wake()), () => {});
   $effect(() => void (on && ready()));
   onMount(() => {
     turn(ready, 3);

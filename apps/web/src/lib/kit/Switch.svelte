@@ -19,12 +19,13 @@
   // pointed at, it rolls far enough to show what is on its other side. once it was pressed it goes all the way, and leans again when you come back
   const live = $derived(stage.running || stage.held);
   const LEAN = 0.3;
-  // the side it was leaning from when it was pressed: it goes on from there, and not back first
+  // the side it was leaning from when it was pressed: it goes on from there at once, and what is left of the way takes as long as the effect
   let side = $state<number | null>(null);
   const to = $derived.by(() => {
     if (carried !== null) return carried;
     if (!live) return Math.abs(stage.x - (over ? LEAN : 0));
-    return side === null ? stage.x : Math.abs(side - Math.max(LEAN, Math.abs(stage.x - side)));
+    // a little ahead of the effect, so it sets off with the press
+    return side === null ? stage.x : Math.abs(side - (LEAN + (1 - LEAN) * (0.1 + 0.9 * Math.abs(stage.x - side))));
   });
   $effect(() => {
     if (!live) side = null;
@@ -49,7 +50,7 @@
     go.wake();
   });
   const ready = () =>
-    moves().then((img) => {
+    moves(BALL, 30).then((img) => {
       if (pen || !pic) return;
       pen = easel(pic, 64, 64, img);
       ball.at = Math.round(stage.x);
