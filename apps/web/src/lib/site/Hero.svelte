@@ -39,6 +39,7 @@
   const QUAKE = 1.15; // and how long the ground shakes after that
   let clock = -1; // seconds since it was thrown, -1 is not under way
   let opening = $state(false);
+  let alone = false; // only the letters that were hit can be liquid, until the heat of the blow is gone or the pointer comes
   let hit: [number, number, number] = [0, 0, 1];
   let mouse: [number, number] | null = null;
   let look = [0, 0];
@@ -128,6 +129,8 @@
     const far = letters.map((l) => Math.hypot(l.x - hit[0], l.y - hit[1]));
     const first = Math.min(...far);
     letters.forEach((l, i) => (l.near = Math.max(0, 1 - (far[i]! - first) / (hit[2] * 0.45)) ** 1.1));
+    for (const l of letters) (l.near = l.near < 0.1 ? 0 : l.near), (l.on = l.near ? 1 : 0);
+    alone = true;
     [clock, opening] = [0, true];
     fly();
     thing.style.visibility = "";
@@ -155,10 +158,15 @@
     shade.style.opacity = k ? `calc(var(--deep) * ${((1 - k) ** 5).toFixed(3)})` : "";
     return [k * 1.1, -k * 0.5, k * 5 + ring * 0.13 * Math.sin(a * 27)];
   }
-  // the blow reaches a letter: it melts, the nearest the most
+  // the blow melts every letter it shakes, from top to bottom, and no other. as hot as under the pointer, never so hot that it glows
   function strike() {
     const em = parseFloat(getComputedStyle(head).fontSize);
-    for (const l of letters) if (l.near) hot?.heat(l.x + l.dx, l.y + l.dy - em * 0.08, l.x + l.dx, l.y + l.dy + em * 0.12, { r: em * (0.17 + 0.08 * l.near), hot: 0.66 * l.near, burst: em * 0.5 * l.near });
+    for (const l of letters) {
+      if (!l.near) continue;
+      const [x, foot] = [l.x + l.dx, l.y + l.dy + sink * em];
+      const top = foot - em * (/[bdfhiklt]/i.test(l.ch) ? 0.62 : 0.36);
+      hot?.heat(x, top, x, foot + em * (/[gjpqy]/.test(l.ch) ? 0.16 : -0.06), { r: Math.max(em * 0.1, -l.ox * 0.7), hot: 4, top: 0.7 + 0.16 * l.near, burst: em * 0.35 * l.near });
+    }
   }
   // and the ground shakes under it, quick and small, around the place where it stands
   function quake(t: number) {
@@ -210,6 +218,8 @@
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
     flowing = lit && !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
     if (flowing) busy = true;
+    else if (clock < 0) alone = false;
+    if (!alone) for (const l of letters) if (l.on < 1) l.on = Math.min(1, l.on + sec * 3);
     if (!draw) return busy;
     const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
     look = look.map((v, i) => v + (to[i]! - v) * (1 - Math.exp(-sec * 5)));
@@ -280,7 +290,7 @@
   }
 
   onMount(() => {
-    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, near: 0, sx: 0, sy: 0, sa: 0, ch: el.textContent!, ox: 0, oy: 0 }));
+    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, near: 0, sx: 0, sy: 0, sa: 0, on: 1, ch: el.textContent!, ox: 0, oy: 0 }));
     const size = new ResizeObserver(measure);
     document.fonts.ready.then(() => (measure(), size.observe(box)));
     const eye = new IntersectionObserver(([x]) => ((seen = x!.isIntersecting), seen && wake()));
@@ -312,6 +322,7 @@
     const far = Math.hypot(by[0]!, by[1]!);
     if (mouse && far < 400) hot?.heat(mouse[0], mouse[1], at[0], at[1], { r: 52, hot: Math.min(0.34, 0.05 + far * 0.012), push: [by[0]! * 9, by[1]! * 9] });
     mouse = at;
+    alone = false;
     quiet = along = 0;
     wake();
   };
@@ -336,6 +347,7 @@
     if (thing.contains(ev.target as Node)) return;
     const o = box.getBoundingClientRect();
     const [x, y] = [ev.clientX - o.left, ev.clientY - o.top];
+    alone = false;
     hot?.heat(x, y, x, y, { r: 84, hot: 0.9, burst: 620 });
     wake();
   };
