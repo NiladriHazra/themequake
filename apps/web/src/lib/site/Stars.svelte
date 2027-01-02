@@ -38,19 +38,19 @@
     const ends = [lit.go(+on, s, q), push.go(+down, s, q), bright.go(+(on || star.at !== goal), s, q), star.go(q ? Math.round(star.at) : goal, s), tx.go(on && !q ? to[0]! : 0, s, q), ty.go(on && !q ? to[1]! : 0, s, q)];
     const f = Math.min(1, Math.max(0, lit.at)), p = Math.min(1, Math.max(0, push.at)), b = Math.min(1, Math.max(0, bright.at)), n = +dark * 3, rest = ends.every(Boolean);
     badge.style.transform = rest && !on ? "" : `perspective(260px) rotateX(${(-ty.at * 11).toFixed(2)}deg) rotateY(${(tx.at * 9).toFixed(2)}deg) translate(${(tx.at * 1.6).toFixed(2)}px, ${(ty.at * 1.2 + push.at * 0.8).toFixed(2)}px) scale(${(1 - push.at * 0.05).toFixed(4)})`;
-    badge.style.setProperty("--x", `${50 + tx.at * 46}%`);
-    badge.style.setProperty("--y", `${50 + ty.at * 46}%`);
-    badge.style.setProperty("--lit", (f * (1 - p * 0.6)).toFixed(3));
     if (pen && (on || !rest)) {
       const k = (((star.at % 1) + 1) % 1) * TURN;
       pen.clear();
       pen.put(BADGE, n, 1 - f);
       pen.put(BADGE, n + 1, f * (1 - p));
       pen.put(BADGE, n + 2, f * p);
-      pen.clear(...AT);
+      // the star lies still and lit, as in the picture
+      const same = star.at === goal && f > 0.998 && p < 0.002;
+      if (!same) pen.clear(...AT);
       // round the star, what lies there at rest and pushed in comes from those same pictures. once it turns, only the turning one is there
-      for (const [i, much] of [[n, 1 - b], [n + 2, b * p]] as const) pen.put({ x: (i % 3) * 98 + AT[0], y: Math.floor(i / 3) * 64 + AT[1], w: 32, h: 32, row: 1 }, 0, much, AT[0], AT[1]);
-      pen.put({ ...STAR, from: +dark * 17 }, k, b * (1 - p), AT[0], AT[1]);
+      if (!same) for (const [i, much] of [[n, 1 - b], [n + 2, b * p]] as const) pen.put({ x: (i % 3) * 98 + AT[0], y: Math.floor(i / 3) * 64 + AT[1], w: 32, h: 32, row: 1 }, 0, much, AT[0], AT[1]);
+      if (!same) pen.put({ ...STAR, from: +dark * 17 }, k, b * (1 - p), AT[0], AT[1]);
+      pen.shine(49 + tx.at * 34, 32 + ty.at * 18, 26, f * (1 - p * 0.6) * 0.5);
     }
     moving = !!pen && (on || !rest);
     return !rest;
@@ -93,9 +93,9 @@
     goal = Math.round(star.at) + 3;
     go.wake();
     (dust.width = W * 2), (dust.height = H * 2);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.35, v = 90 + Math.random() * 95;
-      flecks.push({ x: W / 2 + Math.cos(a) * 9, y: 46 + Math.sin(a) * 9, a: Math.cos(a) * v, b: Math.sin(a) * v - 46, r: 1.3 + Math.random() * 1.5, w: 7 + Math.random() * 11, t: 0.5 + Math.random() * 0.4, age: 0 });
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + Math.random() * 0.4, v = 60 + Math.random() * 80;
+      flecks.push({ x: W / 2 + Math.cos(a) * 9, y: 46 + Math.sin(a) * 9, a: Math.cos(a) * v, b: Math.sin(a) * v - 34, r: 0.7 + Math.random() * 0.9, w: 7 + Math.random() * 11, t: 0.32 + Math.random() * 0.26, age: 0 });
     }
     fall.wake();
   }
@@ -187,21 +187,17 @@
   :global(.dark) .badge::before {
     background-position-x: -98px;
   }
-  /* the light where the pointer is */
-  .badge::after {
-    content: "";
-    position: absolute;
-    inset: 2px;
-    border-radius: 18px;
-    pointer-events: none;
-    opacity: var(--lit, 0);
-    background: radial-gradient(26px 22px at var(--x, 50%) var(--y, 50%), #fff6df52, #fff6df00);
-  }
   .pic {
     visibility: hidden;
   }
+  /* while it leans the browser bends a copy of it, and one in the screen's own dots comes out blurred. so the copy is made twice as large */
   .moving .pic {
     visibility: visible;
+    width: 196px;
+    height: 128px;
+    transform: scale(0.5);
+    transform-origin: 0 0;
+    will-change: transform;
   }
   /* the star is 56px from the left and 20px from the top */
   .dust {

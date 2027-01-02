@@ -18,7 +18,7 @@
     listen();
     // their pictures are fetched once the page has nothing else to do, for whoever jumps straight down here
     const idle = globalThis.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
-    const fetchAll = () => idle(() => box.querySelectorAll<HTMLImageElement>(".still img").forEach((i) => i.getClientRects().length && (i.loading = "eager")));
+    const fetchAll = () => idle(() => box?.querySelectorAll<HTMLImageElement>(".still img").forEach((i) => i.getClientRects().length && (i.loading = "eager")));
     document.readyState === "complete" ? fetchAll() : addEventListener("load", fetchAll, { once: true });
     // they come in just before they are needed, each time as light or as dark as the page is by then
     const eye = new IntersectionObserver(async ([x]) => {

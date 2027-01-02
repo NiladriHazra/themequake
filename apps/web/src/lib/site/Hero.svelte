@@ -53,6 +53,7 @@
   let share = 1; // how much of the full size it is drawn in. a machine that can't keep up gets less
 
   function measure() {
+    if (!box) return; // somebody has gone to another page meanwhile
     for (const l of letters) l.el.style.transform = l.el.style.left = l.el.style.top = "";
     const o = box.getBoundingClientRect();
     // the browser draws each of them from a whole dot on. here they also stand on one, so the liquid's picture of them is the same to the dot
@@ -183,9 +184,11 @@
   const near = (rank: number) => (seen && scrollY < innerHeight * 0.35 ? rank : 4);
   async function bring() {
     const model = (await import("$themequake/models/hammer.js")).default as { show?: Pose };
+    if (!box) return;
     const first = portrait(canvas, model);
     await first.ready(FIT, () => near(1));
     await first.ready({ ...FIT, nth: 0 }, () => near(1));
+    if (!box) return;
     draw = first;
     base = { yaw: 0, pitch: 0, roll: 0, ...model.show };
     if (!draw(FIT)) return void (there = false);
@@ -267,6 +270,7 @@
     if (calm()) return;
     await document.fonts.ready;
     await turn(() => {}, () => near(1)); // a quiet moment
+    if (!box) return;
     hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp", () => near(1)).catch(() => null);
     measure();
   }
@@ -277,7 +281,7 @@
     sliding = window.setTimeout(() => ((sliding = 0), seen && wake()), 160);
   };
   function wake() {
-    if (frame || (sliding && clock < 0) || calm()) return;
+    if (!box || frame || (sliding && clock < 0) || calm()) return;
     const now = performance.now();
     // after a long rest the machine may be free again
     if (share < 1 && now - last > 20000) (share = Math.min(1, share / 0.7)), requestAnimationFrame(measure);
@@ -302,13 +306,14 @@
     const shown = () => !(arrived || calm() || taken || !draw || near(1) > 1);
     Promise.all([bring().then(measure), kindle()])
       // the one that lies there is the one that gets pressed first, maybe while the colours still flow and nothing else may be got ready
-      .then(() => (shown() ? (hot?.ready(getComputedStyle(head).color), sow(find(ID)!.fx() as { fx: unknown }).catch(() => {})) : undefined))
-      .then(() => (shown() ? start() : land()), () => (there = false))
+      .then(() => (box && shown() ? (hot?.ready(getComputedStyle(head).color), sow(find(ID)!.fx() as { fx: unknown }).catch(() => {})) : undefined))
+      .then(() => box && (shown() ? start() : land()), () => (there = false))
       .finally(() => (due = false));
     return () => {
       go();
       wait();
       cancelAnimationFrame(frame);
+      clearTimeout(sliding);
       size.disconnect();
       eye.disconnect();
       top.disconnect();
