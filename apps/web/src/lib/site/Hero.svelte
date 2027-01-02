@@ -11,6 +11,8 @@
   import { effects, find } from "$lib/effects";
   import { melt, SETTLE, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
+  import { raise, type Quake } from "$lib/quake";
+  import { WRITE } from "$lib/veil";
   import Button from "$lib/kit/Button.svelte";
   import { hold, reserve, turn } from "$themequake/core/queue.js";
   import { sow } from "$themequake/core/show.js";
@@ -38,6 +40,7 @@
   // the opening: the hammer falls onto the page from close by, and the page gives way under it like a sheet under a weight. what is printed on it is
   // pulled towards the place, the closer the further, and melts there
   const FALL = 0.52; // seconds in the air
+  const PASS = 0.38; // when it goes through the sheet that lies over the page at first
   const GLOW = 4.6; // seconds until the last colour of the blow is gone
   let clock = -1; // seconds since it was thrown, -1 is not under way
   let glows = 0; // what is left of them. counted, because a pointer that plays with the headline keeps it warm much longer
@@ -45,6 +48,8 @@
   let falling = $state(false);
   let hit: [number, number, number] = [0, 0, 1];
   let blow: [number, number, number] = [0, 0, 1]; // the middle of its head, and half as wide as that is
+  let quake: Quake = null; // what goes on on that sheet
+  let acting = $state(false);
   let mouse: [number, number] | null = null;
   let look = [0, 0];
   let frame = 0;
@@ -161,8 +166,9 @@
     const a = clock - FALL;
     // it strikes, springs back a little and lies still
     const ring = a > 0 && a < 0.9 ? Math.exp(-a * 7.5) * (1 - a / 0.9) : 0;
-    const big = 1 + k * 1.5 - ring * 0.07 * Math.cos(a * 27);
-    const [x, y] = [-k * 0.95, -k * 2.35];
+    const big = 1 + k * (acting ? 2.1 : 1.5) - ring * 0.07 * Math.cos(a * 27);
+    // with the sheet over the page it comes from right in front of it, and through the middle of the name
+    const [x, y] = acting ? [-k * 1.25, -k * 0.55 - k ** 4 * 2.6] : [-k * 0.95, -k * 2.35];
     thing.style.transform = k || ring ? `translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%) scale(${big.toFixed(4)})` : "";
     // its shadow is far off while it is, and comes in under it
     shade.style.opacity = k ? `calc(var(--deep) * ${((1 - k) ** 5).toFixed(3)})` : "";
@@ -178,6 +184,28 @@
     if (t > 0.34) return;
     glows = GLOW;
     hot.heat(x, y, x, y, { r: wide * (0.6 + 0.26 * Math.min(1, t / 0.28)), hot: 1.8, top: 0.86, over: true, push: [0, -wide * 0.05] });
+  }
+
+  // the sheet over the page, on which the name comes up. see quake.ts
+  async function cover() {
+    const veil = window.veil;
+    if (arrived || !veil?.up) return;
+    await document.fonts.ready;
+    quake = await raise(veil, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp").catch(() => null);
+  }
+  function act() {
+    acting = true;
+    // the line is written to its end first
+    const go = () => {
+      if (!box || !quake) return;
+      if (!window.veil!.up) return quake.free(), (acting = false), (quake = null), near(1) > 1 ? ((arrived = true), land()) : start();
+      if (window.veil!.t < WRITE + 0.1) return void requestAnimationFrame(go);
+      play();
+    };
+    go();
+  }
+  function play() {
+    quake!.begin({ thrown: start, skipped: () => clock < 0 && ((arrived = true), land(), wake()), gone: () => ((acting = false), (quake = null)) });
   }
 
   // somebody who has gone down to the effects is not waiting for any of this
@@ -210,6 +238,14 @@
       const before = clock;
       clock += dt;
       tilt = fly();
+      if (acting && clock < PASS + 0.05) {
+        const t = thing.getBoundingClientRect();
+        // the middle of its head, which goes round the middle of the picture as it turns
+        const [c, s] = [Math.cos(tilt[2]), Math.sin(tilt[2])];
+        const at = [t.left + t.width * (0.5 + 0.07 * c - 0.22 * s), t.top + t.height * (0.5 - 0.07 * s - 0.22 * c)] as const;
+        quake?.shade(...at, 0.5 * (clock / PASS) ** 3);
+        if (clock >= PASS) quake?.strike(...at);
+      }
       if (before < FALL && clock >= FALL) {
         falling = false;
         // pressed while it was in the air: now it is there
@@ -298,18 +334,20 @@
     const top = new IntersectionObserver(([x]) => ((lit = x!.isIntersecting), lit && wake()));
     top.observe(head);
     // nothing else is set up from the moment it sets off until the colours are gone. a press goes ahead of this
-    const go = hold(() => seen && (clock >= 0 || glows > 0));
+    const go = hold(() => seen && (acting || clock >= 0 || glows > 0));
     // and nothing that can wait goes before it
     let due = true;
     const wait = reserve(() => due);
     // it is only thrown once the letters can melt as well, so nothing is left to get ready on the way
     const shown = () => !(arrived || calm() || taken || !draw || near(1) > 1);
-    Promise.all([bring().then(measure), kindle()])
+    Promise.all([bring().then(measure), kindle(), cover()])
       // the one that lies there is the one that gets pressed first, maybe while the colours still flow and nothing else may be got ready
       .then(() => (box && shown() ? (hot?.ready(getComputedStyle(head).color), sow(find(ID)!.fx() as { fx: unknown }).catch(() => {})) : undefined))
-      .then(() => box && (shown() ? start() : land()), () => (there = false))
+      .then(() => box && (shown() ? (quake && window.veil?.up ? act() : (quake?.free(), start())) : (quake?.free(), land())), () => (there = false))
       .finally(() => (due = false));
     return () => {
+      if (acting) quake?.end();
+      window.veil?.done();
       go();
       wait();
       cancelAnimationFrame(frame);
@@ -385,7 +423,7 @@
 </script>
 
 <svelte:window onscroll={slide} onpointerdowncapture={reach} onclick={click} />
-<section class="hero" class:swung class:opening class:falling role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
+<section class="hero" class:swung class:opening class:falling class:acting role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
@@ -466,6 +504,10 @@
   }
   :global(.dark) .shade {
     --deep: 0.75;
+  }
+  /* in front of the sheet it is about to break */
+  .acting .thing {
+    z-index: 101;
   }
   /* in front of the effect while it plays */
   .swung .thing {
