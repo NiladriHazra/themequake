@@ -3,6 +3,7 @@
   // exactly there, all the way round, and stops where it began
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
+  import { turn as later } from "$themequake/core/queue.js";
   import { cards, moment } from "$lib/cards";
   import { find } from "$lib/effects";
   import { done, hush, point, seen } from "$lib/reel";
@@ -10,7 +11,7 @@
   import { tiles } from "$lib/tiles";
   import { stage } from "$lib/stage.svelte";
 
-  let { id, soon = false, turn = true, ahead = false }: { id: string; soon?: boolean; /** Its turn may come next, so have the film here already. */ ahead?: boolean; /** It may play when it is on screen. */ turn?: boolean } = $props();
+  let { id, soon = false, turn = true, ahead = false, onready }: { id: string; soon?: boolean; /** Its turn may come next, so have the film here already. */ ahead?: boolean; /** It may play when it is on screen. */ turn?: boolean; /** Enough of the film is here, or it will never come. */ onready?: () => void } = $props();
   let film: HTMLVideoElement;
   // over the picture only while it shows the very same frame or has gone on from there, so the two never mix
   let live = $state(false);
@@ -77,8 +78,9 @@
   // no film: the picture is enough, and the others get its turn
   // svelte-ignore state_referenced_locally
   let gone = cards[id]?.film === false;
-  const lost = () => ((gone = true), seen(self, false));
-  // a film is a megabyte or more, so it is only fetched ahead of its turn once somebody has come down to the films
+  const lost = () => ((gone = true), seen(self, false), onready?.());
+  // a film is a megabyte or more. the one that plays first comes in a quiet moment once the page is up, the others only when
+  // somebody has come down to the films
   let close = $state(false);
   $effect(() => {
     if (close && ahead && !gone && !calm() && film.readyState === 0) (film.preload = "auto"), film.load();
@@ -87,7 +89,10 @@
   $effect(() => seen(self, inside && turn));
 
   onMount(() => {
+    if (gone) onready?.();
     if (calm()) return;
+    const thrift = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (turn && ahead && !thrift) later(() => void (close = true), 4);
     const e = find(id)!;
     const eye = new IntersectionObserver(([x]) => (stage.sight(self, x!.intersectionRatio > 0.6 ? e : null), (inside = !gone && x!.intersectionRatio > 0.6)), { threshold: [0, 0.6, 0.61] });
     eye.observe(film);
@@ -119,7 +124,7 @@
 
 <Cover {id} {soon} />
 <!-- left out of the picture an effect starts from: what is under it is what the page comes back to -->
-<video data-themequake bind:this={film} class:live src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin}></video>
+<video data-themequake bind:this={film} class:live src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin} oncanplaythrough={onready}></video>
 
 <style>
   video {

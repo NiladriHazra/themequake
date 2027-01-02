@@ -138,7 +138,7 @@ export async function gently(gl, paint, { rank = 0, tag = null, stop = () => fal
     await turn(async () => {
       more = false;
       if (stop() || gl.isContextLost()) return;
-      // a big one goes alone, small ones a few at a time, and more of them as long as that is quick
+      // a big one goes alone, middling ones in twos, small ones a few at a time, and more of them as long as that is quick
       let room = few, mode = "";
       const names = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"];
       gl.blendFunc = (a, b) => ((mode = `${a},${b}`), WebGL2RenderingContext.prototype.blendFunc.call(gl, a, b));
@@ -148,7 +148,7 @@ export async function gently(gl, paint, { rank = 0, tag = null, stop = () => fal
           const key = `${kinds.get(to) || (to ? "picture" : "screen")} ${gl.isEnabled(gl.BLEND) ? mode : ""}`;
           if (!seen.has(p)) seen.set(p, new Set());
           if (!seen.get(p).has(key)) {
-            const cost = weight.get(p) > 7000 ? few : 1;
+            const cost = weight.get(p) > 7000 ? few : Math.min(few, Math.ceil(weight.get(p) / 1500));
             if (room < cost) return void (more = true);
             room -= cost;
             seen.get(p).add(key);

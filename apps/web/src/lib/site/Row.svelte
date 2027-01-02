@@ -15,6 +15,8 @@
   // the strongest lies open. it goes round: after the last one comes the first again, so there is always a neighbour
   let { best: list }: { best: Entry[] } = $props();
   let now = $state(0);
+  // whose film is here. the one in the middle comes first, and its neighbours do not slow it down
+  const here: Record<string, boolean> = $state({});
   const e = $derived(list[now]!);
 
   let track: HTMLElement;
@@ -197,7 +199,7 @@
       {#each list as x, i (x.id)}
         <li>
           <button tabindex={i === now ? 0 : -1} aria-label={i === now ? `Play ${x.name} on this page` : `Go to ${x.name}`} onclick={(ev) => press(i, ev)} onkeydown={keys} onpointerenter={() => i === now && stage.near(x)}>
-            <Film id={x.id} soon={i < 2 || i === list.length - 1} turn={i === now} ahead={[0, 1, list.length - 1].includes(nth(i - now))} />
+            <Film id={x.id} soon={i < 2 || i === list.length - 1} turn={i === now} ahead={i === now || (!!here[e.id] && [1, list.length - 1].includes(nth(i - now)))} onready={() => (here[x.id] = true)} />
           </button>
         </li>
       {/each}
