@@ -44,7 +44,7 @@
   });
 </script>
 
-<span class={kind} class:moving style:width="{w}px" style:height="{h}px" aria-hidden="true"><canvas bind:this={pic}></canvas></span>
+<span class={kind} class:moving style:width="{w}px" style:height="{h}px" aria-hidden="true"><canvas class="pic" bind:this={pic}></canvas></span>
 
 <style>
   span {
@@ -54,7 +54,7 @@
     pointer-events: none;
   }
   span::before,
-  canvas {
+  .pic {
     content: "";
     position: absolute;
     inset: 0;
@@ -73,10 +73,10 @@
   :global(.dark) .toggle::before {
     background-position-y: -98px;
   }
-  canvas {
+  .pic {
     visibility: hidden;
   }
-  .moving canvas {
+  .moving .pic {
     visibility: visible;
   }
 </style>
