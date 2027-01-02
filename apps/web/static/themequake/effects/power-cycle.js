@@ -53,7 +53,7 @@ export default define({
   beats: [[0, 0], [0.07, 0.022], [0.15, 0.1], [0.275, 0.168], [0.35, 0.33], [0.4, 0.5], [1, 1]],
   moments: [[0, "Switch off"], [0.31, "Afterglow"], [0.41, "Warm up"], [0.49, "Roll"], [0.7, "Settle"]],
   controls: {
-    glow: { group: "Tube", label: "Glow colour", hint: "The colour of the beam, the spot and the static.", at: 0.24, type: "color", value: "#d6e6ff" },
+    glow: { group: "Tube", label: "Glow colour", hint: "The colour of the beam, the spot and the static.", at: 0.28, type: "color", value: "#d6e6ff" },
     curve: { group: "Tube", label: "Bulge", hint: "How round the glass is.", at: 0.14, ends: ["Flat", "Very round"], min: 0, max: 2, step: 0.05, value: 1 },
     bezel: { group: "Tube", label: "Frame", hint: "How much of the black frame around the glass you see.", at: 0.14, ends: ["Just a hint", "Wide"], min: 0, max: 2.5, step: 0.05, value: 1 },
     window: { group: "Tube", label: "Window reflection", hint: "The window of the room, mirrored in the dark glass.", at: 0.375, ends: ["None", "Bright day"], min: 0, max: 4, step: 0.1, value: 1 },

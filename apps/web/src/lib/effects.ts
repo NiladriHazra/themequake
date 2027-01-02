@@ -220,7 +220,7 @@ const every: Entry[] = [
 ];
 
 // made, and kept, but not good enough to show yet
-const resting = new Set(["iris", "departures", "fetch", "aurora", "dusk", "contour", "symbiote", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
+const resting = new Set(["deadweight", "stained-glass", "iris", "departures", "fetch", "aurora", "dusk", "contour", "symbiote", "soft-focus", "neon", "liftoff", "ink-drop", "zipper", "fireflies", "caustics", "thermal", "lava-lamp", "letterpress", "day-line", "foil", "sheet", "corridor", "radar", "basalt", "read-through", "nine-lives", "blind", "cube-turn", "moonhop", "first-bloom", "sundown", "pop-art", "tone", "pixel-settle", "iron-filings", "redaction", "ticker", "glitch", "split", "ice-over", "paint-job", "flip-card", "carousel", "first-snow", "thunderhead", "star-chart", "skyline", "darkroom", "spectrum", "tectonic", "kaleidoscope", "ringfall", "clockwork", "night-shift", "ascii", "diff"]);
 // the ranking: one list, the strongest first. an effect that is not in it comes after all that are
 const rank = `
 hammerfall event-horizon tide page-turner kintsugi tablecloth downpour fluted-glass mercury combination poster zip paper-plane power-cycle origami aperture marbling

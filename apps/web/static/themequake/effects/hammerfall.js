@@ -107,7 +107,7 @@ export default define({
     glass: { group: "Glass", label: "Edge colour", hint: "The colour of the light inside the broken edges.", at: 0.5, type: "color", value: "#ccf5ff" },
     pattern: { group: "Glass", label: "Crack layout", hint: "Where the cracks run. Shuffle until you like how it breaks.", at: 0.44, type: "seed", min: 1, max: 99, step: 1, value: 7 },
     lightning: { group: "Storm", label: "Lightning colour", hint: "The colour of the lightning, the hit and the signs on the hammer.", at: 0.2, type: "color", value: "#7cc4ff" },
-    bolts: { group: "Storm", label: "Bolts", hint: "How many bolts strike the hammer on its way in.", at: 0.25, eye: [0.7, 0.3], near: 1.2, move: [0.12, 0.28], ends: ["No lightning", "12 bolts"], unit: "bolts", min: 0, max: 12, step: 1, value: 2 },
+    bolts: { group: "Storm", label: "Bolts", hint: "How many bolts strike the hammer on its way in.", at: 0.28, eye: [0.51, 0.16], near: 1.2, move: [0.14, 0.3], ends: ["No lightning", "12 bolts"], unit: "bolts", min: 0, max: 12, step: 1, value: 2 },
     storm: { group: "Storm", label: "Darkness", hint: "How dark the page gets before the hit.", at: 0.24, ends: ["Stays bright", "Deep shadow"], min: 0, max: 1.4, step: 0.05, value: 1 },
     glow: { group: "Storm", label: "Glow", hint: "How far bright light spreads.", at: 0.31, near: 1.4, ends: ["Sharp", "Soaked in light"], min: 0, max: 2.5, step: 0.05, value: 1 },
     shake: { group: "Camera", label: "Shake", hint: "How much the whole page jolts when it is hit.", at: 0.285, move: [0.28, 0.37], ends: ["Stands still", "Jumps"], min: 0, max: 3, step: 0.05, value: 1 },
