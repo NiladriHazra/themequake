@@ -30,10 +30,10 @@ export default define({
     reach: { group: "Light", label: "How long it stays", hint: "How far behind the edge the light keeps playing.", at: 0.6, ends: ["Only at the edge", "Everywhere"], min: 0.2, max: 4, step: 0.1, value: 1 },
     water: { group: "Water", label: "Colour", hint: "The colour of the water.", at: 0.5, type: "color", value: "#3fc7e6" },
     depth: { group: "Water", label: "Depth", hint: "How much the water colours and bends your page.", at: 0.4, near: 2, eye: [0.66, 0.6], ends: ["A film", "Deep"], min: 0.3, max: 2, step: 0.05, value: 1 },
-    edge: { group: "Edge", label: "Raised edge", hint: "How high the front of the water stands up.", at: 0.4, near: 3, eye: [0.6, 0.72], ends: ["Flat", "Thick"], min: 0, max: 3, step: 0.05, value: 1 },
+    edge: { group: "Edge", label: "Raised edge", hint: "How high the front of the water stands up.", at: 0.4, near: 3, eye: [0.5, 0.72], ends: ["Flat", "Thick"], min: 0, max: 3, step: 0.05, value: 1 },
     ragged: { group: "Edge", label: "Uneven edge", hint: "How much the water runs ahead in some places.", at: 0.35, ends: ["A circle", "Runs wild"], min: 0, max: 1.8, step: 0.05, value: 1 },
-    glint: { group: "Edge", label: "Glint", hint: "The sky that shines on the front of the water.", at: 0.4, near: 3, eye: [0.6, 0.72], ends: ["None", "Bright"], min: 0, max: 2.5, step: 0.05, value: 1 },
-    shade: { group: "Edge", label: "Shadow", hint: "The shade just ahead of the water.", at: 0.4, near: 3, eye: [0.6, 0.72], ends: ["None", "Deep"], min: 0, max: 4, step: 0.05, value: 1 },
+    glint: { group: "Edge", label: "Glint", hint: "The sky that shines on the front of the water.", at: 0.4, near: 3, eye: [0.5, 0.72], ends: ["None", "Bright"], min: 0, max: 2.5, step: 0.05, value: 1 },
+    shade: { group: "Edge", label: "Shadow", hint: "The shade just ahead of the water.", at: 0.4, near: 3, eye: [0.5, 0.72], ends: ["None", "Deep"], min: 0, max: 4, step: 0.05, value: 1 },
   },
   make: (gl) => painted(gl, body),
   scene: ({ tools, full, opts, reach, h }) => (t, sec, base) => {
