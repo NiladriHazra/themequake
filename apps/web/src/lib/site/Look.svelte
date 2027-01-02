@@ -5,24 +5,35 @@
   import { still } from "$lib/stills";
   import type { Look } from "$lib/switches";
 
-  let { l, ready, small = false, night = false, load = "low", stand = "" }: { l: Look; ready: boolean; small?: boolean; /** How it starts. */ night?: boolean; /** How soon its picture is needed. */ load?: "high" | "low" | "lazy"; /** Its markup, for a page that shows it before the library has loaded. */ stand?: string } = $props();
+  let { l, ready, small = false, night = false, turn = 0, load = "low", stand = "" }: { l: Look; /** The library is here. */ ready: boolean; small?: boolean; /** How it starts. Left open ("page"), it looks like the page until the library is here. */ night?: boolean | "page"; /** Another number here starts it afresh. */ turn?: number; /** How soon its picture is needed. */ load?: "high" | "low" | "lazy"; /** Its markup, for a page that shows it before the library has loaded. */ stand?: string } = $props();
 
-  // pressed before there is a switch to press. it is done once, as soon as there is
-  let tile = $state<HTMLElement>();
-  let asked = false;
+  let card: HTMLElement;
+  // somebody who had got to it with the keyboard is still on it when the switch takes the place of the picture
+  let here = false;
+  $effect.pre(() => void (ready && !stand && (here = !!card?.querySelector(".wait:focus"))));
   $effect(() => {
-    if (!ready || !asked) return;
-    asked = false;
-    tick().then(() => tile?.querySelector<HTMLElement>("theme-switch button")?.click());
+    if (!ready) return;
+    // pressed before there was a switch to press. it is done once, as soon as there is
+    const play = async () => {
+      await tick();
+      if (!window.early?.has(card)) return;
+      const v = window.early.get(card);
+      window.early.delete(card);
+      card.querySelector<HTMLElement>(v ? `input[value="${v}"]` : "theme-switch button, .grip")?.click();
+    };
+    if (here) tick().then(() => card.querySelector<HTMLElement>("theme-switch button")?.focus({ preventScroll: true }));
+    play();
+    addEventListener("early", play);
+    return () => removeEventListener("early", play);
   });
 </script>
 
-<article class:small>
-  {#key night}
-    <div class="tile" class:dark={night} class:photo={l.photo} bind:this={tile} style:--switch-night={night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+<article class:small bind:this={card}>
+  {#key turn}
+    <div class="tile" data-from={night === "page" ? "page" : night ? "night" : "day"} class:dark={night === true} class:photo={l.photo} style:--switch-night={night === "page" ? null : night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
       {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
-      {#if stand}{@html `<theme-switch look="${l.look}" within=".tile">${stand}</theme-switch>`}{:else if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{:else}<button class="wait" aria-label={l.name} onclick={() => (asked = true)}></button>{/if}
-      {@html still(l.look, small, night, load)}
+      {#if stand}{@html `<theme-switch look="${l.look}" within=".tile">${stand}</theme-switch>`}{:else if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{:else}<button class="wait" aria-label={l.name}></button>{/if}
+      {@html (stand ? [false] : [false, true]).map((n) => still(l.look, small, n, load)).join("")}
     </div>
   {/key}
   {#if !small}
@@ -90,7 +101,18 @@
     height: 100%;
     max-width: none;
   }
-  /* no word without the thing it is written on */
+  /* of day and night, only the one that is needed. the other is not even fetched */
+  .tile[data-from="day"] :global(.still.night),
+  .tile[data-from="night"] :global(.still.day),
+  :global(:root:not(.dark)) .tile[data-from="page"] :global(.still.night),
+  :global(:root.dark) .tile[data-from="page"] :global(.still.day) {
+    display: none;
+  }
+  :global(:root.dark) .tile[data-from="page"] {
+    --switch-night: 1;
+  }
+  /* the thing and the word on it come together */
+  .tile :global(.still > img:not([data-in])),
   .tile :global(.still > img:not([data-in]) + svg),
   .tile:has(:global([data-drawn])) :global(.still) {
     visibility: hidden;
