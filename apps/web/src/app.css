@@ -16,6 +16,27 @@
   font-weight: 400 700;
   font-display: swap;
 }
+/* stand-ins until the fonts are here: the same letter width, so every line breaks in the same place and nothing moves when they arrive */
+@font-face {
+  font-family: "Mono stand-in";
+  src: local("Menlo"), local("Menlo-Regular");
+  size-adjust: 107.96%;
+}
+@font-face {
+  font-family: "Mono stand-in 2";
+  src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("Roboto Mono"), local("Droid Sans Mono");
+  size-adjust: 108.32%;
+}
+@font-face {
+  font-family: "Sans stand-in";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 90.2%;
+}
+@font-face {
+  font-family: "Serif stand-in";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
+  size-adjust: 100.8%;
+}
 :root {
   --ground: #f9f8f2;
   --raised: #f9f8f2;
@@ -31,9 +52,9 @@
   --float: 0 1px 2px #33333014, 0 20px 50px -12px #33333047;
   --act: #e6ff9c;
   --act-on: #2b2c24;
-  --serif: "Newsreader", Georgia, serif;
-  --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Azeret Mono", ui-monospace, monospace;
+  --serif: "Newsreader", "Serif stand-in", Georgia, serif;
+  --sans: "Instrument Sans", "Sans stand-in", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Azeret Mono", "Mono stand-in", "Mono stand-in 2", ui-monospace, monospace;
   --edge: 16px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: linear(0, 0.29 9%, 0.77 21%, 1.02 31%, 1.09 39%, 1.08 47%, 1.01 65%, 0.995 78%, 1);

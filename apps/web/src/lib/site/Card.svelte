@@ -42,6 +42,8 @@
     width: 100%;
     /* the shape the small pages were filmed in, so no word of theirs is cut off */
     aspect-ratio: 16 / 9;
+    /* a picture far away is not worked out at all. only the picture: its height is known, so the page never moves when it comes near */
+    content-visibility: auto;
     border-radius: 8px;
     background: var(--soft);
     overflow: hidden;

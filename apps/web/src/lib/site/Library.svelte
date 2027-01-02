@@ -83,10 +83,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 52px 16px;
   }
-  /* what is far away is not worked out at all */
   li {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 520px;
     padding-bottom: 8px;
   }
   .none {
