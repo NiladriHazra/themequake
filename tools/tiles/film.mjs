@@ -1,8 +1,9 @@
 // films each effect over its own page, for the gallery: node film.mjs <photos dir> [--still] [--pages dir] [ids]
 // needs the site running (SITE), ffmpeg, and the fonts: npm i the @fontsource packages of page.mjs somewhere and point FONTS at it
+// a finished picture of a page, <photos dir>/page-<id>-day.png and -night.png, is used as it is
 // one film is day to night, a rest, night to day, a rest. the two stills are the best moment of each half
 import { spawn } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { pages } from "./list.mjs";
@@ -30,6 +31,8 @@ for (const id of ids.length ? ids : Object.keys(pages)) {
   await tab.goto(`${site}/robots.txt`);
   const shots = [];
   for (const dark of [true, false]) {
+    const saved = `${photos}/page-${id}-${dark ? "night" : "day"}.png`;
+    if (existsSync(saved)) { shots.unshift(readFileSync(saved).toString("base64")); continue; }
     await tab.setContent(make(pages[id], photos, dark));
     await tab.evaluate(() => document.fonts.ready);
     const shot = await tab.screenshot({ type: "png" });
