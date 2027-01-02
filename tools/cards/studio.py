@@ -274,7 +274,7 @@ def tide(dark):
     nets = cKDTree(np.array(keep))
     def put(t):
         reach = -1.5 + 3.05 * abs(t * 2 - 1) ** 1.35; s = t * 2.45          # it turns round without standing still
-        edge_ = wave(X, s) + .050 * chance(X + 3, .3 * s + 1, .8) + .007 * chance(X + 1, .5 * s, 2.6); d = Y - reach - edge_            # how far behind the front. it runs out in lobes
+        edge_ = wave(X, s) + .050 * chance(X + 3, .3 * s + 1, .8) + .007 * chance(X + 1, .5 * s, 2.6); d = -Y - reach - edge_            # how far behind the front. it runs out in lobes
         deep = ss(0, .75, d) * .085 + rim(d / .05) * .016; swell = .008 * np.sin(d * 13 - s * 6 + 1.6 * chance(X, Y * .4, .5, calm)) * ss(.15, .7, d) + .0032 * chance(X + s * .2, Y - s * .5, 1.5, calm) * ss(.05, .4, d)
         high = np.where(d > 0, deep + swell, 0) * ss(0, .04, inside); top = ground + high
         bx, by = X + .030 * chance(X, d, 1.3), d * (1.25 - .2 * ss(0, .8, d)) + .030 * chance(X + 4, d + 2, 1.3); near, _ = nets.query(np.stack([bx, by], -1), k=4); wall = -np.log(np.exp(-near[:, 1:] / .010).sum(1)) * .010 - near[:, 0]
@@ -327,9 +327,9 @@ def power_cycle(dark):
     for i in range(6): part('slot', outline(.32, .030, .0149), .992, 1.004, black, 0, (1.05, -.28 - i * .085))
     def put(t):
         # off: height first, width just behind, and brighter as it gets smaller. from the dark it is switched on: a spot, a line, the whole picture
-        if dark: t = float(np.interp(t, (0, .14, .80, 1), (1, .56, .10, 0)))
+        back = float(ss(.52, .78, t)); soft = mix(.55, .03, float(ss(.66, .90, t))); roll = mix(-1.5, 1.5, float(np.clip((t - .64) / .20, 0, 1))); q = float(np.interp(t, (0, .04, .24, .36, .42, 1), (0, .10, .30, .46, .58, .58))) if t < .5 else 0.; now, t = t, q
         hh = mix(1.0, .010, ss(.10, .30, t)); ww = mix(1.0, .0, ss(.30, .46, t) ** 1.5); on = 1 - ss(.44, .56, t); u, v = np.abs(X / w * 2), np.abs(Y / h * 2)
-        core = ss(hh + .03, hh, v) * ss(ww + .02, ww - .02, u) if ww > 0 else 0 * X; lit = mix(.80, 1.5, ss(.1, .3, t)); flat = core * lit * (1 - .25 * (u ** 2 + v ** 2) * (hh > .5)); halo = np.exp(-np.maximum(v - hh, 0) / mix(.02, .13, ss(.1, .3, t))) * np.exp(-np.maximum(u - ww, 0) / .12) * .42 * ss(.02, .2, t)
+        core = ss(hh + .03, hh, v) * ss(ww + .02, ww - .02, u) if ww > 0 else 0 * X; lit = mix(.80, 1.5, ss(.1, .3, t)); near = np.hypot(X / .44, Y / max(hh, .02) / .44); sharp = soft if now > .5 else .03; scene = mix(.40 + .82 * ss(1 + sharp, 1 - sharp, near), 1., ss(.16, .30, t)); scene = scene if now < .5 else scene * back * (1 - .8 * np.exp(-((Y / h * 2 - roll) / .22) ** 2)); flat = core * scene * lit * (1 - .25 * (u ** 2 + v ** 2) * (hh > .5)); halo = np.exp(-np.maximum(v - hh, 0) / mix(.02, .13, ss(.1, .3, t))) * np.exp(-np.maximum(u - ww, 0) / .12) * .42 * ss(.02, .2, t)
         pinch = ss(.16, .30, t); mid = np.exp(-(u / .30) ** 2); show = np.maximum(flat * (1 - .38 * pinch + .95 * pinch * mid), np.exp(-np.maximum(v - hh, 0) / (.02 + .11 * pinch * (.45 + 1.1 * mid))) * np.exp(-np.maximum(u - ww, 0) / .12) * (.30 + .42 * mid) * ss(.02, .2, t)) * on; warm = ss(.60, .95, t) * .028
         reshape(glass, np.stack([X - .24, Y, bulge], -1), e=np.maximum(show, warm))
     return put, ('#d3d8cd', '#161815')
@@ -353,10 +353,10 @@ def aperture(dark):
     i = np.arange(K * M).reshape(M, K); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); leaves = []
     for j in range(n): o = thing('blade', np.zeros((K * M, 3)), q, blade, cut=np.repeat((across < .025).astype(float), K)); k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = .005; k.offset = 0; v = o.modifiers.new('e', 'EDGE_SPLIT'); v.split_angle = math.radians(40); leaves.append(o)
     def put(t):
-        shut = ss(0, .46, t) * (1 - ss(.54, 1, t)); ph = shut ** .8; ph = ph if ph < .5 else .5 + .40 * math.tanh((ph - .5) / .40); c, d = math.cos(ph), math.sin(ph); fx, fy = flat[:, 0] * c - flat[:, 1] * d + piv, flat[:, 0] * d + flat[:, 1] * c; way = np.mod(np.arctan2(fy, fx) + .7, math.tau); far = np.minimum(1, 1.03 / np.maximum(np.hypot(fx, fy), .01)); fx, fy = fx * far, fy * far
+        shut = ss(0, .24, t) * (1 - ss(.34, 1, t)); ph = shut ** .8; ph = ph if ph < .5 else .5 + .40 * math.tanh((ph - .5) / .40); c, d = math.cos(ph), math.sin(ph); fx, fy = flat[:, 0] * c - flat[:, 1] * d + piv, flat[:, 0] * d + flat[:, 1] * c; way = np.mod(np.arctan2(fy, fx) + .7, math.tau); far = np.minimum(1, 1.03 / np.maximum(np.hypot(fx, fy), .01)); fx, fy = fx * far, fy * far
         for j, o in enumerate(leaves):
             a = j / n * math.tau + shut * .5; ca, sa = math.cos(a), math.sin(a); reshape(o, np.stack([fx * ca - fy * sa, fx * sa + fy * ca, .235 - .040 * way], -1))
-        night = float(t > .5); eyelight.default_value = np.float64(.30) * (night if dark else 1 - night); reshape(eyeball, np.stack([gx, gy, .02 + .09 * (1 - gx ** 2 - gy ** 2)], -1), night=0 * gx + (1 - night if dark else night))
+        night = float(t > .29); eyelight.default_value = np.float64(.30) * (night if dark else 1 - night); reshape(eyeball, np.stack([gx, gy, .02 + .09 * (1 - gx ** 2 - gy ** 2)], -1), night=0 * gx + (1 - night if dark else night))
     return put, ('#d9d4cb', '#171615')
 def zipper(dark):
     look(14, 0, 5.4, (0, 0, .1)); top, under = (COAL, CREAM) if dark else (CREAM, COAL); w, h, r, nx, ny = 2.5, 2.7, .62, 150, 260; X, Y, F = sheet(w, h, r, nx, ny); rim = lambda e: np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1))
@@ -488,7 +488,7 @@ def event_horizon(dark):
     return put, (day, night)
 cards |= {'poster': poster, 'paper-plane': paper_plane, 'event-horizon': event_horizon}
 cards |= {'origami': origami, 'power-cycle': power_cycle, 'aperture': aperture, 'zip': zipper}
-DIM = {'poster': (.5, .95), 'paper-plane': (.62, .95), 'event-horizon': (.5, .95), 'origami': (.45, .9), 'power-cycle': ((.3, .8), (.52, .95)), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
+DIM = {'poster': (.5, .95), 'paper-plane': (.62, .95), 'event-horizon': (.5, .95), 'origami': (.45, .9), 'power-cycle': (.44, .84), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
 if __name__ == '__main__':
     made = None
     for shot in SHOTS:
