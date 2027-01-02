@@ -9,19 +9,15 @@ void main() {
 vec2 p = start(); float burn = u_burn, s = sat((t - .09) / .62), on = step(.0001, s);
 float f = -9.;
 float heat = 0.;
-// one unbroken line: the way from each look to the next, not a dot at every look
-vec2 A = look(0.);
-for (int i = 1; i < 64; i++) {
-float k0 = float(i - 1) / 63.;
-if (k0 > s) { break; }
-float k1 = min(float(i) / 63., s);
-vec2 B = look(k1), v = B - A;
-float h = sat(dot(p - A, v) / max(dot(v, v), 1e-6)), k = mix(k0, k1, h);
+// it catches in many small places that grow together
+for (int i = 0; i < 46; i++) {
+float k = float(i) / 45.;
+if (k > s + .011) { break; }
+k = min(k, s);
 float age = (s - k) + max(t - .71, 0.) * 2.4;
-float d = length(p - A - v * h);
-A = B;
+float d = length(p - look(k));
 f = max(f, (.018 + age * .62 * burn + age * age * 1.9 * burn) * on - d);
-heat += exp(-d * 7. - age * 7.) * .12;
+heat += exp(-d * 7. - age * 7.) * .16;
 }
 o = vec4(f, heat, 0., 1.);
 }`;
@@ -43,7 +39,7 @@ vec2 spot = look(s);
 // How long ago did the beam pass, and how far has the burn eaten since?
 vec2 mark = texture(u_trail, vec2(v_uv.x, 1. - v_uv.y)).rg; float f = mark.x, heat = mark.y;
 float ns = fbm4(p * 5. + 3.) * .62 + fbm4(p * 17.) * .38;
-f += (ns - .52) * .24 * u_rough * ss(0., .03, s) * ss(-.25, .12, f);
+f += (ns - .52) * .24 * u_rough * ss(0., .03, s);
 heat = min(heat * fire, 1.2);
 vec2 wob = vec2(vn(p * 11. + vec2(0., -T * 7.)), vn(p * 11. + vec2(5., -T * 8.))) - .5;
 // Paper browns, chars, glows, then it is gone.
@@ -53,14 +49,26 @@ vec3 a = Was(p + wob * .03 * haze * heat + curl);
 a = mix(a, a * vec3(.62, .36, .18), (1. - ss(0., .2 * u_char, edge)) * .9 * on);
 a = mix(a, vec3(.018, .011, .009), (1. - ss(.012 * u_char, .075 * u_char, edge)) * on);
 float crack = ss(.62, .8, vn(p * 42.) * .6 + vn(p * 19.) * .55) * (1. - ss(.01, .09, edge)) * step(0., edge);
-float hot = exp(-abs(edge) * 62.) * on;
+// it never burns evenly: here it blazes, there it only smoulders
+float draft = ss(.30, .68, fbm4(p * 3.4 + vec2(T * .5, -T * .9)));
+float hot = exp(-abs(edge) * mix(150., 44., draft)) * mix(.34, 1., draft) * on;
 a += ember * crack * .9 * u_edge * (.6 + .4 * sin(T * 13. + ns * 30.));
 vec3 b = Next(p) * (1. - .5 * exp(-max(f, 0.) * 17.) * (1. - ss(.85, 1., t)));
 vec3 c = mix(a, b, ss(-.004, .006, f));
 vec3 glow = mix(beam, ember, ss(0., .35, hot));
 glow = mix(glow, vec3(1., .93, .7), ss(.55, 1., hot));
 c = mix(c, glow * 1.25, sat(hot * 1.15 * u_edge) * (1. - ss(.93, 1., t)));
-c += ember * exp(-abs(edge) * 9.) * .24 * u_edge * on * (1. - ss(.8, 1., t));
+// flames lean up from wherever it blazes
+float lick = 0.;
+for (int i = 1; i < 6; i++) {
+float n = float(i);
+vec2 q = vec2(v_uv.x, 1. - v_uv.y) + vec2((vn(vec2(p.x * 9., p.y * 7. - T * 9.)) - .5) * .020 * n / asp, -.0085 * n);
+float e = texture(u_trail, q).r + (ns - .52) * .24 * u_rough;
+lick += exp(-abs(e) * 70.) * (1. - n / 6.);
+}
+lick *= draft * ss(.38, .72, vn(vec2(p.x * 26., p.y * 9. - T * 11.))) * on * (1. - ss(.72, .9, t)) * u_edge;
+c = mix(c, mix(ember, vec3(1., .85, .45), sat(lick * .8)) * 1.1, sat(lick * 1.1));
+c += ember * exp(-abs(edge) * 9.) * .24 * mix(.5, 1.3, draft) * u_edge * on * (1. - ss(.8, 1., t));
 // Smoke, under the light.
 float sm = fbm4(vec2(p.x * 2.2 + wob.x * .2, p.y * 1.5 - T * 1.1) + fbm4(p * 2. + T * .2)) * exp(-abs(edge) * 3.5) * ss(.1, .3, t) * (1. - ss(.75, .97, t));
 c = mix(c, vec3(.26, .23, .22), sat((sm * .62 - .08) * u_smoke));
@@ -86,10 +94,10 @@ float x = dot(r, d);
 float y = abs(dot(r, vec2(-d.y, d.x)));
 float w = mix(.085, .011, sat(x / L)) * width * (1. + .13 * u_shiver * sin(x * 34. - T * 70.));
 float within = 1. - ss(L - .012, L + .012, x);
-float core = (1. - ss(w * .20, w * .55, y)) * within;
+float core = (1. - ss(w * .12, w * .45, y)) * within;
 float halo = exp(-y / w * 1.9) * within;
 c = mix(c, beam, sat(halo * .95) * fire);
-c = mix(c, mix(beam, vec3(1., .99, .96), .97) * 1.15, core * fire);
+c = mix(c, mix(beam, vec3(1., .95, .85), .86), core * fire);
 c += beam * exp(-y * 9.) * within * .05 * fire;
 }
 float r = length(p - spot);
