@@ -2,7 +2,7 @@
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
 import { held, hold as pause, reserve, rush } from "./queue.js";
-import { away, begin, begun, blend, compiled, end, fit, gently, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
+import { away, begin, begun, blend, compiled, end, fit, gently, mesh, picture, sat, spread, ss, stage, through, unused } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
 import { loadCore } from "./core.js";
@@ -226,6 +226,15 @@ async function soon({ fx }) {
   const k = stage();
   program(k, fx);
   await begun(k.gl, { tag: fx.id, only: k.own.get(fx.id) });
+}
+/** Right before something on the page begins to move: has this effect's shaders built beside it, so a press meanwhile finds most of the work done. */
+export async function sow({ fx }) {
+  await files(fx);
+  const k = stage();
+  if (k.hot.has(fx.id) || asked.has(fx.id)) return;
+  asked.add(fx.id);
+  program(k, fx);
+  await spread(k.gl, k.own.get(fx.id));
 }
 // while there are tiles in sight left to do, nothing that is further away gets in between
 reserve(() => walking);

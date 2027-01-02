@@ -109,6 +109,11 @@ export const begun = (gl, { rank = 3, tag = null, only }) => turn(() => {
   for (const one of only || making.get(gl) || []) one.start();
   gl.flush();
 }, rank, tag);
+/** The same at once, past everybody who waits, and one at a time. Done when the browser has taken them all in. What is built after that is built beside the page. */
+export async function spread(gl, only, most = 250) {
+  for (const one of [...(making.get(gl) || [])].filter((one) => one.common || only.includes(one))) one.start(), gl.flush(), await rest(0);
+  await through(gl, false, most);
+}
 async function build(gl, list, rank, tag) {
   await begun(gl, { rank, tag, only: list });
   // nobody has to wait for his turn while these are being built
