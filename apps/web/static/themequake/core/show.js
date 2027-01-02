@@ -174,16 +174,18 @@ export function early(list) {
 }
 // draws a few moments of an effect on a page the size of a stamp. that is when a graphics card gets its shaders ready for real
 const files = (fx) => Promise.all([fx.rust && loadCore(), ...(fx.cast || []).map(fetchCast)]);
-async function heat({ fx, opts }, stop, hurry) {
+/** Gets one effect ready to play without delay, in the queue behind whatever somebody waits for. Stopped half way, it goes on from there the next time. True once it is done. */
+export async function heat({ fx, opts }, stop = () => false, hurry = false) {
   const k = stage();
-  if (k.hot.has(fx.id)) return;
+  if (k.hot.has(fx.id)) return true;
   await files(fx);
   // handing shaders over holds the page up for a moment, so not while it is moving
-  if (stop()) return;
+  if (stop()) return false;
   k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
   const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true, rank: hurry ? 0 : meant && next?.fx === fx ? 1 : 3 });
   await d.warm(stop, false, hurry);
   d.free();
+  return k.hot.has(fx.id);
 }
 
 // pressed without any warning, an effect needs a moment. a ring where the press was says at once that it is coming.
@@ -370,7 +372,7 @@ export async function scene(fx, opts, { tex, rgb, w, h, dpr, origin, toDark, wor
   at.warm = async (stop = () => false, timed = true, hurry = false) => {
     for (const t of [0.02, 0.2, 0.35, 0.55, 0.75]) {
       if (stop()) return at;
-      if (at.hot) break;
+      if (at.hot || k.hot.has(fx.id)) break;
       // drawing pauses between shaders, so a press takes over the moment it comes
       await gently(gl, () => {
         end(k, paint(t, t * fx.seconds, 0.12, 1, 0.005));

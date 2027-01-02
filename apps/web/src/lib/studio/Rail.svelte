@@ -11,7 +11,7 @@
   let over = $state("");
   let wait = 0;
   const list = $derived(effects.filter((e) => `${e.name} ${e.line}`.toLowerCase().includes(find.trim().toLowerCase())));
-  const aim = (id: string) => (clearTimeout(wait), (wait = window.setTimeout(() => (over = id), id ? 140 : 0)));
+  const aim = (id: string) => (clearTimeout(wait), (wait = window.setTimeout(() => ((over = id), id && ed.eye(id)), id ? 140 : 0)));
   const start = (el: HTMLElement) => {
     if (el.getAttribute("aria-current")) el.scrollIntoView({ block: "center" });
   };

@@ -214,6 +214,7 @@
           <button class="spot" class:calm={ed.playing} style:left="{ed.spot[0] * 100}%" style:top="{ed.spot[1] * 100}%" class:low={ed.spot[1] < 0.2} class:end={ed.spot[0] > 0.8} class:start={ed.spot[0] < 0.2} aria-label="Where it starts. Drag it, or use the arrows" onpointerdown={grab} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onkeydown={step}><i></i><span>{moving ? `${Math.round(ed.spot[0] * 100)}, ${Math.round(ed.spot[1] * 100)}` : "Starts here. Drag it"}</span></button>
         {/if}
       </div>
+      {#if ed.waiting && ed.shown && !ed.broken}<p class="soon" role="status"><i></i>Getting {ed.e.name} ready</p>{/if}
       {#if ed.broken}<p class="broken" role="status">This browser cannot draw the effect here. The settings and the code still work.</p>{/if}
     </div>
     <div class="card dock"><Time {ed} {bare} onbare={() => (bare = !bare)} /></div>
@@ -617,6 +618,35 @@
   .spot:is(:hover, :focus-visible) span,
   .moving .spot span {
     opacity: 1;
+  }
+  /* only when there is something to wait for: what is ready at once says nothing */
+  .soon {
+    position: absolute;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 14px 7px 10px;
+    border-radius: 17px;
+    background: #22231f;
+    color: #f6f4ec;
+    font-weight: 500;
+    box-shadow: 0 0 0 1px #ffffff1f, var(--float);
+    animation: drop 0.3s 0.3s var(--ease) backwards;
+    pointer-events: none;
+  }
+  .soon i {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid #ffffff3d;
+    border-top-color: #e6ff9c;
+    animation: round 0.8s linear infinite;
+  }
+  @keyframes round {
+    to {
+      transform: rotate(1turn);
+    }
   }
   .broken {
     position: absolute;
