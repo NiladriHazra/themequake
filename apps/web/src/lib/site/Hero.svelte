@@ -37,7 +37,9 @@
   // the opening: the hammer falls onto the page from close by. the letters next to where it lands tremble and melt, the others don't feel it
   const FALL = 0.52; // seconds in the air
   const QUAKE = 1.15; // and how long the ground shakes after that
+  const GLOW = 4.6; // seconds until the last colour of the blow is gone
   let clock = -1; // seconds since it was thrown, -1 is not under way
+  let glows = 0; // what is left of them. counted, because a pointer that plays with the headline keeps it warm much longer
   let opening = $state(false);
   let alone = false; // only the letters that were hit can be liquid, until the heat of the blow is gone or the pointer comes
   let hit: [number, number, number] = [0, 0, 1];
@@ -161,6 +163,7 @@
   // the blow melts every letter it shakes, from top to bottom, and no other. as hot as under the pointer, never so hot that it glows
   function strike() {
     const em = parseFloat(getComputedStyle(head).fontSize);
+    glows = GLOW;
     for (const l of letters) {
       if (!l.near) continue;
       const [x, foot] = [l.x + l.dx, l.y + l.dy + sink * em];
@@ -217,6 +220,7 @@
     for (let left = sec; left > 0.0005; left -= 1 / 90) if (step(Math.min(left, 1 / 90))) busy = true;
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
     flowing = lit && !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
+    glows = flowing ? glows - sec : 0;
     if (flowing) busy = true;
     else if (clock < 0) alone = false;
     if (!alone) for (const l of letters) if (l.on < 1) l.on = Math.min(1, l.on + sec * 3);
@@ -297,8 +301,8 @@
     eye.observe(box);
     const top = new IntersectionObserver(([x]) => ((lit = x!.isIntersecting), lit && wake()));
     top.observe(head);
-    // nothing else is set up from the moment it sets off until the letters are back in their places
-    const go = hold(() => seen && clock >= 0);
+    // nothing else is set up from the moment it sets off until the colours are gone. a press goes ahead of this
+    const go = hold(() => seen && (clock >= 0 || glows > 0));
     // it is only thrown once the letters can melt as well, so nothing is left to get ready on the way
     Promise.all([bring().then(measure), kindle()])
       .then(() => (arrived || calm() || taken || !draw || near(1) > 1 ? land() : start()), () => (there = false));
@@ -339,6 +343,7 @@
   $effect.pre(() => {
     if (!taken) return;
     hot?.out();
+    glows = 0;
     if (clock >= 0) land();
     // whatever was still warm cools down, and no ember starts on a page that has only just come to rest
     return () => ((walks = 1), (mouse = null), (still = performance.now() + 1400), wake());
