@@ -18,7 +18,17 @@
   let dragged = false;
   // pointed at, it rolls far enough to show what is on its other side. once it was pressed it goes all the way, and leans again when you come back
   const live = $derived(stage.running || stage.held);
-  const to = $derived(carried ?? (live ? stage.x : Math.abs(stage.x - (over && !carried ? 0.3 : 0))));
+  const LEAN = 0.3;
+  // the side it was leaning from when it was pressed: it goes on from there, and not back first
+  let side = $state<number | null>(null);
+  const to = $derived.by(() => {
+    if (carried !== null) return carried;
+    if (!live) return Math.abs(stage.x - (over ? LEAN : 0));
+    return side === null ? stage.x : Math.abs(side - Math.max(LEAN, Math.abs(stage.x - side)));
+  });
+  $effect(() => {
+    if (!live) side = null;
+  });
 
   // day is picture 2 and night picture 27. what lies outside is for when it rolls a little too far.
   const BALL: Cells = { y: 256, w: 42, h: 42, row: 8 }, DAY = 2, WAY = 25;
@@ -75,6 +85,7 @@
   }
   const hit = () => {
     if (dragged) return void (dragged = false);
+    if (over && !live) side = Math.round(stage.x);
     over = false;
     stage.play(el);
   };
