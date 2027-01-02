@@ -14,13 +14,15 @@
   let moving = $state(false);
   let shown = $state(false);
   const far = new Spring(0, 150, 15);
+  // the corner already stands up a little, so you see what it is
+  const REST = 4 / 12;
   const night = $derived(stage.x > 0.5);
   const cells: Cells = $derived(kind === "toggle" ? { y: 424, w: 54, h: 34, row: 6 } : { y: 526, w: 40, h: 40, row: 8, from: +night * 13 });
-  const to = $derived(kind === "sheet" ? +(on || shown) : Math.abs(stage.x - (on || shown ? 0.24 : 0)));
+  const to = $derived(kind === "sheet" ? (on || shown ? 1 : REST) : Math.abs(stage.x - (on || shown ? 0.24 : 0)));
   const go = motor((s) => {
     if (!pen) return false;
     const still = far.go(to, s, calm()), at = Math.min(1, Math.max(0, far.at));
-    const seen = !still || at !== (kind === "toggle" ? +night : 0);
+    const seen = !still || at !== (kind === "toggle" ? +night : REST);
     if (seen || moving) pen.clear(), pen.put(cells, at * (kind === "toggle" ? 16 : 12));
     moving = seen;
     return !still;
@@ -40,7 +42,7 @@
     const end = setTimeout(() => ((busy = false), go()), 1600);
     return () => (clearTimeout(back), clearTimeout(end), go());
   });
-  const ready = () => moves(cells, kind === "toggle" ? 17 : 26).then((img) => pen || !pic || ((pen = easel(pic, w, h, img)), (far.at = kind === "toggle" ? Math.round(stage.x) : 0), go.wake()), () => {});
+  const ready = () => moves(cells, kind === "toggle" ? 17 : 26).then((img) => pen || !pic || ((pen = easel(pic, w, h, img)), (far.at = kind === "toggle" ? Math.round(stage.x) : REST), go.wake()), () => {});
   $effect(() => void (on && ready()));
   onMount(() => {
     turn(ready, 3);

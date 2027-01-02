@@ -173,28 +173,46 @@
       padding: 0 8px 0 0;
     }
   }
-  /* a phone has room for the words and for one of the two things. it is the switch, which nobody would look for */
   @media (max-width: 560px) {
-    .home,
-    .tab > :global(.sheet) {
+    .home {
       display: none;
     }
     nav {
       gap: 4px;
-      margin-left: -6px;
+      margin-left: -8px;
     }
     .tab {
-      padding: 0 11px;
+      padding: 0 10px 0 1px;
       font-size: 14px;
     }
-    .tab:last-child {
-      padding-left: 1px;
+    .tab > span:last-child {
+      margin-left: -4px;
     }
-    .tab > span {
+    /* smaller, so its pocket stays inside the round end */
+    .tab > :global(.sheet) {
+      scale: 0.84;
+      margin: 0 -3px 0 3px;
+    }
+  }
+  @media (max-width: 408px) {
+    .tab {
+      padding-right: 9px;
+      font-size: 13px;
+    }
+    .code {
+      translate: 6px;
+    }
+  }
+  /* a small phone has room for the words and for one of the two things. it is the switch, which nobody would look for */
+  @media (max-width: 384px) {
+    .tab > :global(.sheet) {
+      display: none;
+    }
+    .tab:nth-last-child(2) {
+      padding-left: 9px;
+    }
+    .tab:nth-last-child(2) > span:last-child {
       margin-left: 0;
-    }
-    .tab:last-child > span {
-      margin-left: -3px;
     }
   }
   @media (max-width: 348px) {

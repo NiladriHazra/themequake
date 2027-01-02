@@ -29,9 +29,11 @@ export type Cells = { x?: number; y: number; w: number; h: number; row: number; 
 /** A canvas that adds pictures up by their share. */
 export function easel(canvas: HTMLCanvasElement, w: number, h: number, { img, x: left, y: top }: Strip, dots = Math.min(DOTS, Math.ceil(devicePixelRatio))) {
   (canvas.width = w * dots), (canvas.height = h * dots);
-  const g = canvas.getContext("2d")!;
+  // so small a thing is drawn faster by the processor. the graphics card would first have to get ready for every way of mixing, in the middle of a movement
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
   g.globalCompositeOperation = "lighter";
   g.imageSmoothingQuality = "high";
+  let lamp: OffscreenCanvasRenderingContext2D | undefined;
   const one = (c: Cells, i: number, much: number, x: number, y: number) => {
     if (much < 0.002) return;
     i += c.from ?? 0;
@@ -46,14 +48,19 @@ export function easel(canvas: HTMLCanvasElement, w: number, h: number, { img, x:
       one(c, i, much * (1 - k), x, y);
       if (k > 0) one(c, i + 1, much * k, x, y);
     },
-    /** A little light on what is drawn there. what is pale gets paler, what is black stays black. */
-    shine(x: number, y: number, r: number, much: number) {
+    /** A little light on what is drawn there. what is pale gets paler, what is black stays black. Round `keep` it fades away, so what stands out there keeps its shadows. */
+    shine(x: number, y: number, r: number, much: number, keep: [number, number, number]) {
       if (much < 0.01) return;
-      const l = g.createRadialGradient(x * dots, y * dots, 0, x * dots, y * dots, r * dots);
-      l.addColorStop(0, "#fff4d8"), l.addColorStop(1, "#fff4d800");
-      (g.globalAlpha = much), (g.globalCompositeOperation = "soft-light"), (g.fillStyle = l);
+      const k = (lamp ??= new OffscreenCanvas(canvas.width, canvas.height).getContext("2d", { willReadFrequently: true })!);
+      const pool = (way: GlobalCompositeOperation, ink: string, x: number, y: number, r: number, full: number) => {
+        const l = k.createRadialGradient(x * dots, y * dots, 0, x * dots, y * dots, r * dots);
+        l.addColorStop(full, ink), l.addColorStop(1, ink + "00");
+        (k.globalCompositeOperation = way), (k.fillStyle = l), k.fillRect(0, 0, w * dots, h * dots);
+      };
+      pool("copy", "#fff4d8", x, y, r, 0), pool("destination-out", "#000000", ...keep, 0.62);
+      (g.globalAlpha = much), (g.globalCompositeOperation = "soft-light");
       // only inside the thing: round it there is nothing to light
-      g.save(), g.beginPath(), g.roundRect(14 * dots, 14 * dots, (w - 28) * dots, (h - 28) * dots, 18 * dots), g.clip(), g.fillRect(0, 0, w * dots, h * dots), g.restore();
+      g.save(), g.beginPath(), g.roundRect(14 * dots, 14 * dots, (w - 28) * dots, (h - 28) * dots, 18 * dots), g.clip(), g.drawImage(k.canvas, 0, 0), g.restore();
       g.globalCompositeOperation = "lighter";
     },
   };

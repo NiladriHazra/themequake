@@ -28,7 +28,7 @@ class Sheet:
     def save(s, name, q, aq=90): s.im.convert('RGBA').save(f'{B}/{name}.webp', quality=q, alpha_quality=aq, method=6); print(name, s.im.size, os.path.getsize(f'{B}/{name}.webp'))
 for d, name in ((2, 'rest'), (3, 'rest-3x')):
     s = Sheet(196, 168, d)
-    for k in (0, 1): s.put(badge[k][0], 'badge', 98 * k, 0); s.put(ball[(2, 27)[k]], 'ball', 64 * k, 64); s.put(toggle[-k], 'toggle', 128, 64 + 34 * k); s.put(sheet[k][0], 'sheet', 40 * k, 128)
+    for k in (0, 1): s.put(badge[k][0], 'badge', 98 * k, 0); s.put(ball[(2, 27)[k]], 'ball', 64 * k, 64); s.put(toggle[-k], 'toggle', 128, 64 + 34 * k); s.put(sheet[k][4], 'sheet', 40 * k, 128) # the page's corner stands up a little
     s.save(name, 88)
 # here only the things themselves: their shadows stay on the page underneath
 s = Sheet(354, 686, 3)
