@@ -16,11 +16,11 @@ float silk(vec2 d,out float hot){ float r=length(d),a=mod(atan(d.y,d.x)+TAU,TAU)
 void main(){ vec2 p=start(),h=toU(u_hub),d=p-h-u_lift; float r=length(d),a=mod(atan(d.y,d.x)+TAU,TAU); float n=${RAYS}.,px=2./u_size.y;
   // reeling: where the silk holds, the page goes first
   float c=floor(a/TAU*n),near=9.; for(int k=-1;k<=1;k++){ float da=a-rayAt(mod(c+float(k)+n,n)); da-=TAU*floor(da/TAU+.5); near=min(near,abs(da)); } float tug=near/(TAU/n)*2.; tug=sat(tug); float far=2.6;
-  float k=u_reel; float shrink=mix(1.,.23,k*k*(3.-2.*k)); float bag=1.+.35*tug*tug*k*(1.-k)*2.8; float pull=shrink*bag; float curl=k*k*2.2*(1.-.35*ss(0.,1.,r)); vec2 q=rot(curl)*d/pull; float qr=length(q); 
+  float k=u_reel; float shrink=mix(1.,.23,k*k*(3.-2.*k)); float bag=1.+.62*tug*tug*ss(0.,.3,k)*(1.-k)*(.35+.65*ss(0.,1.2,r)); float pull=shrink*bag; float curl=k*k*2.2*(1.-.35*ss(0.,1.,r)); vec2 q=rot(curl)*d/pull; float qr=length(q); 
   vec2 P=h+q; vec2 lim=vec2(asp,1.)-abs(P); // square to begin with, a wound up cocoon at the end
   float ball=ss(.45,.95,k),coc=1.-length(q*vec2(1.,.82)); float edge=mix(min(lim.x,lim.y),coc,ball); float inside=ss(-px*2.,px*2.,edge*pull); if(k<=0.) inside=1.;
   float warp=u_shot*(1.-k)*.012; float hot; float s=silk(q,hot)*pull; vec2 e=vec2(.004,0.); float hs; float push=exp(-s*42.); vec3 A=Was(P-normalize(q+1e-4)*push*warp);
-  float fold=vn(vec2(atan(q.y,q.x)*9.,qr*1.2))*.6+vn(vec2(atan(q.y,q.x)*23.,qr*2.4+4.))*.4; float cr=ss(0.,.35,k); A*=mix(1.,.62+.62*fold,cr)*(1.-.25*cr*exp(-tug*4.)); A*=1.-.16*u_shot*(1.-k*.5);
+  float fold=vn(vec2(atan(q.y,q.x)*9.,qr*1.2))*.6+vn(vec2(atan(q.y,q.x)*23.,qr*2.4+4.))*.4; float cr=ss(0.,.35,k); A*=mix(1.,.86+.28*fold,cr)*mix(1.,.70+.42*ss(0.,.75,tug),cr*(1.-.5*ball)*ss(0.,.25,qr));
   float hs2; float shade=silk((rot(curl)*(d-vec2(.012,-.02)*-1.*-1.))/pull,hs2)*pull; A*=1.-.42*exp(-shade*150./u_silk)*(1.-.4*k); vec3 sheen=mix(vec3(.92,.95,1.),.6+.4*cos(TAU*(qr*1.7+a*.6+vec3(0.,.33,.67))),.28); float w=px*.62*u_silk,aa=px*max(1.,1./u_px); float line=ss(w+aa*.7,max(w-aa*.4,0.),s)*min(1.,.35+.65*px/aa); A=mix(A,sheen*1.08,line*.96); A+=vec3(.9,.95,1.)*hot*1.6;
   A*=mix(1.,.45+.75*sqrt(sat(coc*1.6))+.25*dot(normalize(q+1e-4),vec2(-.5,.7))*(1.-sat(coc)),ball); float wrap=abs(fract(q.y*5.+q.x*1.3*sin(floor(q.y*2.)+1.)+.2*sin(q.x*4.))-.5); A=mix(A,vec3(.90,.93,.98)*(.5+.5*sqrt(sat(coc*1.6))),ball*ss(.17,.05,wrap)*.85);
   float dew=ss(.010,.0,s)*ss(.80,.93,vn(q*52.))*.55; A+=dew*vec3(.8,.9,1.)*(1.-k);
@@ -48,13 +48,13 @@ export default define({
     let now;
     // all there is to know about one moment. the spider is worked out first, on its own, and put down last
     const moment = (t, sec, base) => {
-      const land = ease(t / 0.11), shot = sat((t - 0.1) / 0.17), spun = glide((t - 0.25) / 0.37, 0.14), reel = sat((t - 0.645) / 0.2);
+      const land = ease(t / 0.11), shot = sat((t - 0.1) / 0.17), spun = glide((t - 0.235) / 0.325, 0.14), reel = sat((t - 0.585) / 0.25);
       // it hangs on for a moment, then goes up like a lift with its dinner
       const up = sat((t - 0.84) / 0.14), rise = (up * up * 1.35 - Math.sin(Math.min(up * 3, 1) * Math.PI) ** 2 * 0.035) * (h * 0.75 + size * 2);
       const sway = Math.sin(up * 7) * up * size * 0.3;
       const u = { u_hub: hub, u_lift: [(sway * 2) / h, (rise * 2) / h], u_shot: shot, u_spun: spun, u_reel: reel ** 1.2, u_rings: turns, u_silk: opts.silk, u_sag: opts.sag * (1 + 0.5 * Math.sin(sec * 26) * ss(0.25, 0.3, t)) };
       // it sits exactly where the thread is being laid, or as near as the page lets it
-      const a = spun * LAPS * TAU, R = spun * turns * gap * h * 0.5, walk = ss(0.235, 0.27, t) * (1 - ss(0.6, 0.66, t));
+      const a = spun * LAPS * TAU, R = spun * turns * gap * h * 0.5, walk = ss(0.225, 0.26, t) * (1 - ss(0.53, 0.6, t));
       const hold = (r, most) => r / (1 + (r / Math.max(most, 1)) ** 4) ** 0.25;
       let x = hub[0] + Math.cos(a) * hold(R, stay[0]) * walk + sway, y = hub[1] - Math.sin(a) * hold(R, stay[1]) * walk;
       const ride = ss(0.72, 0.84, t) * size * 0.62;
@@ -66,8 +66,8 @@ export default define({
       const kick = Math.sin(shot * 7 * Math.PI) * ss(0, 0.1, shot) * (1 - ss(0.9, 1, shot));
       const roll = t < 0.45 ? mix(kick * 0.35, a + Math.PI, walk) : mix((LAPS + 1) * TAU, a + Math.PI, walk);
       // its feet only move while it does, and they stop where they are
-      const feet = 0.001 + 10 * Math.PI * glide((t - 0.245) / 0.39, 0.14) + 6 * Math.PI * glide(reel, 0.2), busy = Math.sin(reel * Math.PI) ** 2;
-      const put = tools.spider.ahead(base, { x, y, z: 0.12 + 0.25 * (1 - land) + 0.25 * up, size: size * (1 + 0.03 * Math.sin(t * 90) * busy), yaw: 0, pitch: mix(1.05, 1.42, walk), roll, j: [feet, (1 - land) * 0.8 + kick * kick * 0.6 * (1 - walk) + 0.3 * up, 0.3 * (1 - land) + 0.25 * up, Math.max(0, t - 0.62) * 19.5], shadow: 1 - up });
+      const feet = 0.001 + 10 * Math.PI * glide((t - 0.23) / 0.35, 0.14) + 6 * Math.PI * glide(reel, 0.2), busy = Math.sin(reel * Math.PI) ** 2;
+      const put = tools.spider.ahead(base, { x, y, z: 0.12 + 0.25 * (1 - land) + 0.25 * up, size: size * (1 + 0.03 * Math.sin(t * 90) * busy), yaw: 0, pitch: mix(1.05, 1.42, walk), roll, j: [feet, (1 - land) * 0.8 + kick * kick * 0.6 * (1 - walk) + 0.3 * up, 0.3 * (1 - land) + 0.25 * up, Math.max(0, t - 0.57) * 19.5], shadow: 1 - up });
       return { u, put, line: line && { u_a: [x, from], u_b: [x, y], u_silk: opts.silk * 1.2 } };
     };
     return {

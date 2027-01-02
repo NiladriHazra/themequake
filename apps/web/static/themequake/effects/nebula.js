@@ -12,8 +12,8 @@ void main(){ vec2 p=start(); float r=length(p-O)/u_far; float x=(mix(-.66*u_band
   // a star lights inside it, half way
   float born=u_flare*exp(-pow((t-.52)/.085,2.)); vec2 sd=p-mix(O,vec2(0.),.9); float sl=length(sd); neb+=(col*1.5+vec3(.35,.28,.24))*(.25+gas)*born*exp(-sl*2.1)+vec3(1.,.94,.86)*born*(.0022/(sl*sl+.0016)+.010/(sl+.05)*(pow(abs(sd.x)/(sl+1e-3),60.)+pow(abs(sd.y)/(sl+1e-3),60.))*exp(-sl*5.));
   for(int i=0;i<2;i++){ vec2 g=p*(15.+float(i)*13.)+float(i)*4.; vec2 id=floor(g),h=hash2(id+3.); float tw=.6+.4*sin(T*5.+h.x*40.); float s=step(.80,hash(id+8.)); float dd=length(fract(g)-.2-.6*h); neb+=vec3(.95,.97,1.)*s*(ss(.07,0.,dd)*1.5+.05*ss(.5,0.,dd))*tw*u_stars*(.35+h.y); }
-  // dust: the last of the page goes as grains
-  float grain=hash(floor((q+5.)*u_size.y*.42)); float gone=ss(grain*.55,grain*.55+.42,k); vec3 c=mix(page,neb,gone); float ed=gone*(1.-gone)*4.; c+=u_dust*col*ed*(.16+.34*step(.55,grain))*k; o=vec4(c,1.); }`;
+  // dust: the last of the page goes as fine coloured grains, drawn out along the gas
+  vec2 flow=swirl(p*1.7+4.,.9); float fleck=hash(floor((q+5.)*u_size.y*.95)),grain=.74*vn(flow*8.)+.18*vn(flow*25.+9.)+.08*fleck; float gone=ss(grain*.45,grain*.45+.58,k); float ed=gone*(1.-gone)*4.; vec3 lit=mix(col,vec3(1.,.90,.82),.30*fleck)*(.55+.75*grain); vec3 c=mix(page,mix(lit,neb+col*(.30+.55*d2)*(1.-ss(.62,.97,k)),ss(.30,1.,gone)),gone); c+=u_dust*lit*ed*(.10+.55*ss(.80,1.,fleck))*k; o=vec4(c,1.); }`;
 
 export default define({
   id: "nebula",

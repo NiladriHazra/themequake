@@ -53,7 +53,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Contour | `contour.js` | Sheets of cut paper rise like a map, and the top one is the other theme. |
 | Poster | `poster.js` | The letters swell, and inked bands of colour pour out of them until the page is a poster. |
 | Power Cycle | `power-cycle.js` | An old television goes off and comes back. The picture falls to a line, a spot, an afterglow, then warms up, rolls once and catches. |
-| Sentinel | `sentinel.js` | A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go. |
+| Sentinel | `sentinel.js` | A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the page lets go in heavy pieces. |
 | Thunderhead | `thunderhead.js` | Clouds close over the page, and one flash of lightning shows the other theme. |
 | Aperture | `aperture.js` | A lens lands on the page and its blades open. What it sees is the other theme. |
 | Heat Vision | `heat-vision.js` | You look at the page. The page catches fire. |
@@ -75,7 +75,7 @@ The choice is saved in `localStorage.theme`. Set it before the page paints, so n
 | Fireflies | `fireflies.js` | Dusk falls, fireflies come out, and each one lights up a little of the other theme. |
 | Mercury | `mercury.js` | Liquid metal runs over the page, opens up and drains away in beads. |
 | Hairline | `hairline.js` | One thin line of light crosses the page, and the theme has changed behind it. |
-| Liquid Glass | `liquid-glass.js` | A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. |
+| Liquid Glass | `liquid-glass.js` | A drop of clear glass lands on your page and bends it. The other theme wells up inside, and it takes the page. |
 | Sheet | `sheet.js` | The old page steps back and dims while the new one comes up over it. |
 | Tablecloth | `tablecloth.js` | One hand, one pull, and the page is a sheet of silk leaving the room. |
 | Meteor | `meteor.js` | A rock falls right across your page, lands by your switch, and the page burns away from it. |

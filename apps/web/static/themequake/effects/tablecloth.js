@@ -22,7 +22,6 @@ export default define({
   beats: [[0, 0.01], [0.22, 0.25], [1, 0.755]],
   rust: true,
   solid: true,
-  mirror: true,
   controls: {
     stiff: { label: "Stiffness", min: 0, max: 1, step: 0.05, value: 0.35 },
     flutter: { label: "Flutter", min: 0, max: 2, step: 0.05, value: 0.8 },
