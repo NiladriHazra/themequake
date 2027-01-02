@@ -20,7 +20,7 @@ declare const effect: Effect<{
   tone?: number;
   /** Shine. How brightly the lamp glints on the pins. 0 to 6, 1 as made. */
   shine?: number;
-  /** Shadows. The shadow tall pins throw on the ones behind them. 0 to 1.47, 1 as made. */
+  /** Shadows. The shadow tall pins throw on the ones behind them. 0 to 4, 1 as made. */
   shade?: number;
   /** Dark between pins. How dark it is down between the pins. 0 to 1.2, 1 as made. */
   gaps?: number;

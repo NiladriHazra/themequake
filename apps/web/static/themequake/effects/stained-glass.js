@@ -5,25 +5,30 @@ import { define } from "../core/show.js";
 const body = `uniform vec3 u_one,u_two,u_three,u_pale,u_metal; uniform float u_far,u_cell,u_lead,u_disc,u_frost,u_streak,u_sun,u_flash,u_deep,u_edge;
 // how far to the nearest lead, and which way
 float e; vec2 en; void lead(float d,vec2 n){ if(abs(d)<e){ e=abs(d); en=n*sign(d); } }
-// one round of the window: n panes between two rows of pointed arches
-float arch(float a,float n){ float k=abs(fract(a/TAU*n)-.5)*2.; return 1.-k*k; }
-void main(){ vec2 p=start(),q=p*1.0/u_cell; float r0=length(q),a=atan(q.x,q.y)+PI; vec2 er=q/max(r0,1e-4),et=vec2(er.y,-er.x); e=9.; en=vec2(0.,1.);
-  float c0=0.,c1=.15,lo=0.,hi=0.,n=1.,ring=0.,b0=0.,b1=.15; 
-  for(int i=0;i<9;i++){ float N=i==0?12.:i<3?12.:24.,L=i==0?.15:i==1?.46:i==2?.84:.84+float(i-2)*.40,H=i==0?.46:i==1?.84:.84+float(i-1)*.40,tw=mod(float(i),2.)*.5*TAU/N; float pn=i==0?0.:(i-1<1?12.:i-1<3?12.:24.); 
-    float A=i==0?L:L*(1.+.17*arch(a+mod(float(i-1),2.)*.5*TAU/pn,pn)*(.46/L+.25)),B=H*(1.+.17*arch(a+tw,N)*(.46/H+.25)); lead((r0-B)*.93,er); if(i==0) lead(r0-L,er); if(r0>A&&r0<=B){ ring=float(i)+1.; n=N; b0=A; b1=B; float f=(fract((a+tw)/TAU*N)-.5)*TAU/N; float side=(PI/N-abs(f))*r0; lead(f<0.?side:-side,et); hi=mod(floor((a+tw)/TAU*N),N); c0=L; c1=H*(1.+.17*(.46/H+.25)); lo=f; } }
-  vec2 id=vec2(ring,ring<.5?0.:hi); float ca=ring<.5?0.:a-lo,cr=ring<.5?0.:(c0+c1)*.5; vec2 mid0=-vec2(sin(ca),cos(ca))*cr; float round_=ring<.5?0.:u_disc*min((c1-c0)*.27,cr*PI/n*.62); 
-  // every other pane holds a roundel
-  float inner=0.; if(mod(ring+id.y,2.)<.5&&ring>.5&&u_disc>.01){ vec2 m=q-mid0; float d=length(m)-round_; lead(d,m/max(length(m),1e-4)); if(d<0.){ inner=1.; id.y+=100.; } }
-  e*=u_cell;
-  vec2 mid=mid0*u_cell; float h=hash(id+2.),h3=hash(id+5.); float r=length(p-O)/u_far,rc=length(mid-O)/u_far;
-  float drawn=ss(0.,.05,t*1.95-.02-r*.80-.05*h),gone=ss(0.,.10,t-.65-r*.235); float w=.0105*u_lead*drawn*(1.-gone); float px=2./u_size.y;
-  float k=ss(0.,.12,t-.20-rc*.26-h3*.16); float cl=ss(0.,.13,t-.55-rc*.235-h*.07); float clear=ss(0.,.35,cl*1.35-(1.-sat(e/.11))); float tint=ss(0.,.10,t-.10-rc*.26-h3*.12)*(1.-clear);
-  // old glass is never flat: it bends what is behind it and has seeds and streaks in it
-  vec2 wob=vec2(vn(p*9.+h*30.)-.5,vn(p*9.+h*30.+7.)-.5); vec2 at=p+wob*.030*tint; float bl=2.6*u_frost*tint; vec2 uv=clamp(toP(at)/u_size,.001,.999); vec3 c=mix(textureLod(u_old,uv,bl).rgb,textureLod(u_new,uv,bl).rgb,k);
-  float turn=mod(ring+mod(id.y,100.),2.); vec3 glass=ring<.5?u_three:inner>.5?(mod(ring,2.)<.5?u_three:u_pale):mod(ring,3.)<.5?mix(u_one,u_two,turn):mod(ring,3.)<1.5?mix(u_two,u_one,turn):mix(u_two*vec3(.7,1.25,.95),u_two,turn); glass*=.82+.36*h; float streak=1.+(.56*vn(vec2(dot(p,vec2(.8,.6))*5.+h*9.,dot(p,vec2(-.6,.8))*22.))-.28)*u_streak; float sun=.66+.62*u_sun*exp(-dot(p-vec2(-.5*asp,.7),p-vec2(-.5*asp,.7))*.55);
-  float l=dot(c,vec3(.3,.59,.11)); vec3 lit=glass*(.30+.95*l)*streak*sun; lit+=glass*glass*.34*sun*streak; float flash=exp(-pow((t-.25-rc*.26-h3*.16)*13.,2.)); lit*=1.+.75*u_flash*flash+1.1*cl*(1.-clear); lit*=1.-.40*u_edge*(1.-ss(0.,.09,e)); c=mix(c,lit,tint*.93*u_deep);
-  // lead is a round bar: bright on the side of the light, and it shades the glass beside it
-  c*=1.-.45*exp(-max(e-w,0.)*60.)*drawn*(1.-gone); float in1=ss(px,-px,e-w)*step(.0008,w); float up=sat(e/max(w,1e-4)); float lt=dot(en,normalize(vec2(-.5,.8))); vec3 pb=u_metal*(.62+.55*sqrt(1.-up*up))+vec3(.55,.58,.64)*pow(sat(up*lt),3.)*.75; c=mix(c,pb,in1);
+void main(){ vec2 p=start(),q=(p-O)/u_cell; float r=max(length(q),1e-4),a=atan(q.x,q.y)+PI; vec2 er=q/r,et=vec2(er.y,-er.x); e=9.; en=vec2(0.,1.);
+  // a hub, then rounds of kites cut by straight leads, with a narrow border of small panes between two rounds
+  float kind=0.,row=0.,col=0.,rc=0.,ac=0.,N=12.,lo=.12,hi=.54,rows=2.; if(r>=.60){ N=24.; lo=.60; hi=1.26; rows=3.; } if(r>=1.32){ N=36.; lo=1.32; hi=99.; rows=0.; }
+  bool rim=(r>=.54&&r<.60)||(r>=1.26&&r<1.32);
+  if(r<.12){ float s=(a/TAU)*6.; col=mod(floor(s),6.); float f=(fract(s)-.5)*TAU/6.; lead((PI/6.-abs(f))*r,et*(f<0.?1.:-1.)); lead(.12-r,-er); ac=(floor(s)+.5)/6.*TAU; rc=.07; kind=3.; }
+  else if(rim){ float b0=r<1.?.54:1.26,M=r<1.?36.:72.; float s=a/TAU*M; col=mod(floor(s),M); float f=(fract(s)-.5)*TAU/M; lead((PI/M-abs(f))*r,et*(f<0.?1.:-1.)); lead(r-b0,er); lead(b0+.06-r,-er); ac=(floor(s)+.5)/M*TAU; rc=b0+.03; kind=2.; row=r<1.?50.:51.; }
+  else { float hr=rows>0.?(hi-lo)/rows:.34,U=a/TAU*N,V=(r-lo)/hr,s1=U+V,s2=U-V; float g=length(vec2(N/(TAU*r),1./hr)); vec2 n1=normalize(et*N/(TAU*r)+er/hr),n2=normalize(et*N/(TAU*r)-er/hr); float d1=fract(s1+.5)-.5,d2=fract(s2+.5)-.5; lead(d1/g,n1); lead(d2/g,n2); lead(r-lo,er); if(rows>0.) lead(hi-r,-er);
+    float f1=floor(s1),f2=floor(s2); row=f1-f2; col=mod(f1+f2,2.*N); ac=(f1+f2+1.)*.5/N*TAU; rc=lo+(f1-f2)*.5*hr; if(rc<lo+.01) rc=lo+hr*.25; if(rows>0.&&rc>hi-.01) rc=hi-hr*.25; kind=1.; row+=N*3.;
+    // a small round jewel in the heart of some of the kites
+    if(u_disc>.01&&mod(row,2.)>.5&&r<1.32){ vec2 m=q+rc*vec2(sin(ac),cos(ac)); float R=min(hr,TAU*rc/N)*.20*u_disc,d=length(m)-R; lead(d,m/max(length(m),1e-4)); if(d<0.){ kind=4.; col+=200.; } } }
+  e*=u_cell; vec2 id=vec2(row,col),mid=O-rc*u_cell*vec2(sin(ac),cos(ac)); float h=hash(id+2.),h3=hash(id+5.); float r1=length(p-O)/u_far; rc=length(mid-O)/u_far;
+  float drawn=ss(0.,.04,t*1.95-.02-r1*.80),gone=ss(0.,.10,t-.67-r1*.235); float w=.0052*u_lead*drawn*(1.-gone); float px=2./u_size.y;
+  // each pane does everything by itself, all of it at once: it takes its colour, the page turns behind it, and it clears
+  float k=ss(0.,.10,t-.22-rc*.26-h3*.16); float cl=ss(0.,.085,t-.52-rc*.235-h*.10); float tint=ss(0.,.085,t-.10-rc*.26-h3*.12)*(1.-cl);
+  // every pane was cut from another sheet: it leans a little, so the page jumps at the lead, and it has reams and seeds in it
+  vec2 lean=(vec2(h,h3)-.5)*.022; vec2 wob=vec2(vn(p*vec2(7.,13.)+h*30.)-.5,vn(p*vec2(13.,7.)+h3*30.)-.5); vec2 at=p+(lean+wob*.016)*tint; float bl=1.1*u_frost*tint; vec2 uv=clamp(toP(at)/u_size,.001,.999); vec3 c=mix(textureLod(u_old,uv,bl).rgb,textureLod(u_new,uv,bl).rgb,k);
+  float odd=mod(floor(row*.5+.5)+(kind==1.?floor(mod(col,8.)/4.):0.),2.); vec3 glass=kind>3.5?u_three:kind>2.5?mix(u_three,u_pale,mod(col,2.)):kind>1.5?mix(u_three,u_pale,mod(col,2.)):mod(row,2.)<.5?mix(u_two,mix(u_two,u_pale,.45),step(.78,h)):mix(u_one,u_two*vec3(.55,1.35,.80),odd);
+  vec2 dir=vec2(cos(h*TAU),sin(h*TAU)); float ream=vn(vec2(dot(p,dir)*4.+h*9.,dot(p,vec2(-dir.y,dir.x))*34.))*.6+vn(vec2(dot(p,dir)*11.,dot(p,vec2(-dir.y,dir.x))*90.+h*7.))*.4; float body=(.74+.52*h3)*(1.+(ream-.5)*.50*u_streak)*(1.+.9*dot(p-mid,dir));
+  vec2 sg=p*26.,si=floor(sg),sh=hash2(si+h); float seed=length(fract(sg)-.25-.5*sh); body+=u_streak*step(.80,hash(si+3.))*(ss(.07,.03,seed)*.35-ss(.02,.0,abs(seed-.075))*.22);
+  // the light is behind it, not on it: the glass lets its own colour through and stops the rest
+  float l=dot(c,vec3(.3,.59,.11)); float sky=(.80+.55*u_sun*exp(-dot(p-vec2(-.45*asp,.8),p-vec2(-.45*asp,.8))*.50))*mix(.86,1.,ss(.0,.8,l)); vec3 pure=glass/max(max(glass.r,glass.g),glass.b); vec3 lit=mix(glass,pure*pure,.35)*body*sky*(.74+.42*l); lit+=pure*.10*sat(body-1.)*sky;
+  float flash=exp(-pow((t-.20-rc*.26-h3*.12)*16.,2.)); lit*=1.+.60*u_flash*flash+.9*ss(0.,.5,cl); lit*=1.-.30*u_edge*exp(-e*75.); c=mix(c,lit,tint*u_deep);
+  // lead is thin and flat with a dull light on one side
+  c*=1.-.35*exp(-max(e-w,0.)*260.)*drawn*(1.-gone); float in1=ss(px*.8,-px*.8,e-w)*step(.0006,w); float up=sat(e/max(w,1e-4)); float lt=dot(en,normalize(vec2(-.5,.8))); vec3 pb=u_metal*(.42+.30*(1.-up))+vec3(.15,.16,.175)*(1.-ss(.1,.5,l))*(1.-tint)+vec3(.42,.45,.50)*pow(sat(up*lt),2.)*.55; c=mix(c,pb,in1);
   o=vec4(c,1.); }`;
 
 export default define({
@@ -35,8 +40,8 @@ export default define({
   controls: {
     one: { group: "Colours", label: "First glass", hint: "The colour of one part of the panes.", at: 0.45, type: "color", value: "#c2183c" },
     two: { group: "Colours", label: "Second glass", hint: "The colour of the panes beside those.", at: 0.45, type: "color", value: "#1450b8" },
-    three: { group: "Colours", label: "Third glass", hint: "The colour of the middle and half of the round panes.", at: 0.45, type: "color", value: "#ffb52e" },
-    pale: { group: "Colours", label: "Pale glass", hint: "The colour of the other round panes.", at: 0.45, type: "color", value: "#f5e6c7" },
+    three: { group: "Colours", label: "Third glass", hint: "The colour of the jewels and the middle.", at: 0.45, type: "color", value: "#ffb52e" },
+    pale: { group: "Colours", label: "Pale glass", hint: "The colour of the lightest panes.", at: 0.45, type: "color", value: "#f5e6c7" },
     deep: { group: "Colours", label: "Strength", hint: "How strongly the glass colours your page.", at: 0.5, ends: ["A tint", "Full colour"], unit: "%", min: 0.2, max: 1, step: 0.05, value: 1 },
     size: { group: "Window", label: "Pane size", hint: "How big the panes are.", at: 0.45, ends: ["Many small ones", "A few big ones"], min: 0.5, max: 2, step: 0.05, value: 1, unit: "×" },
     disc: { group: "Window", label: "Round panes", hint: "How big the circles inside the panes are.", at: 0.48, near: 1.4, ends: ["None", "Large"], min: 0, max: 1.3, step: 0.05, value: 1, unit: "×" },
