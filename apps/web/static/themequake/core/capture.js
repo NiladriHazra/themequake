@@ -27,15 +27,25 @@ const URLS = /url\((?:"([^"]+)"|'([^']+)'|([^)"']+))\)/g;
 // a minifier writes image-set("a.webp" 2x) without the url() around it
 const SET = /(image-set\(|,)(\s*)("[^"]*"|'[^']*')(?=\s+(?:[\d.]+(?:x|dppx|dpi)|type\())/g;
 
-async function inline(text, base) {
-  text = text.replace(SET, "$1$2url($3)");
+// of several sizes of one picture only the one this screen shows goes along: each is a file of its own, and all of it is read for every picture taken
+const SIZES = /(?:-webkit-)?image-set\(((?:\s*url\((?:"[^"]*"|'[^']*'|[^)"']*)\)\s*[\d.]+(?:x|dppx)\s*,?)+)\)/g;
+const fitting = (all, list) => {
+  const each = [...list.matchAll(/url\((?:"[^"]*"|'[^']*'|[^)"']*)\)\s*([\d.]+)(?:x|dppx)/g)].sort((a, b) => a[1] - b[1]);
+  return `image-set(${(each.find((m) => +m[1] >= devicePixelRatio) || each.at(-1))[0]})`;
+};
+async function inline(text, base, idle) {
+  text = text.replace(SET, "$1$2url($3)").replace(SIZES, fitting);
   const jobs = [];
   text.replace(URLS, (all, a, b, c) => {
     const u = a || b || c;
     if (!/^(data:|#)/.test(u)) jobs.push([all, u]);
   });
   for (const [all, u] of jobs) {
-    const data = await dataUrl(new URL(u, base).href);
+    const { href } = new URL(u, base);
+    // fetched all the same, so it is there once somebody has scrolled to it
+    const file = dataUrl(href);
+    if (idle.has(href)) continue;
+    const data = await file;
     if (data) text = text.replaceAll(all, `url("${data}")`);
   }
   return text;
@@ -44,6 +54,34 @@ async function inline(text, base) {
 // asked for its rules, chrome loses the value of "font: 16px var(--sans)" once a longhand follows it, so such a sheet is read as it was written
 const LOST = /[\w-]+: ;/;
 const written = (sheet) => (sheet.href ? fetch(sheet.href).then((r) => (r.ok ? r.text() : "")).catch(() => "") : Promise.resolve(sheet.ownerNode?.textContent || ""));
+
+// the files in the rules that only parts of the page far from here use. a rule that fits nothing now may still fit in the other theme, so it counts as used
+function unused(sheets) {
+  const used = new Set(), idle = new Set(), h = innerHeight;
+  const far = (part) => {
+    let all;
+    try {
+      all = document.querySelectorAll(part.replace(/::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter)\b/g, ""));
+    } catch {}
+    return !!all?.length && [...all].every((el) => {
+      const b = ((el.getClientRects().length ? el : el.parentElement) || el).getBoundingClientRect();
+      return b.bottom < -h / 2 || b.top > h * 1.5;
+    });
+  };
+  const walk = (rules, base, nested) => {
+    for (const r of rules) {
+      const style = r instanceof CSSStyleRule;
+      if (r.cssRules?.length) walk(r.cssRules, base, nested || style);
+      const own = r.style?.cssText;
+      if (!own || r instanceof CSSFontFaceRule || !/url\(|image-set\(/.test(own)) continue;
+      const away = style && !nested && !/[(\[\\]/.test(r.selectorText) && r.selectorText.split(",").every(far);
+      own.replace(SET, "$1$2url($3)").replace(URLS, (all, a, b, c) => void (away ? idle : used).add(new URL(a || b || c, base).href));
+    }
+  };
+  for (const s of sheets) walk(s.cssRules, s.href || location.href, false);
+  for (const u of used) idle.delete(u);
+  return idle;
+}
 
 let css = { key: "", text: "" };
 async function styles() {
@@ -56,7 +94,8 @@ async function styles() {
   });
   const loaded = new Set();
   document.fonts.forEach((f) => f.status === "loaded" && loaded.add(`${plain(f.family)}|${f.unicodeRange}`));
-  const key = `${sheets.map((s) => s.cssRules.length)}|${[...loaded]}`;
+  const idle = unused(sheets);
+  const key = `${sheets.map((s) => s.cssRules.length)}|${[...loaded]}|${devicePixelRatio}|${[...idle]}`;
   if (key === css.key) return css.text;
   const out = [];
   for (const sheet of sheets) {
@@ -64,6 +103,8 @@ async function styles() {
     const faces = [];
     const rules = [];
     for (const rule of sheet.cssRules) {
+      // nothing moves in a picture
+      if (rule instanceof CSSKeyframesRule) continue;
       if (!(rule instanceof CSSFontFaceRule)) rules.push(rule.cssText);
       else if (loaded.has(`${plain(rule.style.getPropertyValue("font-family"))}|${rule.style.getPropertyValue("unicode-range") || "U+0-10FFFF"}`)) faces.push(rule.cssText);
     }
@@ -72,7 +113,13 @@ async function styles() {
       const raw = await written(sheet);
       if (raw && !raw.includes("@import")) text = raw.replace(/@font-face\s*{[^}]*}/g, "");
     }
-    for (const part of [...faces, text]) out.push(/url\(|image-set\(/.test(part) ? await inline(part, base) : part);
+    for (const part of [...faces, text]) {
+      const whole = /url\(|image-set\(/.test(part) ? await inline(part, base, idle) : part;
+      // the same again further down has the last word anyway
+      const twin = whole.includes("@layer") ? -1 : out.indexOf(whole);
+      if (twin >= 0) out.splice(twin, 1);
+      out.push(whole);
+    }
   }
   // the copy is a nested <html>, so :root would mean the svg around it
   css = { key, text: out.join("\n").replace(/:root/g, "html") };
@@ -251,8 +298,14 @@ async function copy(w, h) {
 // lets the page have its turn between two pieces of work
 export const breathe = () => new Promise((r) => setTimeout(r));
 
-/** Both themes of what is on screen now, as canvases: [light, dark]. `began` is called when the page is read, with what was on screen still to come in the answer as `seen`. */
-export async function capture(w, h, dpr, began, breath = breathe) {
+// an address may hold almost anything as it is. spelling out every sign makes it half as long again, and all of it is read on the page's own time
+const address = (svg) => `data:image/svg+xml;charset=utf-8,${svg.replace(/[%#\x00-\x1f]|[^\x00-\x7e]+/g, encodeURIComponent)}`;
+
+/**
+ * Both themes of what is on screen now, as canvases: [light, dark]. `began` is called when the page is read, with what was on screen still to come in the answer as `seen`.
+ * It stops for `breath` between its pieces. `parts` says in how many a picture is drawn: one is quickest, more hold the page up less.
+ */
+export async function capture(w, h, dpr, began, breath = breathe, parts = () => 1) {
   const text = await styles();
   began?.();
   const { body, seen, prints } = await copy(w, h);
@@ -267,19 +320,35 @@ html{display:block;height:${h}px;overflow:hidden!important}
 body{position:relative;top:${-window.scrollY}px}`;
   html.append(style, body);
   const rem = getComputedStyle(root()).fontSize;
+  await breath();
+  const fills = [ground(false).css, ground(true).css];
   const out = [];
   for (const dark of [false, true]) {
-    if (dark) await breath();
+    await breath();
     paint(html, dark);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" style="font-size:${rem}"><rect width="100%" height="100%" fill="${ground(dark).css}"/><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(html)}</foreignObject></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" style="font-size:${rem}"><rect width="100%" height="100%" fill="${fills[+dark]}"/><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(html)}</foreignObject></svg>`;
     const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const src = address(svg);
+    await breath();
+    img.src = src;
     await img.decode();
     await breath();
     const c = document.createElement("canvas");
     c.width = Math.round(w * dpr);
     c.height = Math.round(h * dpr);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const g = c.getContext("2d");
+    for (let y = 0; y < c.height; ) {
+      // whole rows, each drawn just as it is in one go
+      const rows = Math.min(c.height - y, Math.ceil(c.height / parts()));
+      g.save();
+      g.beginPath();
+      g.rect(0, y, c.width, rows);
+      g.clip();
+      g.drawImage(img, 0, 0, c.width, c.height);
+      g.restore();
+      y += rows;
+      if (y < c.height) await breath();
+    }
     out.push(c);
   }
   return Object.assign(out, { seen, prints });
