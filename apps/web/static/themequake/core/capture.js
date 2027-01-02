@@ -24,7 +24,11 @@ const dataUrl = (url) => {
 const plain = (s) => s.replace(/["']/g, "").trim();
 const URLS = /url\((?:"([^"]+)"|'([^']+)'|([^)"']+))\)/g;
 
+// a minifier writes image-set("a.webp" 2x) without the url() around it
+const SET = /(image-set\(|,)(\s*)("[^"]*"|'[^']*')(?=\s+(?:[\d.]+(?:x|dppx|dpi)|type\())/g;
+
 async function inline(text, base) {
+  text = text.replace(SET, "$1$2url($3)");
   const jobs = [];
   text.replace(URLS, (all, a, b, c) => {
     const u = a || b || c;
@@ -68,7 +72,7 @@ async function styles() {
       const raw = await written(sheet);
       if (raw && !raw.includes("@import")) text = raw.replace(/@font-face\s*{[^}]*}/g, "");
     }
-    for (const part of [...faces, text]) out.push(part.includes("url(") ? await inline(part, base) : part);
+    for (const part of [...faces, text]) out.push(/url\(|image-set\(/.test(part) ? await inline(part, base) : part);
   }
   // the copy is a nested <html>, so :root would mean the svg around it
   css = { key, text: out.join("\n").replace(/:root/g, "html") };

@@ -149,7 +149,7 @@
   onfocus={(ev) => ev.currentTarget.matches(":focus-visible") && come()}
   onblur={leave}
 >
-  <span class="badge" bind:this={badge}><canvas bind:this={pic} aria-hidden="true"></canvas></span>
+  <span class="badge" bind:this={badge}><canvas class="pic" bind:this={pic} aria-hidden="true"></canvas></span>
   <canvas class="dust" bind:this={dust} width="0" height="0" aria-hidden="true"></canvas>
   {#if stars !== null && stars >= FROM}{#key stars}<span class="n">{short.format(stars)}</span>{/key}{/if}
 </a>
@@ -171,8 +171,9 @@
     width: 74px;
     height: 40px;
   }
+  /* a class and not the tag: while an effect plays, the page is a picture in which this is an image */
   .badge::before,
-  .badge canvas {
+  .pic {
     content: "";
     position: absolute;
     inset: -12px;
@@ -196,10 +197,10 @@
     opacity: var(--lit, 0);
     background: radial-gradient(26px 22px at var(--x, 50%) var(--y, 50%), #fff6df52, #fff6df00);
   }
-  .badge canvas {
+  .pic {
     visibility: hidden;
   }
-  .moving .badge canvas {
+  .moving .pic {
     visibility: visible;
   }
   /* the star is 56px from the left and 20px from the top */
