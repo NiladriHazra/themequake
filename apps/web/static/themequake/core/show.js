@@ -78,12 +78,16 @@ let shots = null;
 // scenes set up before anybody asks, so a click has nothing to wait for
 const ready = new Map();
 let busy = null;
+// somebody waits for the picture that is being taken. without that it gives the page a whole frame between any two pieces
+let hasty = false;
+const frame = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok))), new Promise((ok) => setTimeout(ok, 120))]);
 // the pictures in hand are of the page as it is now
 const fresh = () => !busy && shots?.key === view().key && !stale() && unchanged(prints);
 /** Takes both pictures of the page now, unless it still has them. */
 export function shoot(force, rush = true) {
   const v = view();
   if (!force && shots?.key === v.key) return Promise.resolve(shots);
+  if (rush) hasty = true;
   // a picture being taken of a page that has since changed is no use: wait for it, then look again
   if (busy) {
     const again = () => (shots?.key === view().key && !stale() ? shots : shoot(true, rush));
@@ -93,15 +97,15 @@ export function shoot(force, rush = true) {
     const k = stage();
     // a picture taken ahead of time is dropped when the page starts to scroll, unless somebody is waiting for it by then
     const breath = async () => {
-      await breathe();
-      if (!rush && !now && performance.now() - rolled < 200) throw new Error("scrolled away");
+      await (hasty ? breathe() : frame());
+      if (!hasty && !now && performance.now() - rolled < 200) throw new Error("scrolled away");
     };
-    const pics = await capture(v.w, v.h, v.dpr, () => ((dirty = false), touched.clear()), breath);
+    const pics = await capture(v.w, v.h, v.dpr, () => ((dirty = false), touched.clear()), breath, () => (hasty ? 1 : 6));
     seen = pics.seen;
     prints = pics.prints;
     await breath();
     const tex = [];
-    for (const [i, p] of pics.entries()) tex.push(picture(k.gl, p, shots?.tex[i])), await breathe();
+    for (const [i, p] of pics.entries()) tex.push(picture(k.gl, p, shots?.tex[i])), await breath();
     const look = small(pics, v.w, v.h);
     let list = null;
     for (const p of ready.values()) p.then((d) => d.free(), () => {});
@@ -111,7 +115,7 @@ export function shoot(force, rush = true) {
   })().catch((e) => {
     dirty = true;
     throw e;
-  }).finally(() => (busy = null)));
+  }).finally(() => ((busy = null), (hasty = false))));
 }
 
 // something on the page is not what it was when the picture was taken
