@@ -2,8 +2,23 @@
 // what moves comes from moves.webp and is drawn over that, without a shadow, which stays where it is: it draws the picture that fits, and between two of them a little of both, so it never steps
 const DOTS = 3;
 let got: Promise<ImageBitmap> | undefined;
-/** The sheet with every movement, fetched once and kept ready to draw. */
-export const moves = () =>
+const cut = new Map<string, Promise<Strip>>();
+type Strip = { img: ImageBitmap; x: number; y: number };
+/** The pictures a thing needs, `many` of them, cut from the sheet with every movement. Only these go to the graphics card when it first moves, not the whole sheet. */
+export function moves(c: Cells, many: number): Promise<Strip> {
+  const key = `${c.x ?? 0} ${c.y}`;
+  const has = cut.get(key);
+  if (has) return has;
+  const [x, y] = [c.x ?? 0, c.y];
+  const made = sheet().then(async (all) => {
+    const [w, h] = [c.row * c.w * DOTS, Math.ceil(many / c.row) * c.h * DOTS];
+    return { img: await createImageBitmap(all, x * DOTS, y * DOTS, Math.min(w, all.width - x * DOTS), Math.min(h, all.height - y * DOTS)), x, y };
+  });
+  cut.set(key, made);
+  made.catch(() => cut.delete(key));
+  return made;
+}
+const sheet = () =>
   (got ??= fetch("/page/header/moves.webp")
     .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
     .then((b) => createImageBitmap(b))
@@ -12,7 +27,7 @@ export const moves = () =>
 /** Pictures of one size that follow each other on the sheet, in css px. */
 export type Cells = { x?: number; y: number; w: number; h: number; row: number; from?: number };
 /** A canvas that adds pictures up by their share. */
-export function easel(canvas: HTMLCanvasElement, w: number, h: number, img: ImageBitmap, dots = Math.min(DOTS, Math.ceil(devicePixelRatio))) {
+export function easel(canvas: HTMLCanvasElement, w: number, h: number, { img, x: left, y: top }: Strip, dots = Math.min(DOTS, Math.ceil(devicePixelRatio))) {
   (canvas.width = w * dots), (canvas.height = h * dots);
   const g = canvas.getContext("2d")!;
   g.globalCompositeOperation = "lighter";
@@ -21,7 +36,7 @@ export function easel(canvas: HTMLCanvasElement, w: number, h: number, img: Imag
     if (much < 0.002) return;
     i += c.from ?? 0;
     g.globalAlpha = Math.min(1, much);
-    g.drawImage(img, ((c.x ?? 0) + (i % c.row) * c.w) * DOTS, (c.y + Math.floor(i / c.row) * c.h) * DOTS, c.w * DOTS, c.h * DOTS, x * dots, y * dots, c.w * dots, c.h * dots);
+    g.drawImage(img, ((c.x ?? 0) - left + (i % c.row) * c.w) * DOTS, (c.y - top + Math.floor(i / c.row) * c.h) * DOTS, c.w * DOTS, c.h * DOTS, x * dots, y * dots, c.w * dots, c.h * dots);
   };
   return {
     clear: (x = 0, y = 0, a = w, b = h) => g.clearRect(x * dots, y * dots, a * dots, b * dots),

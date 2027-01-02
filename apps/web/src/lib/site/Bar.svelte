@@ -22,7 +22,7 @@
   onMount(() => {
     const eye = new IntersectionObserver(([x]) => (solid = !x!.isIntersecting));
     eye.observe(mark);
-    const call = at ? 0 : setTimeout(() => turn(() => void hint++, 3), 5200);
+    const call = at ? 0 : setTimeout(() => turn(() => void hint++, 4), 5200);
     // the other pages are fetched one by one while nothing else happens, so going there never waits for the network
     const next = setTimeout(() => ["/", "/switches", "/studio/hammerfall"].forEach((to) => turn(() => preloadCode(to).catch(() => {}), 4)), at ? 1500 : 6000);
     return () => (eye.disconnect(), clearTimeout(call), clearTimeout(next));
