@@ -13,12 +13,14 @@ float window(vec2 p,float k,float far){ vec2 q=seen(p,k); float tall=mix(.98,.84
   float s=(.014+.030*abs(k-.5)*2.)*u_soft*far; vec2 b=vec2(wide,tall)*u_big; float l=box(q,b,s); float n=u_panes*2.; vec2 cell=vec2(b.x*2./n,b.y*2./u_rows); vec2 g=q+b; vec2 d=abs(g-cell*floor(g/cell+.5)); float bar=u_bars; vec2 m=ss2(vec2(bar-s),vec2(bar+s),d); 
   // a branch outside, always moving a little
   vec2 lp=q*2.3+vec2(.25*sin(T*1.3*u_wind+q.y*2.),.10*sin(T*1.9*u_wind)); float leaf=ss(.50,.66,fbm(lp*1.5+7.)+.16*q.x/wide+.10*q.y); return l*m.x*m.y*(1.-u_leaves*leaf); }
-void main(){ vec2 p=start(); float in1=ss(0.,.26,t),out1=ss(1.,.78,t),room=in1*out1; float way=O.x>0.?1.:-1.; vec2 q=vec2(p.x*-way,p.y); float k=mix(sat((t-.03)/.91),ss(.03,.94,t),.45); 
+void main(){ vec2 p=start(); float room=ss(0.,.08,t)*ss(1.,.92,t); float way=O.x>0.?1.:-1.; vec2 q=vec2(p.x*-way,p.y); float k=mix(sat((t-.03)/.91),ss(.03,.94,t),.45); 
   float a=window(q,k,1.),b=window(q+vec2(.012,-.02),k,3.6); float l=mix(a,b,.28); float night=D>.5?ss(.42,.80,t):ss(.58,.20,t); 
-  vec3 was=Was(p),nxt=Next(p); vec3 page; float gone; { vec2 at=seen(q,k); float e=wide(k)*u_big,blur=(.012+.03*abs(k-.5)*2.)*u_soft+.10*ss(.80,1.15,abs(at.y)/u_big); gone=D>.5?ss(-e+blur,-e-blur,at.x):ss(e+blur,e-blur,at.x); page=mix(was,nxt,gone); } 
+  vec3 was=Was(p),nxt=Next(p); vec3 page; float gone,close; { vec2 at=seen(q,k); float e=wide(k)*u_big,blur=(.012+.03*abs(k-.5)*2.)*u_soft+.10*ss(.80,1.15,abs(at.y)/u_big); gone=D>.5?ss(-e+blur,-e-blur,at.x):ss(e+blur,e-blur,at.x); page=mix(was,nxt,gone); 
+  // the room only darkens close round the light. ahead of it the page is untouched, and behind it the other one is already finished
+  float off=abs(at.x)-e; bool behind=at.x>0.; close=off<0.?1.:pow(ss(behind?.26:.62,0.,off),1.5); } 
   // late sun is redder than noon
   float low=abs(k-.5)*2.; vec3 sun=mix(u_sun,u_sun*vec3(1.05,.70,.42),low*low); vec3 light=mix(sun,u_moon*.92,D>.5?ss(.60,.86,t):ss(.34,.10,t)); vec3 shade=mix(D>.5?vec3(.40,.42,.50):vec3(.66,.57,.50),vec3(.30,.34,.46),night); shade=mix(shade,vec3(.64,.68,.82),D>.5?gone:1.-gone); shade=max(mix(vec3(1.),shade,u_dim),0.);
-  vec3 on=page*shade+page*light*l*.98; on+=light*l*(.045+.05*night); float dust=ss(.985-.022*max(u_dust-1.,0.),1.,vn(p*70.+vec2(T*.9,T*.5)))*b; on+=light*dust*.35*u_dust; vec3 c=mix(page,on,room); o=vec4(c,1.); }`;
+  vec3 on=page*shade+page*light*l*.98; on+=light*l*(.045+.05*night); float dust=ss(.985-.022*max(u_dust-1.,0.),1.,vn(p*70.+vec2(T*.9,T*.5)))*b; on+=light*dust*.35*u_dust; vec3 c=mix(page,on,room*close); o=vec4(c,1.); }`;
 
 export default define({
   id: "window-light",
