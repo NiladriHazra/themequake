@@ -1,5 +1,5 @@
 // real models: scanned or built by artists, credited in cast/CREDITS.md. this reads one, moves its bones, and lights it with a photograph of a studio
-import { HEAD, program, target } from "./gl.js";
+import { HEAD, manifold, program, samples, shared, target } from "./gl.js";
 
 const files = new Map();
 /** Fetches a model once. Everything it needs comes in one file. */
@@ -182,8 +182,8 @@ const FULLV = `#version 300 es
 layout(location=0) in vec2 a_pos; out vec2 v_uv; void main(){ v_uv=vec2(a_pos.x*.5+.5,.5-a_pos.y*.5); gl_Position=vec4(a_pos,0.,1.); }`;
 
 const kits = new WeakMap();
-function kit(gl) {
-  if (kits.has(gl)) return kits.get(gl);
+const kit = (gl) => kits.get(gl) || shared(() => furnish(gl));
+function furnish(gl) {
   const wide = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   gl.getExtension("OES_texture_float_linear");
   const depth = gl.createTexture(), S = 1024;
@@ -218,13 +218,14 @@ function kit(gl) {
       if (many) gl.deleteFramebuffer(many.fbo), gl.deleteRenderbuffer(many.c), gl.deleteRenderbuffer(many.d), many.flat.free();
       const m = { w: W, h: H, fbo: gl.createFramebuffer(), c: gl.createRenderbuffer(), d: gl.createRenderbuffer(), flat: target(gl, W, H) };
       gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo);
-      const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+      const n = Math.min(4, samples(gl));
       gl.bindRenderbuffer(gl.RENDERBUFFER, m.c);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, wide ? gl.RGBA16F : gl.RGBA8, W, H);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, m.c);
       gl.bindRenderbuffer(gl.RENDERBUFFER, m.d);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, W, H);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, m.d);
+      manifold(m.fbo);
       return (many = m);
     },
     soft: (i) => (soft[i] ||= target(gl, 256, 256)),

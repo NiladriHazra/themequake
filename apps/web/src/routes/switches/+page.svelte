@@ -8,7 +8,7 @@
   import Look from "$lib/site/Look.svelte";
   import Strip from "$lib/site/Strip.svelte";
   import { stage } from "$lib/stage.svelte";
-  import { looks } from "$lib/switches";
+  import { looks, smalls } from "$lib/switches";
 
   // the quiet ones: all a second or less
   const quiet = ["hairline", "iris", "louvre", "dusk", "soft-focus"];
@@ -47,10 +47,10 @@
   <section>
     <div class="head">
       <h2 class="title">Small enough for a header</h2>
-      <p>The same ten, 34 to 40 pixels high. At this size each one is drawn again, simpler and bolder. Set <code>--switch-size</code> to what your page needs.</p>
+      <p>All but the Rocker, 34 to 40 pixels high. At this size each one is drawn again, simpler and bolder. Set <code>--switch-size</code> to what your page needs.</p>
     </div>
     <ul class="row">
-      {#each looks as l (l.look)}<li><Look {l} {ready} small /></li>{/each}
+      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} {ready} small /></li>{/each}
     </ul>
   </section>
 
@@ -93,7 +93,12 @@
   .row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: dense;
     gap: 12px;
+  }
+  /* three words need the room, and it fills the last row */
+  .wide {
+    grid-column: span 2;
   }
   section {
     padding-top: clamp(96px, 18svh, 180px);

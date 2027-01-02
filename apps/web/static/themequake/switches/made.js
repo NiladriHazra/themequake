@@ -68,8 +68,8 @@ export function make(box, look, say, pick, fail, tell) {
   function write() {
     if (!shape.words) return;
     // side by side under the glass, round the wheel, or one behind the other on the flaps. sizes are in half switch heights
-    const all = /flap|rocker/.test(shape.words) ? [say.light, say.dark] : [say.light, say.system, say.dark];
-    const [W, H, big, fit] = { true: [shape.w * 2, 2, s.tiny ? 0.68 : 0.6, 2.5], wheel: s.tiny ? [2.68, 3.2, 0.78, 2.5] : [2.2, 1.8, 0.37, 1.9], rocker: [1.2, 1.84, 0.26, 0.96], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
+    const all = /flap|rocker|key/.test(shape.words) ? [say.light, say.dark] : [say.light, say.system, say.dark];
+    const [W, H, big, fit] = { true: [shape.w * 2, 2, s.tiny ? 0.68 : 0.6, 2.5], wheel: s.tiny ? [2.68, 3.2, 0.78, 2.5] : [2.2, 1.8, 0.37, 1.9], rocker: [1.2, 1.84, 0.26, 0.96], key: [1.2, 1.2, 0.36, 0.94], flap: [shape.w * 2, 4, 1.22, 3.9] }[shape.words];
     const c = getComputedStyle(pic), w = Math.round(W * s.unit), h = Math.round(H * s.unit);
     const key = [c.color, c.fontFamily, c.fontWeight, w, h, ...all].join();
     if (key === was) return;
@@ -93,14 +93,16 @@ export function make(box, look, say, pick, fail, tell) {
     s.fresh = true;
   }
 
-  // the drop bends the page under it as well, where the browser can do that to a page (Chromium). elsewhere the drop is only clear
+  // the drop bends the page under it as well, where the browser can do that to a page (Chromium). elsewhere the glass is frosted, see [data-frost] in style.js
   const lens = box.querySelector(".lens");
   let ground = "";
   function grind() {
-    if (!lens || !("userAgentData" in navigator)) return;
+    if (!lens) return;
     const u = box.clientHeight / 2, w = Math.round(((shape.w - 0.11) / 3) * 2 * u), h = Math.round(0.89 * 2 * u), key = w + "x" + h;
     if (key === ground || !w) return;
     ground = key;
+    // Safari and Firefox take the filter below for valid and then draw nothing with it, so they cannot be asked
+    if (!("userAgentData" in navigator)) return (box.dataset.frost = ""), (lens.style.cssText = `width:${w}px;height:${h}px`);
     const c = document.createElement("canvas"), g = c.getContext("2d"), r = h / 2, most = u * 1.1;
     (c.width = w), (c.height = h);
     const m = g.createImageData(w, h);
@@ -117,6 +119,23 @@ export function make(box, look, say, pick, fail, tell) {
     const id = `${box.querySelector("input").name}-lens`;
     lens.innerHTML = `<svg width="0" height="0" aria-hidden="true"><filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${most}" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
     lens.style.cssText = `width:${w}px;height:${h}px;backdrop-filter:url(#${id})`;
+  }
+  // whoever shows a picture of a leaf meanwhile leaves the word off it: only this browser knows what its letters look like
+  let lent = "";
+  function lend() {
+    if (shape.words !== "flap" || goal === null || !size() || lent === `${pic.width}x${pic.height}` || getComputedStyle(pic).backgroundImage === "none") return;
+    lent = `${pic.width}x${pic.height}`;
+    write();
+    const { width: w, height: h } = s.words, x = s.mid[0] - w / 2, y = s.mid[1] - h / 4;
+    to.clearRect(0, 0, pic.width, pic.height);
+    to.drawImage(s.words, 0, goal ? h / 2 : 0, w, h / 2, x, y, w, h / 2);
+    to.globalCompositeOperation = "source-in";
+    to.fillStyle = goal ? "rgb(242 237 222)" : "rgb(23 22 20)";
+    to.fillRect(0, 0, pic.width, pic.height);
+    // the gap between the two halves
+    to.globalCompositeOperation = "destination-out";
+    to.fillRect(x, s.mid[1] - 0.014 * s.unit, w, 0.028 * s.unit);
+    to.globalCompositeOperation = "source-over";
   }
   const slide = () => {
     if (!ground) return;
@@ -209,7 +228,7 @@ export function make(box, look, say, pick, fail, tell) {
     last = now;
     const can = ready(look);
     if (can === null) return (gone = true), fail();
-    if (can === false || !size()) return void (frame = requestAnimationFrame(tick));
+    if (can === false || !size()) return lend(), void (frame = requestAnimationFrame(tick));
     write();
     grind();
     if (calm()) settle();
@@ -217,6 +236,8 @@ export function make(box, look, say, pick, fail, tell) {
     const still = calm() || quiet();
     if (still && !held) settle();
     drawn = draw(look, to, s, still);
+    // whoever shows a picture of it meanwhile can take it away now
+    if (drawn) box.dataset.drawn = "";
     slide();
     if (Math.abs(told - s.night) > 0.004 || (still && told !== s.night)) tell?.((told = s.night));
     if (!still || !drawn) frame = requestAnimationFrame(tick);
@@ -234,6 +255,8 @@ export function make(box, look, say, pick, fail, tell) {
     if (e.button || from) return;
     held = 1;
     skip = false;
+    // somebody wants it now, whatever the page is doing
+    ready(look, 0);
     // a soft one has to know where the finger is
     if (shape.touch) s.lean = lean = aim(spot(e));
     from = { at: spot(e), x: goal, sum: 0, id: e.pointerId, far: [e.clientX, e.clientY] };
@@ -317,6 +340,7 @@ export function make(box, look, say, pick, fail, tell) {
     },
     /** Pressed with a key or a quick click: the chain is tugged, the button goes down. */
     tug() {
+      ready(look, 0);
       tug = s.pts ? 0.15 : shape.push ? 0.11 : 0;
       kick();
       wake();

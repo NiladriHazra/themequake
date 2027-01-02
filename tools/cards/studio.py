@@ -441,22 +441,24 @@ def poster(dark):
         reshape(o, np.stack([X, Y, z], -1).reshape(-1, 3)); o.hide_render = t <= 0 or t >= 1; body(ink).inputs['Roughness'].default_value = mix(.07, .92, dry); body(ink).inputs['Coat Weight'].default_value = 1 - dry
     return put, walls
 def paper_plane(dark):
-    # the page itself is folded, in the same order as the effect does it, and flies away. it comes back with its other side up and lies down flat
-    look(24, -12, 5.5, (.02, .0, .22)); a, b = (COAL, CREAM) if dark else (CREAM, COAL); X, Y, F = sheet(2.9, 2.05, .05, 420, 300)
-    m = mat('dart', a, .6); g = node(m, 'ShaderNodeNewGeometry'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(a), rgba(b); wire(m, g.outputs['Backfacing'], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 90, 6), .22, .006)
+    # the same creases, in the same order, as the effect makes
+    look(18, -9, 6.4, (0, .0, .35)); a, b = (COAL, CREAM) if dark else (CREAM, COAL); X, Y, F = sheet(2.9, 2.05, .05, 420, 300); rest = plate('next', outline(2.9, 2.05, .05), 0, .03, mat('next', b, .6), .008)
+    for s_ in (1, -1):
+        for p, q in (((1.45, 0), (.425, 1.025 * s_)), ((1.45, 0), (-1.02, 1.025 * s_)), ((1.20, .17 * s_), (-1.45, .17 * s_))) + (((1.45, 0), (-1.45, 0)),) * (s_ > 0):
+            p, q = np.array(p), np.array(q); d = q - p; d = d / np.hypot(*d); e = np.array([-d[1], d[0]])
+            for k_, (c_, u_) in enumerate((('#8d8a84' if not dark else '#b5b0a6', -.0045), ('#ffffff', .0045))): part('crease', np.array([p + e * (u_ - .0035), q + e * (u_ - .0035), q + e * (u_ + .0035), p + e * (u_ + .0035)])[::1], .0295, .0312, mat('crease', mix(lin(b), lin(c_), .55 if k_ == 0 else .18), .6), 0)
+    m = mat('dart', a, .6); g = node(m, 'ShaderNodeNewGeometry'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(a), rgba('#e2622b'); wire(m, g.outputs['Backfacing'], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 120, 4), .10, .004)
     o = thing('dart', np.stack([X, Y, 0 * X], -1), F, m); v = o.modifiers.new('e', 'EDGE_SPLIT'); v.split_angle = math.radians(24); side = np.where(Y >= 0, 1., -1.); nose = np.array([1.45, 0.]); keel = .17
     def fold(P, c, n, ang):
         d = (P[:, 0] - c[0]) * n[:, 0] + (P[:, 1] - c[1]) * n[:, 1]; past = d > 0; ca, sa = math.cos(ang), math.sin(ang); Q = P.copy(); h = P[:, 2]; to = d * ca - h * sa; Q[:, 0] = np.where(past, P[:, 0] + n[:, 0] * (to - d), P[:, 0]); Q[:, 1] = np.where(past, P[:, 1] + n[:, 1] * (to - d), P[:, 1]); Q[:, 2] = np.where(past, d * sa + h * ca, h); return Q, past
     press = lambda p, q, t: 1 - (1 - np.clip((t - p) / (q - p), 0, 1)) ** 3 * (1 + 3 * np.clip((t - p) / (q - p), 0, 1))
     def put(t):
-        back = t > .62; t = (1 - t) / .38 * .95 if back else t / .62 * .95; x.inputs[6].default_value, x.inputs[7].default_value = (rgba(b), rgba(a)) if back else (rgba(a), rgba(b)); up_ = float(ss(.10, .28, t))
         P = np.stack([X, Y, 0 * X], -1); one = np.stack([0 * side + .70711, .70711 * side], -1); two = np.stack([0 * side + .38268, .92388 * side], -1); up = np.stack([0 * side, side], -1); f1, f2, f3 = press(.03, .22, t), press(.17, .35, t), float(ss(.30, .48, t))
         P, p1 = fold(P, nose, one, f1 * (math.pi - .03)); P[:, 2] += .007 * p1 * f1; P, p2 = fold(P, nose, two, f2 * (math.pi - .05)); P[:, 2] += .009 * p2 * f2
         c = np.stack([0 * side, side * keel], -1); d = np.abs(P[:, 1]) - keel; w = f3 * math.radians(74); wing = w * .96
         y, z = np.abs(P[:, 1]), P[:, 2]; over = y > keel; y1 = np.where(over, keel + (y - keel) * math.cos(-wing) - z * math.sin(-wing), y); z1 = np.where(over, (y - keel) * math.sin(-wing) + z * math.cos(-wing), z); y2 = y1 * math.cos(w) - z1 * math.sin(w); z2 = y1 * math.sin(w) + z1 * math.cos(w) - keel * math.sin(w) * f3; P = np.stack([P[:, 0], side * np.maximum(y2, .002 * f3), z2], -1)
-        P[:, 2] += .15 * up_ * (1 - f3) * np.abs(P[:, 1])          # the crease down the middle
-        fly = ss(.40, .60, t); go = ss(.60, .92, t) ** 1.5; roll, pitch, yaw = math.radians(-3) * fly - go * .5, math.radians(-12) * up_ + math.radians(3) * fly - go * .35, math.radians(20) * up_ + math.radians(8) * fly + go * .25
-        R = (Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(pitch, 3, 'Y') @ Matrix.Rotation(roll, 3, 'X')); P = P @ np.array(R).T + [-.02 * fly + (-5.5 if back else 5.5) * go, .05 * fly + (-3.6 if back else 3.6) * go, .03 + .30 * up_ + .50 * fly + 2.6 * go]; reshape(o, P); o.hide_render = bool(go >= 1); o.modifiers['e'].show_render = t > 0
+        fly = ss(.40, .60, t); go = ss(.60, .92, t) ** 1.5; roll, pitch, yaw = math.radians(-3) * fly - go * .5, math.radians(-8) * fly - go * .35, math.radians(27) * fly + go * .25
+        R = (Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(pitch, 3, 'Y') @ Matrix.Rotation(roll, 3, 'X')); P = P @ np.array(R).T + [-.02 * fly + 5.5 * go, .05 * fly + 3.6 * go, .045 + .78 * fly + 2.6 * go]; reshape(o, P); o.hide_render = bool(go >= 1)
     return put, ('#c6d3df', '#14171b')
 def event_horizon(dark):
     tilt = 20; look(tilt, 0, 5.6, (0, .0, -.1)); bpy.data.objects['wall'].hide_render = True; day, night = '#d5d3da', '#15151a'; one, two = (night, day) if dark else (day, night); lines = {day: '#aeacb8', night: '#3b3b48'}
@@ -495,7 +497,7 @@ def event_horizon(dark):
     return put, (day, night)
 cards |= {'poster': poster, 'paper-plane': paper_plane, 'event-horizon': event_horizon}
 cards |= {'origami': origami, 'power-cycle': power_cycle, 'aperture': aperture, 'zip': zipper}
-DIM = {'poster': (.5, .95), 'paper-plane': (.46, .80), 'event-horizon': (.5, .95), 'origami': (.45, .9), 'power-cycle': (.44, .84), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
+DIM = {'poster': (.5, .95), 'paper-plane': (.62, .95), 'event-horizon': (.5, .95), 'origami': (.45, .9), 'power-cycle': (.44, .84), 'aperture': (.80, 1.), 'zip': (.5, .95), 'hammerfall': (.52, .86), 'page-turner': (.45, .9), 'kintsugi': (.45, .95), 'tide': (.55, .95)}
 if __name__ == '__main__':
     made = None
     for shot in SHOTS:
