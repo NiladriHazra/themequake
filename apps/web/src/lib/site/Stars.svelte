@@ -52,12 +52,12 @@
       // round the star, what lies there at rest and pushed in comes from those same pictures. once it turns, only the turning one is there
       if (!same) for (const [i, much] of [[n, 1 - b], [n + 2, b * p]] as const) pen.put({ x: (i % 3) * 98 + AT[0], y: Math.floor(i / 3) * 64 + AT[1], w: 32, h: 32, row: 1 }, 0, much, AT[0], AT[1]);
       if (!same) pen.put({ ...STAR, from: +dark * 17 }, k, b * (1 - p), AT[0], AT[1]);
-      pen.shine(49 + tx.at * 34, 32 + ty.at * 18, 26, f * (1 - p * 0.6) * 0.5);
+      pen.shine(49 + tx.at * 34, 32 + ty.at * 18, 26, f * (1 - p * 0.6) * 0.5, [AT[0] + 16, AT[1] + 16, 19]);
     }
     moving = !!pen && (on || !rest);
     return !rest;
   });
-  const ready = () => moves({ y: 0, w: 354, h: 256, row: 1 }, 1).then((img) => pic && ((pen ??= easel(pic, 98, 64, img, 4)), go.wake()), () => {});
+  const ready = () => moves({ y: 0, w: 354, h: 256, row: 1 }, 1).then((img) => pic && ((pen ??= easel(pic, 98, 64, img, 3)), go.wake()), () => {});
   $effect(() => {
     void dark;
     void over;
@@ -168,10 +168,12 @@
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
+  /* it has a layer of its own from the start, so nothing is set up when the pointer arrives */
   .badge {
     position: relative;
     width: 74px;
     height: 40px;
+    will-change: transform;
   }
   /* a class and not the tag: while an effect plays, the page is a picture in which this is an image */
   .badge::before,
@@ -189,17 +191,17 @@
   :global(.dark) .badge::before {
     background-position-x: -98px;
   }
+  /* while it leans the browser bends a copy of it, and one in the screen's own dots comes out blurred. so the copy is made twice as large */
   .pic {
     visibility: hidden;
-  }
-  /* while it leans the browser bends a copy of it, and one in the screen's own dots comes out blurred. so the copy is made twice as large */
-  .moving .pic {
-    visibility: visible;
     width: 196px;
     height: 128px;
     transform: scale(0.5);
     transform-origin: 0 0;
     will-change: transform;
+  }
+  .moving .pic {
+    visibility: visible;
   }
   /* the star is 56px from the left and 20px from the top */
   .dust {

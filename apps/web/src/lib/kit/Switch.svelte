@@ -101,7 +101,7 @@
   data-switch
   data-themequake
   aria-label="Switch between light and dark"
-  title="{stage.e.name}. Press it, or roll the ball"
+  title="Light or dark. Press it, or roll the ball. Now with {stage.e.name}"
   onclick={hit}
   onpointerdown={take}
   onpointermove={move}
