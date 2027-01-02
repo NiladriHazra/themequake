@@ -1,5 +1,5 @@
 <script lang="ts">
-  // one direction at a time, as a strip of film. press play, or take the strip in your hand
+  // one direction at a time, as a strip of film cut into its chapters. press play, or take the strip in your hand
   import Icon from "$lib/kit/Icon.svelte";
   import Seg from "$lib/kit/Seg.svelte";
   import type { Editor } from "./editor.svelte";
@@ -10,71 +10,104 @@
   let held = $state(false);
   let over = $state<number | null>(null);
   let was = false;
-  // the hand keeps the direction it took hold of
-  const half = $derived(ed.x >= 1 ? 1 : 0);
-  const t = $derived(ed.x - half);
-  const TALL = 56;
-  const count = $derived(Math.max(4, Math.round(wide / 88)));
-  const marks = $derived(ed.e.fx.moments ?? []);
+  // while it rests at the end, it is still the end of this direction and not the start of the other
+  const half = $derived(ed.ended ? (ed.x >= 1 ? 0 : 1) : ed.x >= 1 ? 1 : 0);
+  const t = $derived(ed.ended ? 1 : ed.x - half);
+  const tall = $derived(wide > 1100 ? 84 : wide > 500 ? 64 : 52);
+  const marks = $derived(ed.e.fx.moments?.length ? ed.e.fx.moments : ([[0, ""]] as [number, string][]));
   const parts = $derived(marks.map(([at, word], i) => ({ word, at: i ? at : 0, go: at + 0.012, to: marks[i + 1]?.[0] ?? 1 })));
+  // whole pictures in every chapter, and never more than you can tell apart
+  const cell = $derived(Math.max(tall * 1.75, wide / 10));
+  const cuts = $derived(parts.map((p) => ({ from: p.at, to: p.to, count: Math.max(1, Math.round(((p.to - p.at) * wide) / cell)) })));
   const name = $derived(parts.findLast((p) => t >= p.at - 0.004)?.word);
   const ways = [{ id: "0", name: "Light to dark" }, { id: "1", name: "Dark to light" }] as const;
   const paces = [{ id: "1", name: "1×" }, { id: "0.5", name: "½×" }, { id: "0.2", name: "⅕×" }] as const;
-  const under = (ev: PointerEvent) => Math.min(0.9999, Math.max(0, (ev.clientX - row.getBoundingClientRect().x) / wide));
+  const tell = (v: number) => v.toFixed(2);
+
+  // measured once when the hand takes hold: asking the page on every move would make it lay itself out again
+  let left = 0;
+  let side = 0;
+  const measure = () => (left = row.getBoundingClientRect().x);
+  const under = (ev: PointerEvent) => Math.min(0.9999, Math.max(0, (ev.clientX - left) / wide));
   function down(ev: PointerEvent) {
     if (ev.button) return;
     row.setPointerCapture(ev.pointerId);
+    measure();
     was = ed.playing;
-    held = true;
-    ed.to(half + under(ev));
+    side = half;
+    held = ed.scrubbing = true;
+    over = null;
+    ed.to(side + under(ev));
+  }
+  function move(ev: PointerEvent) {
+    if (held) ed.to(side + under(ev));
+    else if (ev.pointerType === "mouse") over = under(ev);
   }
   function up() {
     if (!held) return;
-    held = false;
+    held = ed.scrubbing = false;
     // it was running when you took it, so it runs on when you let go
     if (was) ed.play();
   }
-  function go(side: number) {
-    ed.to(side);
+  function go(to: number) {
+    ed.to(to);
     ed.play();
   }
-  const draw = (side: 0 | 1) => (c: HTMLCanvasElement) => {
+  function restart() {
+    const on = ed.playing;
+    ed.to(half);
+    if (on) ed.play();
+  }
+  const draw = (way: 0 | 1) => (c: HTMLCanvasElement) => {
     void ed.fresh;
     void ed.ready;
     if (!ed.shown || ed.broken || !wide) return;
     const k = Math.min(2, devicePixelRatio || 1);
-    const [w, h] = [Math.round(wide * k), TALL * k];
+    const [w, h] = [Math.round(wide * k), tall * k];
     if (c.width !== w || c.height !== h) (c.width = w), (c.height = h);
-    ed.strip(side, c, count);
+    ed.strip(way, c, cuts, 3 * k, 7 * k);
   };
-  const tell = (v: number) => v.toFixed(2);
 </script>
 
 <div class="time">
   <div class="top">
-    <div class="run">
-      <button class="play" class:on={ed.playing} onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"} data-tip="{ed.playing ? 'Pause' : 'Play'}  (space)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M8 5.2 L13.2 8.3 L13.2 15.7 L8 18.8 Z" /><path class="b" d="M13 8.2 L19.4 12 L19.4 12 L13 15.800 Z" /></svg>
-      </button>
-      <p><b>{tell(t * ed.seconds)}</b><span>{" / "}{tell(ed.seconds)}</span> s</p>
+    <div class="ways">
+      <Seg calm label="Direction" items={[...ways]} value={half ? "1" : "0"} onset={(v) => go(+v)}>
+        {#snippet face(i)}<span class="way" title={i.name}><b>{i.name}</b><i><Icon name={i.id === "1" ? "moon" : "sun"} size={15} /><Icon name="next" size={10} /><Icon name={i.id === "1" ? "sun" : "moon"} size={15} /></i></span>{/snippet}
+      </Seg>
     </div>
-    <Seg calm label="Direction" items={[...ways]} value={half ? "1" : "0"} onset={(v) => go(+v)}>
-      {#snippet face(i)}<span class="way" title={i.name}><b>{i.name}</b><i><Icon name={i.id === "1" ? "moon" : "sun"} size={15} /><Icon name="next" size={10} /><Icon name={i.id === "1" ? "sun" : "moon"} size={15} /></i></span>{/snippet}
-    </Seg>
+
+    <div class="run">
+      <p class="now">{tell(t * ed.seconds)}</p>
+      <div class="deck">
+        <button class="key first" aria-label="Back to the start" data-tip="Back to the start" disabled={ed.broken} onclick={restart}><Icon name="start" size={18} /></button>
+        <button class="play" class:on={ed.playing} onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"} data-tip="{ed.playing ? 'Pause' : 'Play'}  (space)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M8 5.2 L13.2 8.3 L13.2 15.7 L8 18.8 Z" /><path class="b" d="M13 8.2 L19.4 12 L19.4 12 L13 15.800 Z" /></svg>
+        </button>
+        <button class="key loop" class:lit={ed.loop} aria-pressed={ed.loop} aria-label="Loop" data-tip={ed.loop ? "It starts over by itself  (L)" : "It plays once  (L)"} onclick={() => (ed.loop = !ed.loop)}><Icon name={ed.loop ? "loop" : "once"} size={18} /></button>
+      </div>
+      <p class="all">{tell(ed.seconds)} s</p>
+    </div>
+
     <div class="do">
       <div class="paces" title="Slow motion, only for looking"><Seg calm label="Playing speed" items={[...paces]} value={String(ed.slow) as "1"} onset={(v) => (ed.slow = +v)} /></div>
-      <button class="pace" class:on={ed.slow !== 1} aria-label="Playing speed {ed.slow}. Change it" onclick={() => (ed.slow = { 1: 0.5, 0.5: 0.2 }[ed.slow] ?? 1)}>{paces.find((p) => +p.id === ed.slow)?.name}</button>
-      <button class:on={ed.loop} aria-pressed={ed.loop} aria-label="Loop" class="loop" data-tip={ed.loop ? "It starts over by itself  (L)" : "It plays once  (L)"} onclick={() => (ed.loop = !ed.loop)}><Icon name={ed.loop ? "loop" : "once"} size={18} /></button>
-      <button class:on={bare} class="big" aria-pressed={bare} aria-label="Only the picture" data-tip={bare ? "Show the panels  (F)" : "Only the picture  (F)"} onclick={onbare}><Icon name="grow" size={18} /></button>
+      <button class="pace" aria-label="Playing speed {ed.slow}. Change it" onclick={() => (ed.slow = { 1: 0.5, 0.5: 0.2 }[ed.slow] ?? 1)}>{paces.find((p) => +p.id === ed.slow)?.name}</button>
+      <button class="big" aria-pressed={bare} aria-label="Only the picture" data-tip={bare ? "Show the panels  (F)" : "Only the picture  (F)"} onclick={onbare}><Icon name={bare ? "shrink" : "grow"} size={18} /></button>
     </div>
   </div>
+
+  {#if parts[0]!.word}
+    <div class="parts" class:hush={held || over !== null}>
+      {#each parts as p (p.word)}<button class:now={p.word === name} style:left="{p.at * 100}%" style:width="{(p.to - p.at) * 100}%" title="Go to {p.word}" onclick={() => ed.to(half + p.go, true)}><span><b>{p.word}</b><small>{tell(p.at * ed.seconds)}</small></span></button>{/each}
+    </div>
+  {/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="strip"
     class:held
     bind:this={row}
     bind:clientWidth={wide}
-    style:height="{TALL}px"
+    style:height="{tall}px"
     role="slider"
     tabindex="0"
     aria-label="Moment of the effect"
@@ -83,22 +116,19 @@
     aria-valuenow={+t.toFixed(2)}
     aria-valuetext="{tell(t * ed.seconds)} seconds, {half ? 'dark to light' : 'light to dark'}{name ? `, ${name}` : ''}"
     onpointerdown={down}
-    onpointermove={(ev) => (held ? ed.to(half + under(ev)) : ev.pointerType === "mouse" && (over = under(ev)))}
+    onpointerenter={measure}
+    onpointermove={move}
     onpointerleave={() => (over = null)}
     onpointerup={up}
     onpointercancel={up}
   >
     {#if wide}
-      {#each [0, 1] as const as side (side)}<canvas class:now={side === half} {@attach draw(side)}></canvas>{/each}
-      {#if over !== null && !held}<i class="ghost" style:translate="{over * wide}px"></i>{/if}
-      <i class="head" style:translate="{t * wide}px"></i>
+      {#each [0, 1] as const as way (way)}<canvas class:now={way === half} {@attach draw(way)}></canvas>{/each}
+      {#each parts as p (p.word)}<i class="clip" class:now={p.word === name} style:left="{p.at * 100}%" style:width="{(p.to - p.at) * 100}%"></i>{/each}
+      <div class="ghost" class:seen={over !== null && !held} style:transform="translate3d({(over ?? t) * wide}px, 0, 0)"><b style:translate="{-100 * (over ?? t)}%">{tell((over ?? t) * ed.seconds)} s</b></div>
+      <div class="head" style:transform="translate3d({t * wide}px, 0, 0)"><b style:translate="{-100 * t}%">{tell(t * ed.seconds)} s</b></div>
     {/if}
   </div>
-  {#if parts.length}
-    <div class="parts" style:grid-template-columns={parts.map((p) => `${p.to - p.at}fr`).join(" ")}>
-      {#each parts as p (p.word)}<button class:now={p.word === name} title="Go to {p.word}" onclick={() => ed.to(half + p.go, true)}>{p.word}</button>{/each}
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -110,8 +140,18 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 12px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     white-space: nowrap;
+  }
+  .time :global(.calm) {
+    border-radius: 10px;
+  }
+  .time :global(.calm :is(label, .tab)) {
+    border-radius: 8px;
+  }
+  .time :global(.calm label) {
+    height: 30px;
+    font-weight: 500;
   }
   .way b {
     font-weight: 500;
@@ -121,44 +161,85 @@
     align-items: center;
     gap: 2px;
   }
-  .pace {
-    display: none !important;
-    font: 500 14px var(--sans);
-  }
-  .paces {
-    margin-right: 4px;
-    font: 500 13.5px var(--sans);
-  }
-  .paces :global(label) {
-    min-width: 38px;
-    padding: 0 6px;
-  }
+  /* what moves it, in one piece */
   .run {
     display: flex;
     align-items: center;
     gap: 12px;
   }
+  .deck {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 23px;
+    background: var(--soft);
+  }
+  button {
+    transition: color 0.14s, background-color 0.14s, box-shadow 0.14s, scale 0.35s var(--spring);
+  }
+  button:active {
+    scale: 0.93;
+    transition-duration: 0.05s;
+  }
+  button:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .key {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    color: var(--muted);
+  }
+  .key:hover {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--ink) 9%, transparent);
+  }
+  .key:active {
+    background: color-mix(in oklab, var(--ink) 17%, transparent);
+  }
+  .lit {
+    color: var(--ink);
+  }
+  /* the small light that says it is on */
+  .loop::before {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    scale: 0;
+    transition: scale 0.35s var(--spring);
+  }
+  .loop.lit::before {
+    scale: 1;
+  }
   .play {
     position: relative;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    width: 58px;
+    height: 38px;
+    border-radius: 19px;
     background: var(--ink);
     color: var(--card, var(--ground));
-    transition: scale 0.4s var(--spring);
+    box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 2px #0003, 0 4px 10px -4px #0006;
   }
   .play:hover {
-    scale: 1.06;
+    background: color-mix(in oklab, var(--ink) 86%, var(--card));
+    box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 2px #0003, 0 7px 14px -5px #0008;
   }
   .play:active {
-    scale: 0.92;
-  }
-  .play:disabled {
-    opacity: 0.4;
+    background: color-mix(in oklab, var(--ink) 76%, var(--card));
+    box-shadow: inset 0 2px 4px #0004;
   }
   .play svg {
     position: absolute;
-    inset: 11px;
+    inset: 9px 19px;
     fill: currentColor;
     stroke: currentColor;
     stroke-width: 1.6;
@@ -175,49 +256,111 @@
     d: path("M14.4 5.5 L17.2 5.5 L17.2 18.5 L14.4 18.5 Z");
   }
   p {
-    font: 400 12.5px var(--mono);
+    min-width: 58px;
+    font: 500 13.5px var(--mono);
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
   }
-  p b {
-    font-weight: 500;
-    color: var(--ink);
+  .now {
+    text-align: right;
+    contain: layout paint;
+  }
+  .all {
+    color: var(--muted);
   }
   .do {
     display: flex;
     justify-self: end;
-    gap: 2px;
+    align-items: center;
+    gap: 8px;
+  }
+  .paces {
+    font: 500 13.5px var(--sans);
+  }
+  .paces :global(label) {
+    min-width: 38px;
+    padding: 0 6px;
   }
   .do button {
     display: grid;
     place-items: center;
-    min-width: 34px;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--soft);
     color: var(--muted);
-    transition: color 0.15s, background-color 0.15s;
   }
   .do button:hover {
     color: var(--ink);
+    background: var(--press);
   }
-  .do .on {
-    background: var(--soft);
+  .do button:active {
+    background: color-mix(in oklab, var(--ink) 20%, var(--soft));
+  }
+  .do [aria-pressed="true"] {
     color: var(--ink);
   }
-  /* it is on: as raised as the chosen speed beside it */
-  .do .loop.on {
-    background: var(--raised);
-    box-shadow: 0 0 0 1px var(--line), 0 1px 3px #0000001f;
+  .do .pace {
+    display: none;
+    font: 500 14px var(--sans);
+  }
+
+  /* the chapters stand over the film they belong to */
+  .parts {
+    position: relative;
+    height: 28px;
+    transition: opacity 0.15s;
+  }
+  .parts button {
+    position: absolute;
+    top: 0;
+    height: 24px;
+    padding: 0 8px 0 2px;
+    overflow: hidden;
+    border-radius: 7px;
+    container-type: inline-size;
+    color: var(--muted);
+    text-align: left;
+  }
+  .parts button:active {
+    scale: 1;
+  }
+  .parts span {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .parts b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .parts small {
+    font: 400 11.5px var(--mono);
+    letter-spacing: -0.03em;
+    opacity: 0.75;
+  }
+  .parts button:hover,
+  .parts .now {
+    color: var(--ink);
+  }
+  .parts .now b {
+    font-weight: 600;
+  }
+  @container (max-width: 118px) {
+    .parts small {
+      display: none;
+    }
   }
   .strip {
     position: relative;
     cursor: grab;
     touch-action: none;
     user-select: none;
-    border-radius: 9px;
     outline: none;
+    contain: layout;
   }
   .held {
     cursor: grabbing;
@@ -227,87 +370,105 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    border-radius: 9px;
-    background: var(--soft);
     opacity: 0;
     transition: opacity 0.2s;
   }
   canvas.now {
     opacity: 1;
   }
-  .strip:focus-visible canvas.now {
-    outline: 1.5px solid var(--muted);
-    outline-offset: 2px;
+  .clip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+  .clip::before {
+    content: "";
+    position: absolute;
+    inset: 0 1.5px;
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px #8883;
+    transition: box-shadow 0.2s;
+  }
+  .clip.now::before {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .strip:focus-visible .clip.now::before {
+    box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 3px var(--ring);
   }
   .head,
   .ghost {
     position: absolute;
-    left: -1px;
-    top: -3px;
-    bottom: -3px;
-    width: 2px;
-    border-radius: 1px;
-    background: #fff;
-    box-shadow: 0 0 0 1px #0000004d, 0 0 6px #0005;
+    left: 0;
+    top: -5px;
+    bottom: -5px;
+    width: 0;
     pointer-events: none;
+    will-change: transform;
   }
-  .ghost {
-    top: 0;
-    bottom: 0;
-    opacity: 0.7;
-    box-shadow: none;
-  }
-  .head::before {
+  .head::before,
+  .ghost::before {
     content: "";
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 10px;
-    height: 24px;
-    border-radius: 5px;
+    inset: 0 auto 0 -1.5px;
+    width: 3px;
+    border-radius: 2px;
     background: #fff;
-    box-shadow: 0 0 0 1px #00000038, 0 2px 6px #0000004d;
-    translate: -50% -50%;
+    box-shadow: 0 0 0 1px #0006, 0 1px 6px #0007;
+  }
+  /* the grip, so the hand knows where to take it */
+  .head::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 14px);
+    left: -6px;
+    width: 12px;
+    height: 28px;
+    border-radius: 6px;
+    background: linear-gradient(#0003, #0003) center / 1.5px 11px no-repeat, #fff;
+    box-shadow: 0 0 0 1px #0005, 0 2px 7px #0006;
     transition: scale 0.35s var(--spring);
   }
-  .strip:hover .head::before,
-  .held .head::before {
-    scale: 1.15;
+  .strip:hover .head::after {
+    scale: 1.1;
   }
-  .parts {
-    display: grid;
-    gap: 3px;
-    margin-top: 8px;
+  .held .head::after {
+    scale: 1.1 0.94;
   }
-  .parts button {
-    position: relative;
-    min-width: 0;
-    height: 24px;
-    padding: 4px 2px 0;
-    overflow: hidden;
-    color: var(--muted);
-    font-size: 12.5px;
-    text-align: left;
-    transition: color 0.15s;
+  .ghost::before {
+    top: 5px;
+    bottom: 5px;
+    left: -1px;
+    width: 2px;
+    box-shadow: 0 0 0 1px #0004;
+    opacity: 0.8;
   }
-  .parts button::before {
-    content: "";
+  .head b,
+  .ghost b {
     position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--press);
-    transition: background-color 0.15s;
+    left: 0;
+    bottom: calc(100% + 1px);
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: #22231f;
+    color: #f6f4ec;
+    box-shadow: 0 0 0 1px #ffffff1a, 0 3px 10px #0004;
+    font: 500 12.5px/18px var(--mono);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .parts button:hover,
-  .parts .now {
-    color: var(--ink);
+  .head b,
+  .ghost {
+    opacity: 0;
+    transition: opacity 0.12s;
   }
-  .parts .now::before {
-    background: var(--ink);
+  .seen,
+  .held .head b {
+    opacity: 1;
   }
   /* where it is narrow, the two directions are drawn instead of written */
-  @container (max-width: 590px) {
+  @container (max-width: 680px) {
     .top {
       gap: 8px;
     }
@@ -323,51 +484,57 @@
     }
   }
   @container (max-width: 470px) {
-    .top {
-      grid-template-columns: auto 1fr auto;
+    .ways :global(label) {
+      padding: 0 7px;
     }
-    .top > :global(.seg) {
-      justify-self: center;
-    }
-    .top > :global(.seg label) {
-      padding: 0 8px;
-    }
-    .run {
-      gap: 9px;
-    }
+    .first,
+    .all,
     .paces,
-    p span,
     .do .big {
       display: none;
     }
-    .pace {
-      display: grid !important;
-      background: var(--soft);
+    p {
+      min-width: 38px;
+    }
+    .run {
+      gap: 6px;
+    }
+    .do .pace {
+      display: grid;
+      color: var(--ink);
     }
   }
   @media (pointer: coarse) {
-    .do button {
-      min-width: 44px;
-      height: 44px;
+    .time :global(.calm label) {
+      height: 40px;
     }
-    .play {
+    .do button,
+    .key {
       width: 44px;
       height: 44px;
     }
+    .play {
+      width: 60px;
+      height: 44px;
+      border-radius: 22px;
+    }
     .play svg {
-      inset: 12px;
+      inset: 11px 19px;
+    }
+    .deck {
+      padding: 2px;
+      border-radius: 24px;
+    }
+    .top {
+      margin-bottom: 4px;
     }
     .parts {
-      margin: 0 0 -8px;
+      height: 40px;
     }
     .parts button {
       height: 44px;
-      padding: 14px 2px 0;
-      line-height: 16px;
-      vertical-align: top;
-    }
-    .parts button::before {
-      top: 8px;
+      padding-top: 10px;
+      align-content: start;
     }
   }
 </style>

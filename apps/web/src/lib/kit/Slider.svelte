@@ -20,7 +20,7 @@
   let sliding = $state(false);
   let over = $state(0);
   let typed = $state<string | null>(null);
-  let from = { x: 0, v: 0, moved: false };
+  let from = { x: 0, v: 0, moved: false, wide: 1 };
 
   const digits = $derived(String(step).split(".")[1]?.length ?? 0);
   const times = $derived(unit === "%" ? 100 : 1);
@@ -45,14 +45,15 @@
     bar.focus({ preventScroll: true });
     held = true;
     onhold?.(true);
-    from = { x: e.clientX, v: value, moved: false };
+    // measured once: asking on every move would make the page lay itself out again
+    from = { x: e.clientX, v: value, moved: false, wide: track.clientWidth - KNOB };
   }
   function move(e: PointerEvent) {
     if (!held) return;
     const dx = e.clientX - from.x;
     if (!from.moved && Math.abs(dx) < 3) return;
     if (!from.moved) (from.moved = true), (from.x = e.clientX), (sliding = true);
-    const wide = track.clientWidth - KNOB;
+    const { wide } = from;
     // it goes as far as your hand does, and shift makes it ten times as fine
     const want = from.v + ((e.clientX - from.x) / wide) * (max - min) * (e.shiftKey ? 0.1 : 1);
     const past = ((want - Math.min(max, Math.max(min, want))) / (max - min)) * wide;
@@ -154,6 +155,7 @@
   .track {
     position: relative;
     height: 100%;
+    container-type: inline-size;
   }
   .track::before,
   .track i {
@@ -167,22 +169,24 @@
     background: var(--press);
   }
   .track i {
-    width: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--p));
     background: var(--ink);
-    transition: width 0.35s var(--ease);
+    clip-path: inset(0 calc(100cqw - var(--knob) / 2 - (100cqw - var(--knob)) * var(--p)) 0 0);
+    transition: clip-path 0.35s var(--ease);
   }
   .track b {
     position: absolute;
     top: calc(50% - var(--knob) / 2);
-    left: calc((100% - var(--knob)) * var(--p) + var(--give));
+    left: 0;
+    translate: calc((100cqw - var(--knob)) * var(--p) + var(--give));
     width: var(--knob);
     height: var(--knob);
     border-radius: 50%;
     background: #fff;
     box-shadow: 0 0 0 1px #00000024, 0 1px 1px #0000001a, 0 3px 7px -1px #00000047;
-    transition: left 0.35s var(--ease), scale 0.35s var(--spring);
+    transition: translate 0.35s var(--ease), scale 0.35s var(--spring);
   }
   .held .track b {
+    will-change: translate;
     scale: 1.2;
   }
   .sliding .track i {
