@@ -14,10 +14,11 @@ void main(){ vec2 p=start(); float y=shore(p.x,0.); float d=y-p.y; float px=2./u
   float turned=up1>0.?ss(.02,.42,d):1.; turned=mix(turned,1.,back); bright=mix(bright,1.-D,turned*in1); vec3 a=Was(at),b=Next(at); vec3 c=mix(mix(Was(p),Next(p),back),mix(a,b,turned),in1);
   float cau=net(p+n*.05); float thick=mix(1.,.62,back); vec3 col=mix(c,u_sea*(.35+.75*dot(c,vec3(.33)))+c*.12,min(sat(deep*1.25)*.72*thick*u_tint,1.)*(1.-bright)); col=mix(col,c*mix(vec3(1.),mix(u_sea/max(max(u_sea.r,u_sea.g),u_sea.b),vec3(.80,.87,.87),.80),min(sat(.25+deep*.9)*u_tint,1.)),bright); col+=mix(u_sea*.55+vec3(.16,.2,.2),vec3(.34,.36,.34),bright)*u_net*cau*ss(.02,.3,d)*(.4+.6*deep)*(1.-.45*bright); col+=vec3(.9,.97,1.)*pow(sat(.5+n.y*.55+n.x*.3),9.)*.10; c=mix(c,col,in1);
   // foam: a bright lip, torn lace behind it
-  float torn=fbm(p*vec2(6.,9.)+vec2(0.,-T*.5)); float lip=exp(-abs(d-.012)*(60.-26.*torn))*in1; float trail=ss(.62,.05,d)*in1*ss(.30,.02,lace(p*vec2(3.6,5.2)/u_lace+.9*vec2(vn(p*3.+T*.3),vn(p*3.+9.))+n*.3))*ss(.30,.66,torn+.22*ss(.5,0.,d)); float f=sat((lip*1.2+trail*.85)*u_foam); c*=1.-bright*in1*.30*exp(-abs(d-.10)*11.)*min(u_foam,1.); // foam has a body: on a light page you see it by its grey side and the shade under it
-  c=mix(c,mix(vec3(.97,.99,1.)*(.86+.14*torn),mix(vec3(.66,.76,.79),vec3(1.),ss(.35,.95,f)*(.55+.45*torn)),bright),sat(f*(1.+.5*bright))); c*=1.-.30*exp(-max(-d,0.)*26.)*(1.-in1)*max(up1,bright);
+  float torn=fbm(p*vec2(6.,9.)+vec2(0.,-T*.5)); // going out it is only a thread of bubbles on a film of water
+  float lip=exp(-abs(d-mix(.012,.006,back))*mix(60.-26.*torn,150.-70.*torn,back))*in1; float trail=ss(mix(.62,.26,back),mix(.05,.0,back),d)*mix(1.,.72,back)*in1*ss(.30,.02,lace(p*vec2(3.6,5.2)/u_lace+.9*vec2(vn(p*3.+T*.3),vn(p*3.+9.))+n*.3))*ss(.30,.66,torn+.22*ss(.5,0.,d)); float f=sat((lip*1.2+trail*.85)*u_foam); c*=1.-bright*in1*mix(.30,.13,back)*exp(-abs(d-mix(.10,.035,back))*mix(11.,42.,back))*min(u_foam,1.); // foam has a body: on a light page you see it by its grey side and the shade under it
+  c=mix(c,mix(vec3(.97,.99,1.)*(.86+.14*torn),mix(vec3(.66,.76,.79),vec3(1.),ss(.35,.95,f)*(.55+.45*torn)),bright),sat(f*(1.+.5*bright))); c*=1.-mix(.30,.13,back)*exp(-max(-d,0.)*mix(26.,90.,back))*(1.-in1)*max(up1,bright);
   // wet sand: a darker sheen that dries from the top down
-  float wet=(1.-in1)*back*exp(-max(-d,0.)*1.5)*ss(1.,.82,t); c=mix(c,c*.72+u_sea*.07,min(wet*.8*u_wet,1.)); c+=vec3(.85,.95,1.)*pow(sat(1.-abs(fract(p.y*.5+vn(p*2.)*.3)-.5)*2.),6.)*.07*wet*u_wet; c=mix(c,Next(p),ss(.965,1.,t)); o=vec4(c,1.); }`;
+  float wet=(1.-in1)*back*exp(-max(-d,0.)*mix(1.5,5.5+9.*vn(vec2(p.x*3.1,p.y*1.3+4.)),bright))*ss(1.,.82,t); c=mix(c,c*mix(.72,.88,bright)+u_sea*mix(.07,.05,bright),min(wet*.8*u_wet,1.)); c+=vec3(.85,.95,1.)*pow(sat(1.-abs(fract(p.y*.5+vn(p*2.)*.3)-.5)*2.),6.)*.07*wet*u_wet; c=mix(c,Next(p),ss(.965,1.,t)); o=vec4(c,1.); }`;
 
 export default define({
   id: "tide",

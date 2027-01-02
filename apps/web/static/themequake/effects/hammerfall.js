@@ -102,12 +102,12 @@ export default define({
     force: { group: "Glass", label: "Scatter", hint: "How far the hit throws the pieces apart.", at: 0.52, ends: ["Drop where they are", "Fly everywhere"], min: 0.4, max: 2, step: 0.05, value: 1 },
     gravity: { group: "Glass", label: "Gravity", hint: "How fast the pieces fall off the page.", at: 0.62, ends: ["They float", "Gone at once"], min: 0.2, max: 2.5, step: 0.05, value: 1 },
     thick: { group: "Glass", label: "Thickness", hint: "How thick the glass is. You see it on the broken sides.", at: 0.56, eye: [0.3, 0.6], near: 2.6, ends: ["Thin as a window", "Thick as ice"], min: 0.2, max: 4, step: 0.1, value: 1 },
-    clear: { group: "Glass", label: "See-through", hint: "How far you can look through a piece once it has come loose.", at: 0.6, eye: [0.3, 0.6], near: 2, ends: ["Solid print", "Clear glass"], min: 0, max: 1, step: 0.05, value: 0.85 },
+    clear: { group: "Glass", label: "See-through", hint: "How far you can look through a piece once it has come loose.", at: 0.6, eye: [0.3, 0.6], near: 2, ends: ["Solid print", "Clear glass"], min: 0, max: 1, step: 0.05, value: 0 },
     dust: { group: "Glass", label: "Glitter", hint: "Tiny crumbs of glass that sparkle around the hit.", at: 0.62, eye: [0.72, 0.62], near: 1.8, ends: ["None", "A cloud of it"], unit: "bits", min: 0, max: 900, step: 20, value: 260 },
     glass: { group: "Glass", label: "Edge colour", hint: "The colour of the light inside the broken edges.", at: 0.5, type: "color", value: "#ccf5ff" },
     pattern: { group: "Glass", label: "Crack layout", hint: "Where the cracks run. Shuffle until you like how it breaks.", at: 0.44, type: "seed", min: 1, max: 99, step: 1, value: 7 },
     lightning: { group: "Storm", label: "Lightning colour", hint: "The colour of the lightning, the hit and the signs on the hammer.", at: 0.2, type: "color", value: "#7cc4ff" },
-    bolts: { group: "Storm", label: "Bolts", hint: "How many bolts strike the hammer on its way in.", at: 0.25, eye: [0.7, 0.3], near: 1.2, move: [0.12, 0.28], ends: ["No lightning", "12 bolts"], unit: "bolts", min: 0, max: 12, step: 1, value: 2 },
+    bolts: { group: "Storm", label: "Bolts", hint: "How many bolts strike the hammer on its way in.", at: 0.28, eye: [0.51, 0.16], near: 1.2, move: [0.14, 0.3], ends: ["No lightning", "12 bolts"], unit: "bolts", min: 0, max: 12, step: 1, value: 2 },
     storm: { group: "Storm", label: "Darkness", hint: "How dark the page gets before the hit.", at: 0.24, ends: ["Stays bright", "Deep shadow"], min: 0, max: 1.4, step: 0.05, value: 1 },
     glow: { group: "Storm", label: "Glow", hint: "How far bright light spreads.", at: 0.31, near: 1.4, ends: ["Sharp", "Soaked in light"], min: 0, max: 2.5, step: 0.05, value: 1 },
     shake: { group: "Camera", label: "Shake", hint: "How much the whole page jolts when it is hit.", at: 0.285, move: [0.28, 0.37], ends: ["Stands still", "Jumps"], min: 0, max: 3, step: 0.05, value: 1 },
@@ -134,7 +134,8 @@ export default define({
       const k = (t - HIT) * 2.7;
       const a = sat((t - 0.03) / (HIT - 0.03));
       const back = sat((t - 0.338) / 0.19);
-      const e = a * a * (1.6 - 0.6 * a);
+      // most of the way is covered in the last moment, so it arrives with everything it has
+      const e = a ** 3 * (1.5 - 0.5 * a), cock = ss(0.25, 0.7, a) * (1 - ss(0.8, 1, a) ** 2);
       const at = [way * (asp * 1.1 + 0.5), 1.5, 1.3].map((v, i) => v + ([H[0], H[1], 0.4][i] - v) * e);
       // it is called back: it lifts off the glass, turns its handle to the hand that threw it, and goes
       const go = back * back * (1.35 - 0.35 * back), lift = Math.sin(Math.min(back * 1.5, 1) * Math.PI);
@@ -145,7 +146,7 @@ export default define({
       const turn = ss(0.02, 0.62, back);
       // the weight goes on into the glass before it comes back
       if (k > 0) at[2] += -0.2 * (1 - Math.exp(-k * 60)) * Math.exp(-k * 5) + 0.05 * Math.exp(-k * 7) * Math.sin(k * 34);
-      const [yaw, pitch, roll] = [-1.12 + turn * 0.5, 0.34 - turn * 0.3, 0.72 - (1 - a) * opts.spin * TAU + turn * 1.75 - (k > 0 ? 0.13 * Math.exp(-k * 5) * Math.sin(k * 15) : 0)].map((v, i) => (i === 1 ? v : v * way));
+      const [yaw, pitch, roll] = [-1.12 + turn * 0.5, 0.34 - turn * 0.3 + cock * 0.75, 0.72 - (1 - a) * opts.spin * TAU + turn * 1.75 - (k > 0 ? 0.13 * Math.exp(-k * 5) * Math.sin(k * 15) : 0)].map((v, i) => (i === 1 ? v : v * way));
       // it turns about its head, not the middle of the handle
       const arm = 0.55 * size;
       const near = 5 / (5 - at[2]);

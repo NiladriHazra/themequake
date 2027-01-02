@@ -4,7 +4,7 @@ import type { Effect } from "../index.js";
 declare const effect: Effect<{
   /** How many. How many slats your page is cut into. 0.4 to 2.5, 1 as made. */
   slats?: number;
-  /** Thickness. How thick the board of each slat is. 0.04 to 0.3, 0.13 as made. */
+  /** Thickness. How thick the board of each slat is. 0.04 to 0.3, 0.05 as made. */
   thick?: number;
   /** Cut edge. The colour of the board you see at the side of each slat. A hex colour, #ccc7bf as made. */
   board?: string;

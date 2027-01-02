@@ -225,8 +225,8 @@ const resting = new Set(["iris", "stained-glass", "deadweight", "departures", "f
 const rank = `
 hammerfall event-horizon tablecloth fluted-glass webspinner mercury page-turner kintsugi combination
 downpour zip aperture paper-plane marbling nebula sentinel liquid-glass pour
-tide power-cycle pin-screen poster origami hairline sundae meteor bubblegum
-portal window-light joyride liquid-eclipse louvre heat-vision hyperjump block-drop
+tide power-cycle pin-screen poster origami hairline sundae meteor heat-vision
+bubblegum portal louvre window-light joyride liquid-eclipse hyperjump block-drop
 `.trim().split(/\s+/);
 const place = (e: Entry) => (rank.includes(e.id) ? rank.indexOf(e.id) : rank.length);
 /** Everything on show, in the order of the gallery. */
