@@ -6,6 +6,9 @@
   import { looks } from "$lib/switches";
   import { isDark } from "$themequake/core/page.js";
 
+  // the three that have a still picture in static/page/switches
+  const shown = looks.filter((l) => ["lamp", "shutter", "flap"].includes(l.look));
+
   let ready = $state(false);
   let night = $state(false);
   let box: HTMLElement;
@@ -31,7 +34,7 @@
     <Button href="/switches">See all {looks.length} switches</Button>
   </div>
   <ul>
-    {#each looks.slice(0, 3) as l (l.look)}<li><Look {l} {ready} {night} still /></li>{/each}
+    {#each shown as l (l.look)}<li><Look {l} {ready} {night} still /></li>{/each}
   </ul>
 </section>
 
