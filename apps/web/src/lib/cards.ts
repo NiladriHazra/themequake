@@ -9,7 +9,7 @@ export const cards: Record<string, { at: number | [number, number]; film: false 
   poster: { at: 0.4, film: false, grid: true },
   "paper-plane": { at: 0.56, film: false },
   "page-turner": { at: 38 / 108, film: 1.8 },
-  kintsugi: { at: 0.5, film: false },
+  kintsugi: { at: 0.5, film: 2.6 },
   origami: { at: 0.46, film: false },
   "power-cycle": { at: 0.24, film: false },
   aperture: { at: 0.713, film: false },
