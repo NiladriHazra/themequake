@@ -56,7 +56,7 @@ theme-switch .tq-made.dial [data-v=light]{right:calc(50% + var(--s)*.4);top:calc
 theme-switch .tq-made.dial [data-v=dark]{left:calc(50% + var(--s)*.4);top:calc(var(--s)*.33)}
 theme-switch .tq-made.dial [data-v=system]{left:50%;bottom:calc(var(--s)*.9);translate:-50% 0}
 
-theme-switch .tq-made.dial[data-small] .grip{left:calc(var(--s)*.5);width:var(--s);height:var(--s);translate:-50% 0}
+theme-switch .tq-made.dial[data-small] .grip{left:0;width:100%;height:100%;border-radius:99px;translate:none}
 theme-switch .tq-made.dial[data-small] label{inset:0 0 0 auto;translate:none;width:calc(var(--s)*1.35);padding:0;align-items:center;font-size:calc(var(--s)*.37);opacity:0;pointer-events:none}
 theme-switch .tq-made.dial[data-small] label:has(:checked){opacity:1}
 theme-switch .tq-made:is(.rocker,.key){font-weight:600}
