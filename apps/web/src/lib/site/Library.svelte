@@ -1,6 +1,6 @@
 <script lang="ts">
   // every component, one kind at a time if you like
-  import { tick } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import { effects, sets, type SetId } from "$lib/effects";
   import Button from "$lib/kit/Button.svelte";
   import { prefs } from "$lib/prefs.svelte";
@@ -9,6 +9,8 @@
   import Card from "$lib/site/Card.svelte";
   import Row from "$lib/site/Row.svelte";
   import { cards } from "$lib/cards";
+
+  let { children }: { /** Stands between the row and the rest. */ children?: Snippet } = $props();
 
   const all = effects;
   const nameOf = (id: string) => sets.find((s) => s.id === id)!.name;
@@ -44,6 +46,7 @@
     <div class="find"><Find /></div>
   </div>
   {#if open}<Row best={top} />{/if}
+  <div class="between" class:last={!open}>{@render children?.()}</div>
   {#if list.length}
     <ul>
       {#each rest as e, i (e.id)}<li><Card {e} soon={!open && i < 2} onset={pick} /></li>{/each}
@@ -61,6 +64,8 @@
     min-height: 100svh;
     padding-top: 24px;
     scroll-margin-top: 48px;
+    display: flex;
+    flex-direction: column;
   }
   /* stays under the header, so the filter is never far away */
   .tools {
@@ -73,6 +78,14 @@
     margin: 0 calc(var(--edge) * -1);
     padding: 0 var(--edge) 12px;
     background: var(--ground);
+  }
+  .between {
+    margin: clamp(88px, 15svh, 150px) 0;
+  }
+  /* while you look for something, that comes first */
+  .last {
+    order: 1;
+    margin-bottom: 0;
   }
   .find {
     width: 210px;

@@ -1,31 +1,66 @@
-// a made thing as a strip of photographs. it draws the one that fits, and between two of them a little of both, so it never steps
-const ROW = 8;
-const got = new Map<string, Promise<HTMLImageElement>>();
-/** The strip, fetched once. */
-export function strip(name: string): Promise<HTMLImageElement> {
-  let p = got.get(name);
-  if (!p) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = `/page/header/${name}-strip.webp`;
-    got.set(name, (p = img.decode().then(() => img)));
-    p.catch(() => got.delete(name));
-  }
-  return p;
-}
-/** Draws picture number `at`, which may lie between two. */
-export function show(g: CanvasRenderingContext2D, img: HTMLImageElement, many: number, at: number) {
-  const w = img.naturalWidth / ROW, h = img.naturalHeight / Math.ceil(many / ROW);
-  if (g.canvas.width !== w || g.canvas.height !== h) (g.canvas.width = w), (g.canvas.height = h);
-  const v = Math.min(many - 1, Math.max(0, at));
-  const i = Math.min(many - 2, Math.floor(v));
-  const k = v - i;
-  g.globalCompositeOperation = "copy";
-  const put = (n: number, much: number) => {
-    g.globalAlpha = much;
-    g.drawImage(img, (n % ROW) * w, Math.floor(n / ROW) * h, w, h, 0, 0, w, h);
-    g.globalCompositeOperation = "lighter";
+// the made things in the header as photographs (tools/header). at rest each is a piece of rest.webp, put there by the style sheet.
+// what moves comes from moves.webp and is drawn over that, without a shadow, which stays where it is: it draws the picture that fits, and between two of them a little of both, so it never steps
+const DOTS = 3;
+let got: Promise<ImageBitmap> | undefined;
+/** The sheet with every movement, fetched once and kept ready to draw. */
+export const moves = () =>
+  (got ??= fetch("/page/header/moves.webp")
+    .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+    .then((b) => createImageBitmap(b))
+    .catch((e) => ((got = undefined), Promise.reject(e))));
+
+/** Pictures of one size that follow each other on the sheet, in css px. */
+export type Cells = { x?: number; y: number; w: number; h: number; row: number; from?: number };
+/** A canvas that adds pictures up by their share. */
+export function easel(canvas: HTMLCanvasElement, w: number, h: number, img: ImageBitmap, dots = Math.min(DOTS, Math.ceil(devicePixelRatio))) {
+  (canvas.width = w * dots), (canvas.height = h * dots);
+  const g = canvas.getContext("2d")!;
+  g.globalCompositeOperation = "lighter";
+  g.imageSmoothingQuality = "high";
+  const one = (c: Cells, i: number, much: number, x: number, y: number) => {
+    if (much < 0.002) return;
+    i += c.from ?? 0;
+    g.globalAlpha = Math.min(1, much);
+    g.drawImage(img, ((c.x ?? 0) + (i % c.row) * c.w) * DOTS, (c.y + Math.floor(i / c.row) * c.h) * DOTS, c.w * DOTS, c.h * DOTS, x * dots, y * dots, c.w * dots, c.h * dots);
   };
-  put(i, 1 - k);
-  if (k > 0) put(i + 1, k);
+  return {
+    clear: (x = 0, y = 0, a = w, b = h) => g.clearRect(x * dots, y * dots, a * dots, b * dots),
+    /** Picture number `at`, which may lie between two. */
+    put(c: Cells, at: number, much = 1, x = 0, y = 0) {
+      const i = Math.floor(at), k = at - i;
+      one(c, i, much * (1 - k), x, y);
+      if (k > 0) one(c, i + 1, much * k, x, y);
+    },
+  };
+}
+export type Easel = ReturnType<typeof easel>;
+
+/** A value on a spring. */
+export class Spring {
+  v = 0;
+  constructor(public at: number, private stiff: number, private damp: number) {}
+  /** Moves on by s seconds. True once it lies still at `to`. */
+  go(to: number, s: number, calm = false) {
+    if (calm) (this.at = to), (this.v = 0);
+    for (let i = 0; i < 4; i++) {
+      this.v += ((to - this.at) * this.stiff - this.v * this.damp) * (s / 4);
+      this.at += this.v * (s / 4);
+    }
+    const still = Math.abs(to - this.at) < 0.0015 && Math.abs(this.v) < 0.015;
+    if (still) (this.at = to), (this.v = 0);
+    return still;
+  }
+}
+/** Runs `step` every frame for as long as it returns true. `wake` starts it again. */
+export function motor(step: (s: number) => boolean) {
+  let frame = 0, last = 0;
+  const run = (now: number) => {
+    const s = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    frame = step(s) ? requestAnimationFrame(run) : 0;
+  };
+  return {
+    wake: () => void (frame ||= ((last = performance.now() - 16), requestAnimationFrame(run))),
+    stop: () => cancelAnimationFrame(frame),
+  };
 }

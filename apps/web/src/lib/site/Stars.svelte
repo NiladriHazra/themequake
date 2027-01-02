@@ -1,54 +1,120 @@
 <script lang="ts">
-  // the code on GitHub: one enamel badge in brass, with the mark and a gold star (tools/header). point at it and the star turns by one point.
+  // the code on GitHub: one enamel badge in brass, with the mark and a gold star (tools/header). it leans towards the pointer and catches
+  // the light there, sinks under the finger, and on a press the star spins and throws off a little gold. the link opens at once all the same.
   // how many people starred it is asked again every minute while someone is looking, and shown once it is a number worth showing
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { calm } from "$themequake/core/page.js";
   import { turn } from "$themequake/core/queue.js";
-  import { show, strip } from "$lib/frames";
+  import { easel, motor, moves, Spring, type Cells, type Easel } from "$lib/frames";
   import { source } from "$lib/repo";
   import { stage } from "$lib/stage.svelte";
 
   let fresh = $state<number | null>(null);
   const stars = $derived<number | null>(fresh ?? page.data.stars ?? null);
   const short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+  const FROM = 100;
 
-  const MANY = 17, FROM = 100;
+  // at rest, lit, pushed in, by day and by night. the star lies lit at 0 and has gone one point round at 16, which looks the same
+  const BADGE: Cells = { y: 0, w: 98, h: 64, row: 3 }, STAR: Cells = { y: 128, w: 32, h: 32, row: 11 }, TURN = 16, AT = [52, 16, 32, 32] as const;
+  let link: HTMLAnchorElement;
+  let badge: HTMLElement;
   let pic: HTMLCanvasElement;
-  let lit = $state(false);
+  let dust: HTMLCanvasElement;
+  let pen: Easel | null = null;
+  let over = $state(false);
   let down = $state(false);
   let moving = $state(false);
+  let goal = 0;
+  let to = [0, 0];
+  const lit = new Spring(0, 260, 30), push = new Spring(0, 900, 46), star = new Spring(0, 90, 13), bright = new Spring(0, 1800, 84), tx = new Spring(0, 190, 19), ty = new Spring(0, 190, 19);
   const dark = $derived(stage.x > 0.5);
-  let at = 0, speed = 0, last = 0, frame = 0;
-  const sets: (HTMLImageElement | undefined)[] = [];
-  const get = (night: boolean) => strip(night ? "badge-night" : "badge-day").then((i) => (sets[+night] = i), () => {});
-  function tick(now: number) {
-    const s = Math.min(0.032, (now - last) / 1000 || 0.016);
-    last = now;
-    const to = +lit;
-    if (calm()) (at = to), (speed = 0);
-    else
-      for (let i = 0; i < 4; i++) {
-        speed += ((to - at) * 130 - speed * 17) * (s / 4);
-        at += speed * (s / 4);
-      }
-    const still = Math.abs(to - at) < 0.002 && Math.abs(speed) < 0.02;
-    if (still) at = to;
-    const img = sets[+dark];
-    if (img) show(pic.getContext("2d")!, img, MANY, at * (MANY - 1));
-    moving = at !== 0 && !!img;
-    frame = still ? 0 : requestAnimationFrame(tick);
-  }
-  const wake = () => void (frame ||= ((last = performance.now()), requestAnimationFrame(tick)));
+
+  const go = motor((s) => {
+    const q = calm();
+    const on = over || down;
+    const ends = [lit.go(+on, s, q), push.go(+down, s, q), bright.go(+(on || star.at !== goal), s, q), star.go(q ? Math.round(star.at) : goal, s), tx.go(on && !q ? to[0]! : 0, s, q), ty.go(on && !q ? to[1]! : 0, s, q)];
+    const f = Math.min(1, Math.max(0, lit.at)), p = Math.min(1, Math.max(0, push.at)), b = Math.min(1, Math.max(0, bright.at)), n = +dark * 3, rest = ends.every(Boolean);
+    badge.style.transform = rest && !on ? "" : `perspective(260px) rotateX(${(-ty.at * 11).toFixed(2)}deg) rotateY(${(tx.at * 9).toFixed(2)}deg) translate(${(tx.at * 1.6).toFixed(2)}px, ${(ty.at * 1.2 + push.at * 0.8).toFixed(2)}px) scale(${(1 - push.at * 0.05).toFixed(4)})`;
+    badge.style.setProperty("--x", `${50 + tx.at * 46}%`);
+    badge.style.setProperty("--y", `${50 + ty.at * 46}%`);
+    badge.style.setProperty("--lit", (f * (1 - p * 0.6)).toFixed(3));
+    if (pen && (on || !rest)) {
+      const k = (((star.at % 1) + 1) % 1) * TURN;
+      pen.clear();
+      pen.put(BADGE, n, 1 - f);
+      pen.put(BADGE, n + 1, f * (1 - p));
+      pen.put(BADGE, n + 2, f * p);
+      pen.clear(...AT);
+      // round the star, what lies there at rest and pushed in comes from those same pictures. once it turns, only the turning one is there
+      for (const [i, much] of [[n, 1 - b], [n + 2, b * p]] as const) pen.put({ x: (i % 3) * 98 + AT[0], y: Math.floor(i / 3) * 64 + AT[1], w: 32, h: 32, row: 1 }, 0, much, AT[0], AT[1]);
+      pen.put({ ...STAR, from: +dark * 17 }, k, b * (1 - p), AT[0], AT[1]);
+    }
+    moving = !!pen && (on || !rest);
+    return !rest;
+  });
+  const ready = () => moves().then((img) => ((pen ??= easel(pic, 98, 64, img, 4)), go.wake()), () => {});
   $effect(() => {
-    const night = dark;
-    if (!lit && !at) return;
-    wake();
-    if (!sets[+night]) get(night).then(wake);
+    void dark;
+    void over;
+    void down;
+    go.wake();
   });
 
+  // gold dust off the star. it is drawn over the header and falls away in well under a second
+  type Fleck = { x: number; y: number; a: number; b: number; r: number; w: number; t: number; age: number };
+  let flecks: Fleck[] = [];
+  const W = 150, H = 120;
+  const fall = motor((s) => {
+    const g = dust.getContext("2d")!;
+    g.setTransform(2, 0, 0, 2, 0, 0);
+    g.clearRect(0, 0, W, H);
+    flecks = flecks.filter((d) => (d.age += s) < d.t);
+    for (const d of flecks) {
+      (d.a *= 1 - 2.6 * s), (d.b = d.b * (1 - 2.2 * s) + 190 * s), (d.x += d.a * s), (d.y += d.b * s);
+      // it tumbles, so its face opens and closes, and it flashes when it faces the light
+      const turn = d.w * d.age, face = Math.cos(turn), k = 1 - d.age / d.t, r = d.r * Math.min(1, k * 2.2);
+      g.save();
+      g.translate(d.x, d.y);
+      g.rotate(turn * 0.6);
+      g.scale(1, Math.max(0.18, Math.abs(face)));
+      g.fillStyle = face > 0.55 ? "#fff0c4" : face > -0.2 ? "#f3bd62" : "#b27a2c";
+      g.beginPath();
+      g.moveTo(0, -r), g.lineTo(r * 0.72, 0), g.lineTo(0, r), g.lineTo(-r * 0.72, 0);
+      g.fill();
+      g.restore();
+    }
+    return flecks.length > 0;
+  });
+  function shine() {
+    if (calm()) return;
+    goal = Math.round(star.at) + 3;
+    go.wake();
+    (dust.width = W * 2), (dust.height = H * 2);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.35, v = 90 + Math.random() * 95;
+      flecks.push({ x: W / 2 + Math.cos(a) * 9, y: 46 + Math.sin(a) * 9, a: Math.cos(a) * v, b: Math.sin(a) * v - 46, r: 1.3 + Math.random() * 1.5, w: 7 + Math.random() * 11, t: 0.5 + Math.random() * 0.4, age: 0 });
+    }
+    fall.wake();
+  }
+
+  const aim = (ev: PointerEvent) => {
+    if (ev.pointerType === "touch") return;
+    const r = link.getBoundingClientRect();
+    to = [Math.max(-1, Math.min(1, ((ev.clientX - r.left) / 74) * 2 - 1)), Math.max(-1, Math.min(1, ((ev.clientY - r.top) / 40) * 2 - 1))];
+    go.wake();
+  };
+  // it always turns on, never back
+  const come = () => {
+    if (over) return;
+    over = true;
+    if (!calm()) goal = Math.max(goal, Math.round(star.at) + 1);
+    if (!pen) ready();
+  };
+  const leave = () => ((over = false), (to = [0, 0]));
+
   onMount(() => {
-    turn(() => get(stage.x > 0.5), 3);
+    turn(ready, 3);
     const ask = async () => {
       if (document.hidden) return;
       try {
@@ -61,30 +127,34 @@
     ask();
     const again = setInterval(ask, 60_000);
     document.addEventListener("visibilitychange", ask);
-    return () => (clearInterval(again), cancelAnimationFrame(frame), document.removeEventListener("visibilitychange", ask));
+    return () => (clearInterval(again), go.stop(), fall.stop(), document.removeEventListener("visibilitychange", ask));
   });
 </script>
 
 <svelte:window onpointerup={() => (down = false)} onpointercancel={() => (down = false)} />
 <a
+  bind:this={link}
   href={source}
   target="_blank"
   rel="noreferrer"
   aria-label={stars === null ? "Star the code on GitHub" : `Star the code on GitHub, ${stars} ${stars === 1 ? "star" : "stars"} so far`}
   class:moving
-  class:down
-  onpointerenter={() => (lit = true)}
-  onpointerleave={() => (lit = false)}
-  onpointerdown={() => (down = true)}
-  onfocus={(ev) => (lit = ev.currentTarget.matches(":focus-visible"))}
-  onblur={() => (lit = false)}
+  onpointerenter={(ev) => ev.pointerType !== "touch" && (aim(ev), come())}
+  onpointermove={aim}
+  onpointerleave={leave}
+  onpointerdown={(ev) => !ev.button && (down = true)}
+  onclick={shine}
+  onfocus={(ev) => ev.currentTarget.matches(":focus-visible") && come()}
+  onblur={leave}
 >
-  <span class="badge"><canvas bind:this={pic} aria-hidden="true"></canvas></span>
+  <span class="badge" bind:this={badge}><canvas bind:this={pic} aria-hidden="true"></canvas></span>
+  <canvas class="dust" bind:this={dust} width="0" height="0" aria-hidden="true"></canvas>
   {#if stars !== null && stars >= FROM}{#key stars}<span class="n">{short.format(stars)}</span>{/key}{/if}
 </a>
 
 <style>
   a {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -98,34 +168,46 @@
     position: relative;
     width: 74px;
     height: 40px;
-    transition: scale 0.45s var(--spring);
-  }
-  .down .badge {
-    scale: 0.96;
-    transition-duration: 0.1s;
   }
   .badge::before,
-  canvas {
+  .badge canvas {
     content: "";
     position: absolute;
     inset: -12px;
     width: 98px;
     height: 64px;
-    background: center / 100% 100% no-repeat;
     pointer-events: none;
   }
   .badge::before {
-    background-image: image-set(url("/page/header/badge-day.webp") 2x, url("/page/header/badge-day-3x.webp") 3x);
+    background: image-set(url("/page/header/rest.webp") 2x, url("/page/header/rest-3x.webp") 3x) 0 0 / 196px 168px no-repeat;
   }
   :global(.dark) .badge::before {
-    background-image: image-set(url("/page/header/badge-night.webp") 2x, url("/page/header/badge-night-3x.webp") 3x);
+    background-position-x: -98px;
   }
-  canvas,
-  .moving .badge::before {
+  /* the light where the pointer is */
+  .badge::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 18px;
+    pointer-events: none;
+    opacity: var(--lit, 0);
+    background: radial-gradient(26px 22px at var(--x, 50%) var(--y, 50%), #fff6df52, #fff6df00);
+  }
+  .badge canvas {
     visibility: hidden;
   }
-  .moving canvas {
+  .moving .badge canvas {
     visibility: visible;
+  }
+  /* the star is 56px from the left and 20px from the top */
+  .dust {
+    position: absolute;
+    left: -19px;
+    top: -26px;
+    width: 150px;
+    height: 120px;
+    pointer-events: none;
   }
   .n {
     animation: up 0.4s var(--spring);

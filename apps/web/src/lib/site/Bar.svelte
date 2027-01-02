@@ -1,20 +1,28 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   // where to go on the left and the code and the theme switch on the right, which stay with you
+  import { turn } from "$themequake/core/queue.js";
   import Logo from "$lib/kit/Logo.svelte";
   import Switch from "$lib/kit/Switch.svelte";
+  import Charm from "$lib/site/Charm.svelte";
   import Stars from "$lib/site/Stars.svelte";
 
   // another page brings its own switch
   let { at, children }: { at?: "switches"; children?: Snippet } = $props();
   let wide = $state(40);
+  // which of the two words is pointed at
+  let on = $state("");
+  const over = (name: string) => ({ onpointerenter: (ev: PointerEvent) => ev.pointerType === "mouse" && (on = name), onpointerleave: () => (on = ""), onfocus: () => (on = name), onblur: () => (on = "") });
+  // once things have come to rest, the little switch moves by itself, one time
+  let hint = $state(0);
   // over the opening it is only words. once the page has moved, it gets a ground of its own, so nothing runs into it
   let mark: HTMLElement;
   let solid = $state(false);
   onMount(() => {
     const eye = new IntersectionObserver(([x]) => (solid = !x!.isIntersecting));
     eye.observe(mark);
-    return () => eye.disconnect();
+    const call = at ? 0 : setTimeout(() => turn(() => void hint++, 3), 5200);
+    return () => (eye.disconnect(), clearTimeout(call));
   });
 </script>
 
@@ -22,8 +30,8 @@
 <header class:solid>
   <nav aria-label="Main">
     <a class="home" href="/" aria-label="Themequake"><Logo size={20} /></a>
-    <a href="/#components">Effects</a>
-    <a href="/switches" aria-current={at ? "page" : undefined}>Switches</a>
+    <a class="tab" href="/#components" {...over("effects")}><Charm kind="sheet" on={on === "effects"} /><span>Effects</span></a>
+    <a class="tab" href="/switches" aria-current={at ? "page" : undefined} {...over("switches")}><Charm kind="toggle" on={on === "switches"} {hint} /><span>Switches</span></a>
   </nav>
   <a class="brand serif" href="/"><Logo size={24} />Themequake</a>
   <div class="code" style:margin-right="{wide + 14}px"><Stars /></div>
@@ -67,20 +75,30 @@
   nav {
     display: flex;
     justify-self: start;
-    gap: 2px;
-    margin-left: -14px;
+    gap: 8px;
   }
   nav a {
     display: flex;
     align-items: center;
     height: 40px;
-    padding: 0 14px;
-    border-radius: 8px;
-    transition: background-color 0.15s;
   }
-  nav a:hover,
-  [aria-current] {
+  .tab {
+    border-radius: 20px;
+    padding: 0 18px 0 8px;
+    font-size: 16px;
     background: var(--soft);
+    transition: background-color 0.18s, scale 0.4s var(--spring);
+  }
+  .tab:hover,
+  [aria-current] {
+    background: var(--press);
+  }
+  .tab:active {
+    scale: 0.965;
+    transition-duration: 0.18s, 0.08s;
+  }
+  .tab > span {
+    margin-left: -2px;
   }
   .home {
     display: none;
@@ -112,11 +130,32 @@
     .brand {
       display: none;
     }
-    nav a {
-      padding: 0 10px;
+    .home {
+      padding: 0 8px 0 0;
+    }
+  }
+  /* a phone has room for the words and for one of the two things. it is the switch, which nobody would look for */
+  @media (max-width: 560px) {
+    .home,
+    .tab > :global(.sheet) {
+      display: none;
     }
     nav {
-      margin-left: -10px;
+      gap: 4px;
+      margin-left: -6px;
+    }
+    .tab {
+      padding: 0 11px;
+      font-size: 14px;
+    }
+    .tab:last-child {
+      padding-left: 1px;
+    }
+    .tab > span {
+      margin-left: 0;
+    }
+    .tab:last-child > span {
+      margin-left: -5px;
     }
   }
   @media (max-width: 348px) {
