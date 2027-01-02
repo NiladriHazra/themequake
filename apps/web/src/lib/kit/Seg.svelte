@@ -59,7 +59,7 @@
     color: var(--muted);
     white-space: nowrap;
     cursor: pointer;
-    transition: color 0.15s;
+    transition: color 0.15s, background-color 0.14s;
   }
   label:hover {
     color: var(--ink);
@@ -94,6 +94,14 @@
   :global(.dark) .calm .tab,
   :global(.dark) .calm.unplaced [data-on] {
     background: #4a4a42;
+  }
+  @media (hover: hover) {
+    .calm label:not([data-on]):hover {
+      background: color-mix(in oklab, var(--ink) 6%, transparent);
+    }
+  }
+  .calm label:not([data-on]):active {
+    background: color-mix(in oklab, var(--ink) 13%, transparent);
   }
   .calm [data-on],
   .calm [data-on]:hover {

@@ -43,6 +43,10 @@ export class Editor {
   loop = $state(true);
   /** Slow motion, only for looking. */
   slow = $state(1);
+  /** It has arrived, and rests there: x is already where the other direction begins. */
+  ended = $state(false);
+  /** The film strip is in a hand: nothing else gets drawn until it lets go. */
+  scrubbing = false;
   ready = $state(false);
   broken = $state(false);
   /** There is something to look at. */
@@ -81,7 +85,7 @@ export class Editor {
   #shots = 0;
   #strips: (Film | null)[] = [null, null];
   #turns = [0, 0];
-  #drawn = new WeakSet<HTMLCanvasElement>();
+  #drawn = new WeakMap<HTMLCanvasElement, string>();
   #scratch: CanvasRenderingContext2D | null = null;
   #resume = false;
   #gone = false;
@@ -211,11 +215,13 @@ export class Editor {
     } else if (this.playing && this.#built[half]! >= 0) {
       if (this.#rest > 0) this.#rest -= dt * this.slow;
       else {
+        this.ended = false;
         const next = this.x + (dt * this.slow) / this.seconds;
         if (next >= half + 1) {
           // the theme has changed. rest there, then go on or stop
           this.x = half ? 0 : 1;
           this.#rest = REST;
+          this.ended = true;
           if (!this.loop) this.stop();
           rested(work(this.id));
         } else {
@@ -242,7 +248,7 @@ export class Editor {
       mine.step = step;
     }
     // the other way is made while nobody is waiting for it, and small pictures only when there is time to spare
-    if (real < 0.024 || this.#start || time - this.#busy > 90) {
+    if (!this.scrubbing && (real < 0.024 || this.#start || time - this.#busy > 90)) {
       this.#busy = time;
       if (this.#built[half] === this.#version && this.#built[1 - half] !== this.#version) void this.#make((1 - half) as 0 | 1);
       else if (this.#built[half]! >= 0) this.#work();
@@ -264,29 +270,38 @@ export class Editor {
       .finally(() => (this.#working = false));
   }
 
-  /** Draws the strip: many moments of one direction side by side, one each time there is room. */
-  strip(half: 0 | 1, to: HTMLCanvasElement, count: number) {
+  /** Draws the strip: every chapter a piece of film with whole pictures in it, one picture each time there is room. */
+  strip(half: 0 | 1, to: HTMLCanvasElement, parts: { from: number; to: number; count: number }[], gap: number, round: number) {
     const key = `strip ${half}`;
     for (const k of [...this.#jobs.keys()]) if (k.startsWith(key)) this.#jobs.delete(k);
     if (!this.#set) return;
     const { w, h } = this.#set;
     const c = to.getContext("2d")!;
-    const cell = to.width / count;
-    const dpr = Math.max(to.height / h, cell / w);
+    const all = to.width;
+    const shape = new Path2D();
+    for (const p of parts) shape.roundRect(p.from * all + gap / 2, 0, (p.to - p.from) * all - gap, to.height, round);
+    const cells = parts.flatMap((p) => Array.from({ length: p.count }, (_, i) => [p.from + ((p.to - p.from) * i) / p.count, p.from + ((p.to - p.from) * (i + 1)) / p.count] as const));
+    const put = (pic: HTMLCanvasElement, [a, b]: readonly [number, number]) => {
+      const [x, end] = [Math.round(a * all), Math.round(b * all)];
+      const k = Math.max((end - x) / pic.width, to.height / pic.height);
+      const cut = [(end - x) / k, to.height / k] as const;
+      c.save();
+      c.clip(shape);
+      c.drawImage(pic, (pic.width - cut[0]) / 2, (pic.height - cut[1]) / 2, ...cut, x, 0, end - x, to.height);
+      c.restore();
+    };
+    const dpr = Math.max(to.height / h, ...cells.map(([a, b]) => ((b - a) * all) / w));
     this.#strips[half]?.free();
     this.#strips[half] = null;
     // never an empty strip: until the real moments are drawn it goes from the one page to the other
-    if (!this.#drawn.has(to)) {
-      this.#drawn.add(to);
-      for (let i = 0; i < count; i++) {
-        const pic = this.#set.pics[(i < count / 2 ? 0 : 1) ^ half]!;
-        const k = Math.max(cell / pic.width, to.height / pic.height);
-        const cut = [cell / k, to.height / k] as const;
-        c.drawImage(pic, (pic.width - cut[0]) / 2, (pic.height - cut[1]) / 2, ...cut, i * cell, 0, Math.ceil(cell), to.height);
-      }
+    const like = `${this.id} ${all} ${cells.length}`;
+    if (this.#drawn.get(to) !== like) {
+      this.#drawn.set(to, like);
+      c.clearRect(0, 0, all, to.height);
+      for (const at of cells) put(this.#set.pics[(at[0] + at[1] < 1 ? 0 : 1) ^ half]!, at);
     }
     const turn = ++this.#turns[half]!;
-    for (let i = 0; i < count; i++)
+    cells.forEach((at, i) =>
       this.#jobs.set(`${key} ${i}`, async () => {
         let film = this.#strips[half];
         if (!film) {
@@ -295,16 +310,13 @@ export class Editor {
           if (turn !== this.#turns[half] || this.#gone) return film.free();
           this.#strips[half] = film;
         }
-        const t = (i + 0.5) / count;
+        const t = (at[0] + at[1]) / 2;
         film(t, t * this.seconds, 1 / 120 / this.seconds);
-        const s = this.#scratch!;
-        film.onto(s);
-        const { width, height } = s.canvas;
-        const k = Math.max(cell / width, to.height / height);
-        const cut = [cell / k, to.height / k] as const;
-        c.drawImage(s.canvas, (width - cut[0]) / 2, (height - cut[1]) / 2, ...cut, i * cell, 0, Math.ceil(cell), to.height);
-        if (i === count - 1) film.free(), (this.#strips[half] = null);
-      });
+        film.onto(this.#scratch!);
+        put(this.#scratch!.canvas, at);
+        if (i === cells.length - 1) film.free(), (this.#strips[half] = null);
+      }),
+    );
   }
   /** One small picture of a moment with a few other settings, closer by when there is little to see from afar. */
   glance(key: string, to: HTMLCanvasElement, set: Opts, t: number, done: () => void, near = 1, eye: Spot = [0.5, 0.5], move?: Spot) {
@@ -355,6 +367,7 @@ export class Editor {
     this.#goal = null;
     this.#resume = false;
     this.#rest = 0;
+    this.ended = false;
     this.playing = true;
   }
   stop() {
@@ -366,6 +379,7 @@ export class Editor {
   /** To this moment at once, as under a finger. */
   to(x: number, glide = false) {
     this.stop();
+    this.ended = false;
     if (glide) this.#goal = sat(x, 0, 1.9999);
     else (this.#goal = null), (this.x = sat(x, 0, 1.9999));
     this.#dirty = true;
@@ -400,10 +414,10 @@ export class Editor {
     this.past = this.ahead = [];
     this.#kept = { opts: this.opts, from };
     this.x = 0;
+    this.ended = false;
     this.#rest = 0.25;
     this.#goal = null;
     this.#start = 0;
-    this.#drawn = new WeakSet();
     this.#jobs.clear();
     if (this.ready && !calm()) this.playing = true;
     this.#renew();

@@ -1,6 +1,7 @@
 <script lang="ts">
   // where an effect is made your own: every effect on the left, the real thing running in the middle, every setting on the right
   import { onMount } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { goto } from "$app/navigation";
   import type { Control } from "$themequake/index.js";
   import { isDark, paint, root, still } from "$themequake/core/page.js";
@@ -12,6 +13,7 @@
   import Seg from "$lib/kit/Seg.svelte";
   import Tools from "$lib/kit/Tools.svelte";
   import { prefs } from "$lib/prefs.svelte";
+  import { tiles } from "$lib/tiles";
   import { Editor, SPEED } from "./editor.svelte";
   import Hint from "./Hint.svelte";
   import Looks from "./Looks.svelte";
@@ -108,8 +110,11 @@
   }
 
   // the name in the bar opens and closes the list: beside the page where there is room, over it where there is not
+  const small = new MediaQuery("max-width: 1280px");
+  const listed = $derived(small.current ? list : !fold && !bare);
   function turn() {
-    if (matchMedia("(max-width: 1280px)").matches) return void (list = !list);
+    if (bare) return void ((bare = false), (fold = false), small.current && (list = true));
+    if (small.current) return void (list = !list);
     fold = !fold;
     try {
       localStorage.setItem("studio-list", fold ? "away" : "");
@@ -184,13 +189,14 @@
   <header>
     <div class="left">
       <a class="back" href="/#components" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={17} />All effects</a>
-      <i class="bit"></i>
-      <button class="pick" onclick={turn} aria-expanded={list || !fold} data-tip={fold ? "Show the list" : "Hide the list"}><Icon name="side" size={17} /><h1>{ed.e.name}</h1><span class="more"><Icon name="down" size={16} /></span></button>
+      <button class="pick" onclick={turn} aria-expanded={listed} title={listed ? "Hide the list of effects" : "Pick another effect"}>{#key ed.id}<img src="{tiles}{ed.id}.webp" alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).hidden = true)} />{/key}<h1>{ed.e.name}</h1><span class="more" class:up={listed}><Icon name="down" size={16} /></span></button>
     </div>
     <div class="view">{@render tries()}</div>
     <div class="right">
+      <div class="pair">
       <Button kind="bare" size="s" icon="undo" aria-label="Undo" data-tip="Undo" disabled={!ed.past.length} onclick={() => ed.back(-1)} />
       <Button kind="bare" size="s" icon="redo" aria-label="Redo" data-tip="Redo" disabled={!ed.ahead.length} onclick={() => ed.back(1)} />
+      </div>
       <Button kind="bare" size="s" icon="half" aria-label="Editor colours: {dark ? 'dark' : 'light'}. Change them" data-tip="Make the editor {dark ? 'light' : 'dark'}" onclick={swap} />
       <span class="copy"><Copy {text} label="Copy {how} code" kind="main" size="s" after={() => ((tab = "code"), tellFolder())} /></span>
     </div>
@@ -274,7 +280,7 @@
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: 52px minmax(0, 1fr) / 184px minmax(0, 1fr) 356px;
+    grid-template: 56px minmax(0, 1fr) / 184px minmax(0, 1fr) 356px;
     grid-template-areas: "top top top" "rail main side";
     gap: 0 var(--gap);
     padding: 0 var(--gap) var(--gap);
@@ -318,7 +324,7 @@
     min-width: 0;
   }
   .left {
-    gap: 2px;
+    gap: 8px;
   }
   .view {
     gap: 8px;
@@ -337,44 +343,70 @@
     margin-left: 8px;
     border-radius: 8px;
   }
+  /* both are things you can press, so both look it before you point at them */
   .back,
   .pick {
     display: flex;
     align-items: center;
-    height: 32px;
-    border-radius: 8px;
-    transition: background-color 0.15s;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 8%, transparent), 0 1px 2px #0000000f;
+    font-weight: 500;
+    transition: background-color 0.14s, box-shadow 0.14s, scale 0.35s var(--spring);
   }
   .back {
     flex: none;
-    gap: 6px;
-    padding: 0 10px 0 8px;
-    color: var(--muted);
+    gap: 7px;
+    padding: 0 13px 0 10px;
   }
-  .back:hover {
-    color: var(--ink);
-  }
-  .bit {
-    flex: none;
-    width: 1px;
-    height: 16px;
-    margin: 0 4px;
-    background: color-mix(in oklab, var(--ink) 16%, transparent);
+  .back :global(svg) {
+    transition: translate 0.35s var(--spring);
   }
   .pick {
-    gap: 8px;
+    gap: 9px;
     min-width: 0;
-    padding: 0 10px 0 8px;
+    padding: 0 9px 0 5px;
   }
-  .back:hover,
-  .pick:hover {
-    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  .pick img {
+    flex: none;
+    width: 36px;
+    height: 26px;
+    border-radius: 6px;
+    object-fit: cover;
   }
-  .more {
+  .pick :global(img[hidden]) {
     display: none;
   }
-  .studio:not(.fold, .bare) .pick {
-    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  .more {
+    display: grid;
+    flex: none;
+    color: var(--muted);
+    transition: rotate 0.35s var(--ease);
+  }
+  .up {
+    rotate: 180deg;
+  }
+  @media (hover: hover) {
+    .back:hover,
+    .pick:hover {
+      background: color-mix(in oklab, var(--ink) 7%, var(--card));
+      box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 16%, transparent), 0 2px 6px -1px #0000001f;
+    }
+    .back:hover :global(svg) {
+      translate: -3px 0;
+    }
+  }
+  .back:active,
+  .pick:active {
+    scale: 0.965;
+    background: color-mix(in oklab, var(--ink) 13%, var(--card));
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 16%, transparent);
+    transition-duration: 0.05s;
+  }
+  .pair {
+    display: flex;
+    margin-right: 4px;
   }
   /* what a button without a word does */
   .studio :global([data-tip]) {
@@ -407,10 +439,6 @@
     .studio .dock :global([data-tip]::after) {
       top: auto;
       bottom: calc(100% + 7px);
-    }
-    .studio .dock :global(.play::after) {
-      left: 0;
-      translate: 0;
     }
     .studio .dock :global(.do [data-tip]::after) {
       left: auto;
@@ -467,10 +495,6 @@
     color: #f6f4ec;
     background: #ffffff14;
   }
-  .pick :global(svg) {
-    flex: none;
-    color: var(--muted);
-  }
   h1 {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -507,7 +531,7 @@
     min-height: 0;
     display: grid;
     place-items: center;
-    margin: 12px 20px 24px;
+    margin: 10px 20px 20px;
   }
   .frame {
     position: absolute;
@@ -604,7 +628,7 @@
   }
   .dock {
     flex: none;
-    padding: 10px 16px 12px;
+    padding: 12px 16px 16px;
   }
   aside {
     grid-area: side;
@@ -658,6 +682,9 @@
   .small:hover {
     background: var(--soft);
     color: var(--ink);
+  }
+  .small:active {
+    background: var(--press);
   }
   .from {
     display: flex;
@@ -738,7 +765,7 @@
     nav {
       position: fixed;
       z-index: 20;
-      inset: 52px auto 8px 8px;
+      inset: 56px auto 8px 8px;
       width: min(300px, 86vw);
       box-shadow: var(--float);
       visibility: hidden;
@@ -797,23 +824,36 @@
     .sheet :is(.view, .dock) {
       display: none;
     }
+    .left {
+      gap: 6px;
+    }
     .back,
     .pick {
-      height: 44px;
+      height: 40px;
     }
-    .bit {
-      margin: 0 2px;
+    .back::after,
+    .pick::after {
+      content: "";
+      position: absolute;
+      inset: -2px 0;
     }
+    .back,
     .pick {
-      gap: 3px;
-      padding: 0 6px;
-      background: none !important;
+      position: relative;
     }
-    .pick > :global(svg) {
+    .back {
+      width: 40px;
+      padding: 0 0 0 11px;
+      overflow: clip;
+      overflow-clip-margin: 4px;
+      font-size: 0;
+    }
+    .pick img {
       display: none;
     }
-    .more {
-      display: grid;
+    .pick {
+      gap: 4px;
+      padding: 0 9px 0 13px;
     }
     .needs {
       right: 8px;

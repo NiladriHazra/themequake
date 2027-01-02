@@ -38,6 +38,8 @@
     screen: '<rect x="2.6" y="3.6" width="14.8" height="10" rx="2"/><path d="M7 17h6"/>',
     phone: '<rect x="5.6" y="2.4" width="8.8" height="15.2" rx="2.4"/><path d="M9.2 14.800h1.6"/>',
     grow: '<path d="M12 3.500h4.5V8M8 16.500H3.500V12M16.200 3.800l-4.700 4.700M3.800 16.200l4.700-4.700"/>',
+    shrink: '<path d="M16.500 8H12V3.500M3.500 12H8v4.500M12.300 7.700l4.200-4.200M7.700 12.300l-4.200 4.200"/>',
+    start: '<path d="M5 4.800v10.400"/><path d="M15 5.300v9.400a.6.6 0 0 1-.95.5l-6.300-4.700a.6.6 0 0 1 0-1l6.300-4.700a.6.6 0 0 1 .95.5Z" fill="currentColor" stroke="none"/>',
     half: '<circle cx="10" cy="10" r="6.8"/><path d="M10 3.2a6.8 6.8 0 0 1 0 13.6Z" fill="currentColor"/>',
     side: '<rect x="2.8" y="3.8" width="14.4" height="12.4" rx="2.6"/><path d="M7.9 3.8v12.4"/>',
     next: '<path d="M3.5 10H16M11.5 5.5 16 10l-4.5 4.5"/>',

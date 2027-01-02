@@ -92,6 +92,9 @@
     color: var(--ink);
     background: var(--soft);
   }
+  button:active {
+    background: var(--press);
+  }
   button:focus-visible {
     outline-offset: -2px;
   }
