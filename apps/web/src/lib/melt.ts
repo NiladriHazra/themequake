@@ -1,9 +1,10 @@
 // the headline, molten. heat runs through the letters as a liquid: it comes from where the hammer hit and from the pointer,
 // it flows, and where a letter is hot it swells, closes the gap to the next one and shows the painting that runs inside it.
-// the letters themselves stay ordinary text underneath. this only draws the hot part, and nothing at all once it is cold
+// the letters themselves stay ordinary text underneath. this only draws the hot part, and nothing at all once it is cold.
+// while the page is dented it draws the letters as well, printed on a sheet that gives way under a weight
 import { compiled, FULL, gently, mesh, program } from "$themequake/core/gl.js";
 
-export type Place = { ch: string; x: number; y: number; ox: number; oy: number; dx: number; dy: number; a: number; sx: number; sy: number; sa: number; on: number };
+export type Place = { ch: string; x: number; y: number; ox: number; oy: number; dx: number; dy: number; a: number };
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
 
 const TOP = `#version 300 es
@@ -16,9 +17,9 @@ const ADVECT = `${TOP} uniform sampler2D u_v,u_a; uniform vec2 u_grid; uniform f
 void main(){ vec2 uv=v_uv-texture(u_v,v_uv).xy*u_dt/u_grid; vec4 c=texture(u_a,uv); o=vec4(c.xy*u_keep,c.z*u_cool-(1.-u_cool)*.02,c.w); o.z=max(o.z,0.); }`;
 const CARRY = `${TOP} uniform sampler2D u_v,u_a; uniform vec2 u_grid; uniform float u_dt,u_keep;
 void main(){ vec2 v=texture(u_v,v_uv).xy*u_dt; o=vec4((texture(u_a,v_uv-v/u_grid).xy-v)*u_keep,0.,1.); }`;
-const SPLAT = `${TOP} uniform sampler2D u_a; uniform vec2 u_grid,u_p,u_q,u_push; uniform float u_r,u_heat,u_burst,u_top;
+const SPLAT = `${TOP} uniform sampler2D u_a; uniform vec2 u_grid,u_p,u_q,u_push; uniform float u_r,u_heat,u_burst,u_top,u_add;
 void main(){ vec2 p=v_uv*u_grid,d=u_q-u_p; float t=sat(dot(p-u_p,d)/max(dot(d,d),1e-4)); vec2 e=p-u_p-d*t; float k=exp(-dot(e,e)/(u_r*u_r));
-  vec4 c=texture(u_a,v_uv); c.xy+=u_push*k+e/max(length(e),.5)*u_burst*k; c.z=min(c.z+u_heat*k,max(c.z,u_top)); o=c; }`;
+  vec4 c=texture(u_a,v_uv); c.xy+=u_push*k+e/max(length(e),.5)*u_burst*k; c.z=max(c.z,min(c.z*u_add+u_heat*k,u_top)); o=c; }`;
 const DIV = `${TOP} uniform sampler2D u_v; uniform vec2 u_grid; void main(){ vec2 e=1./u_grid;
   o=vec4(.5*(texture(u_v,v_uv+vec2(e.x,0.)).x-texture(u_v,v_uv-vec2(e.x,0.)).x+texture(u_v,v_uv+vec2(0.,e.y)).y-texture(u_v,v_uv-vec2(0.,e.y)).y),0.,0.,1.); }`;
 const SOLVE = `${TOP} uniform sampler2D u_a,u_d; uniform vec2 u_grid; void main(){ vec2 e=1./u_grid;
@@ -27,13 +28,22 @@ const FREE = `${TOP} uniform sampler2D u_a,u_d; uniform vec2 u_grid; void main()
   c.xy-=.5*vec2(texture(u_d,v_uv+vec2(e.x,0.)).x-texture(u_d,v_uv-vec2(e.x,0.)).x,texture(u_d,v_uv+vec2(0.,e.y)).x-texture(u_d,v_uv-vec2(0.,e.y)).x); o=c; }`;
 // every letter as how deep inside it you are. added up so that letters that come close run into each other
 const GLYPH_V = `#version 300 es
-layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_at; layout(location=2) in vec4 a_box; layout(location=3) in vec4 a_uv; layout(location=4) in vec2 a_turn;
-uniform vec2 u_size; out vec2 v_uv; out float v_on;
-void main(){ v_on=a_turn.y; vec2 q=a_box.xy+(a_c*.5+.5)*a_box.zw; float c=cos(a_turn.x),s=sin(a_turn.x); vec2 p=a_at.xy+a_at.zw+vec2(c*q.x-s*q.y,s*q.x+c*q.y);
-  v_uv=a_uv.xy+(a_c*.5+.5)*a_uv.zw; gl_Position=vec4(p.x/u_size.x*2.-1.,p.y/u_size.y*2.-1.,0.,1.); }`;
-// v_on: 0 is a letter that no heat can reach
-const GLYPH_F = `${TOP} in float v_on; uniform sampler2D u_a; uniform float u_em; const float K=46.;
-void main(){ float d=texture(u_a,v_uv).r; o=vec4(exp(clamp(d,-.22,.22)*K)-exp(-.17*K),0.,0.,1.); o=max(o,0.)*v_on; }`;
+precision highp float;
+layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_at; layout(location=2) in vec4 a_box; layout(location=3) in vec4 a_uv; layout(location=4) in float a_turn;
+uniform vec2 u_size; uniform float u_up; uniform vec4 u_dent; out vec2 v_uv;
+// one dent for the whole sheet. how far a dot of ink gives way depends on how far it is from the weight and on nothing else: not on its letter,
+// not on its word. x, y: where the weight lies, z: how wide it is, w: seconds since it fell, less than 0 is a flat sheet
+vec2 give(vec2 p){ if(u_dent.w<0.) return p; vec2 e=u_dent.xy-p; float r=max(length(e)/u_dent.z,.001),t=u_dent.w-max(r-.7,0.)/SPEED; if(t<=0.) return p;
+  float in0=min(t/.1,1.); in0*=in0*(3.-2.*in0);
+  // down at once, the weight lies in it for a moment, then it springs back past flat and comes to rest. small waves run out on top of that
+  float b=max(t-.2,0.),s=in0*(.9+.1*min(t/.2,1.))*exp(-b*3.2)*(cos(b*6.5)+.49*sin(b*6.5))+.09*sin(t*50.)*exp(-t*5.); s*=1.-smoothstep(float(SETTLE)-.45,float(SETTLE),u_dent.w);
+  return p+e*tanh(DEEP*exp(-r*r/WIDE)*s/r); }
+void main(){ vec2 q=a_box.xy+(a_c*.5+.5)*a_box.zw; float c=cos(a_turn),s=sin(a_turn); vec2 p=give(a_at.xy+a_at.zw+vec2(c*q.x-s*q.y,s*q.x+c*q.y));
+  v_uv=a_uv.xy+(a_c*.5+.5)*a_uv.zw; gl_Position=vec4(p.x/u_size.x*2.-1.,(p.y/u_size.y*2.-1.)*u_up,0.,1.); }`;
+const GLYPH_F = `${TOP} uniform sampler2D u_a; const float K=46.;
+void main(){ float d=texture(u_a,v_uv).r; o=vec4(max(exp(clamp(d,-.22,.22)*K)-exp(-.17*K),0.),0.,0.,1.); }`;
+// the same letters as plain ink
+const PRINT_F = `${TOP} uniform sampler2D u_a; void main(){ o=texture(u_a,v_uv,-1.); }`;
 const INK = `${TOP} uniform sampler2D u_f,u_v,u_c,u_paint; uniform vec2 u_size,u_grid; uniform float u_em,u_sec,u_dark,u_px,u_lift; const float K=46.;
 float field(vec2 uv){ return log(texture(u_f,uv).r+exp(-.17*K))/K; }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -65,6 +75,19 @@ void main(){
   vec4 under=vec4(mix(vec3(.10,.05,.04),vec3(0.),u_dark)*sh,sh); under=vec4(warm*shine,shine*mix(1.,.25,u_dark))+under*(1.-shine);
   o=vec4(col*A,A)+under*(1.-A); }`;
 
+/** Seconds until a dented sheet is flat again. */
+export const SETTLE = 1.85;
+// every letter is a net of this many squares a side, or it could not bend
+const NET = 12;
+const net: number[] = [];
+for (let y = 0; y < NET; y++)
+  for (let x = 0; x <= NET; x++) {
+    const at = (i: number, j: number) => [(i / NET) * 2 - 1, (j / NET) * 2 - 1];
+    if (y && !x) net.push(...at(0, y)); // on to the next row without drawing anything
+    net.push(...at(x, y), ...at(x, y + 1));
+    if (x === NET && y < NET - 1) net.push(...at(x, y + 1));
+  }
+const GLYPH = GLYPH_V.replace("float(SETTLE)-.45", `${(SETTLE - 0.45).toFixed(3)}`).replace("float(SETTLE)", SETTLE.toFixed(3)).replace("SPEED", "5.").replace("DEEP", ".82").replace("WIDE", "2.1");
 const EM = 200; // how many dots high a letter is kept
 const PAD = 0.17; // how far around it, in letters
 /** How deep inside the letter every dot is, in letter heights. */
@@ -173,9 +196,10 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
 
   const flat = FULL.replace(".5-a_pos.y*.5", ".5+a_pos.y*.5");
   const pass = (fs: string) => program(gl, flat, fs);
-  const [advect, carry, splat, div, solve, free, glyph, ink] = [pass(ADVECT), pass(CARRY), pass(SPLAT), pass(DIV), pass(SOLVE), pass(FREE), program(gl, GLYPH_V, GLYPH_F), program(gl, FULL, INK)];
+  const [advect, carry, splat, div, solve, free, glyph, ink] = [pass(ADVECT), pass(CARRY), pass(SPLAT), pass(DIV), pass(SOLVE), pass(FREE), program(gl, GLYPH, GLYPH_F), program(gl, FULL, INK)];
+  const print = program(gl, GLYPH, PRINT_F);
   const all = mesh(gl, [2]).fill(new Float32Array([-1, -1, 3, -1, -1, 3]));
-  const quads = mesh(gl, [4, 4, 4, 2], { each: true, usage: gl.DYNAMIC_DRAW });
+  const quads = mesh(gl, [4, 4, 4, 1], { each: true, corner: net, usage: gl.DYNAMIC_DRAW });
   const room = (w: number, h: number, kind: number = gl.RGBA16F): Target => {
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -200,11 +224,15 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
   let em = 1;
   let cell = 9;
   let grid = [1, 1];
-  const data = new Float32Array(letters.length * 14);
+  const data = new Float32Array(letters.length * 13);
   let warm = 0; // seconds of heat that may be left
+  let fine = 1; // dots to a page pixel
+  let plain: WebGLTexture | null = null; // the alphabet as ordinary ink, only there while it is needed
+  const dent = [0, 0, 1, -1];
 
   function resize(w: number, h: number, letter: number, dpr: number) {
     em = letter;
+    fine = dpr;
     const [cw, ch] = [Math.round(w * dpr), Math.round(h * dpr)];
     if (canvas.width !== cw || canvas.height !== ch) (canvas.width = cw), (canvas.height = ch);
     if (size[0] === w && size[1] === h) return;
@@ -213,15 +241,15 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     grid = [Math.round(w / cell), Math.round(h / cell)];
     for (const t of [vel, velB, way, wayB, p, pB, d, sheet]) drop(t);
     [vel, velB, way, wayB, p, pB, d] = Array.from({ length: 7 }, () => room(grid[0]!, grid[1]!));
-    const fine = Math.min(1, 1100 / w);
-    sheet = room(Math.round(w * fine), Math.round(h * fine), gl!.R16F);
+    const less = Math.min(1, 1100 / w);
+    sheet = room(Math.round(w * less), Math.round(h * less), gl!.R16F);
     warm = 0;
   }
-  /** Heat along a line, in page pixels. push: how fast it is thrown, burst: how hard outwards, top: it gets no hotter than this. */
-  function heat(x0: number, y0: number, x1: number, y1: number, { r = 60, hot = 0.3, push = [0, 0], burst = 0, top = 1.6 }: { r?: number; hot?: number; push?: number[]; burst?: number; top?: number } = {}) {
+  /** Heat along a line, in page pixels. push: how fast it is thrown, burst: how hard outwards, top: it gets no hotter than this, over: it does not add up with what is there. */
+  function heat(x0: number, y0: number, x1: number, y1: number, { r = 60, hot = 0.3, push = [0, 0], burst = 0, top = 1.6, over = false }: { r?: number; hot?: number; push?: number[]; burst?: number; top?: number; over?: boolean } = {}) {
     if (!vel) return;
     into(velB!);
-    splat({ u_a: vel.tex, u_grid: grid, u_p: [x0 / cell, y0 / cell], u_q: [x1 / cell, y1 / cell], u_push: [push[0]! / cell, push[1]! / cell], u_r: r / cell, u_heat: hot, u_burst: burst / cell, u_top: top });
+    splat({ u_a: vel.tex, u_grid: grid, u_p: [x0 / cell, y0 / cell], u_q: [x1 / cell, y1 / cell], u_push: [push[0]! / cell, push[1]! / cell], u_r: r / cell, u_heat: hot, u_burst: burst / cell, u_top: top, u_add: over ? 0 : 1 });
     all.draw();
     [vel, velB] = [velB!, vel];
     warm = 7;
@@ -249,6 +277,34 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     all.draw();
     [way, wayB] = [wayB!, way!];
   }
+  /** Prints the letters for the sheet, in the colour they have now. Done well before it is dented. */
+  function ready(colour: string) {
+    // on an ordinary screen twice as fine as the screen, or they look softer than the real ones
+    const k = Math.min((em * fine * (fine < 1.5 ? 2 : 1)) / EM, gl!.getParameter(gl!.MAX_TEXTURE_SIZE) / Math.max(W, H));
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [Math.round(W * k), Math.round(H * k)];
+    const ink = c.getContext("2d")!;
+    ink.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+    ink.font = face;
+    ink.fillStyle = colour;
+    for (const one of cells) ink.fillText(one.ch, one.x + one.l, one.y + one.t);
+    level();
+    plain = gl!.createTexture()!;
+    gl!.bindTexture(gl!.TEXTURE_2D, plain);
+    gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, c);
+    gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl!.generateMipmap(gl!.TEXTURE_2D);
+    soft(gl!.LINEAR_MIPMAP_LINEAR);
+  }
+  /** A weight of this width lies here since so many seconds. From now on the letters are drawn here, and the real ones have to be out of sight. */
+  const press = (x: number, y: number, wide: number, sec: number) => void ([dent[0], dent[1], dent[2], dent[3]] = [x, y, wide, sec]);
+  /** The sheet is flat and the real letters are back. */
+  function level() {
+    dent[3] = -1;
+    if (plain) gl!.deleteTexture(plain);
+    plain = null;
+  }
   /** One picture. Says whether any of it is still warm. */
   function draw(dt: number, sec: number, dark: boolean): boolean {
     if (!vel || !sheet || gl!.isContextLost()) return false;
@@ -259,19 +315,21 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     const k = em / EM;
     letters.forEach((l, i) => {
       const c = cells[chars.indexOf(l.ch)]!;
-      data.set([l.x, l.y, l.dx + l.sx, l.dy + l.sy, l.ox - c.l * k, l.oy - c.t * k, c.w * k, c.h * k, c.x / W, c.y / H, c.w / W, c.h / H, l.a + l.sa, l.on ** 3], i * 14);
+      data.set([l.x, l.y, l.dx, l.dy, l.ox - c.l * k, l.oy - c.t * k, c.w * k, c.h * k, c.x / W, c.y / H, c.w / W, c.h / H, l.a], i * 13);
     });
     into(sheet);
     gl!.clearColor(0, 0, 0, 0);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
     gl!.enable(gl!.BLEND);
     gl!.blendFunc(gl!.ONE, gl!.ONE);
-    glyph({ u_a: atlas, u_size: size, u_em: em });
+    glyph({ u_a: atlas, u_size: size, u_up: 1, u_dent: dent });
     quads.fill(data).draw();
-    gl!.disable(gl!.BLEND);
     into(null);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
+    gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
+    if (plain && dent[3]! >= 0) print({ u_a: plain, u_size: size, u_up: -1, u_dent: dent }), quads.draw();
     if (warm > 0) ink({ u_f: sheet.tex, u_v: vel.tex, u_c: way!.tex, u_paint: paint, u_size: size, u_grid: grid, u_em: em, u_sec: sec, u_dark: +dark, u_px: size[0]! / canvas.width, u_lift: size[1]! > size[0]! * 0.8 ? -1.5 : 0.12 }), all.draw();
+    gl!.disable(gl!.BLEND);
     return warm > 0;
   }
   /** Out at once, for when something bigger happens. */
@@ -283,8 +341,11 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
   await compiled(gl, { rank });
   // everything is drawn once very small and stone cold, so the first touch has nothing left to get ready
   resize(64, 64, 20, 1);
+  ready("#000");
+  press(8, 8, 8, 0.1);
   await gently(gl, () => (heat(8, 8, 9, 9, { hot: 0 }), draw(0.016, 0, false)), { rank });
+  level();
   out();
   size = [0, 0];
-  return { heat, draw, resize, out, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };
+  return { heat, draw, resize, out, ready, press, level, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };
 }

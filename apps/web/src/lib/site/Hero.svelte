@@ -9,7 +9,7 @@
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import { effects, find } from "$lib/effects";
-  import { melt, type Place } from "$lib/melt";
+  import { melt, SETTLE, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
   import { hold, reserve, turn } from "$themequake/core/queue.js";
@@ -30,21 +30,21 @@
   let shade: HTMLCanvasElement;
   let there = $state(true);
 
-  type Letter = Place & { el: HTMLElement; vx: number; vy: number; va: number; moved: boolean; near: number };
+  type Letter = Place & { el: HTMLElement; vx: number; vy: number; va: number; moved: boolean };
   let letters: Letter[] = [];
   let draw: ((pose?: Pose) => boolean) | null = null;
   let base: Pose & { yaw: number; pitch: number; roll: number } = { yaw: 0, pitch: 0, roll: 0 };
   let hot: Awaited<ReturnType<typeof melt>> = null;
-  // the opening: the hammer falls onto the page from close by. the letters next to where it lands tremble and melt, the others don't feel it
+  // the opening: the hammer falls onto the page from close by, and the page gives way under it like a sheet under a weight. what is printed on it is
+  // pulled towards the place, the closer the further, and melts there
   const FALL = 0.52; // seconds in the air
-  const QUAKE = 1.15; // and how long the ground shakes after that
   const GLOW = 4.6; // seconds until the last colour of the blow is gone
   let clock = -1; // seconds since it was thrown, -1 is not under way
   let glows = 0; // what is left of them. counted, because a pointer that plays with the headline keeps it warm much longer
   let opening = $state(false);
   let falling = $state(false);
-  let alone = false; // only the letters that were hit can be liquid, until the heat of the blow is gone or the pointer comes
   let hit: [number, number, number] = [0, 0, 1];
+  let blow: [number, number, number] = [0, 0, 1]; // the middle of its head, and half as wide as that is
   let mouse: [number, number] | null = null;
   let look = [0, 0];
   let frame = 0;
@@ -64,8 +64,8 @@
     if (hot) {
       const h = head.getBoundingClientRect();
       const em = parseFloat(getComputedStyle(head).fontSize);
-      for (const l of letters) l.oy = sink * em;
-      hot.resize(o.width, Math.min(o.height, h.bottom - o.top + em * 0.5), em, Math.min(devicePixelRatio, 2) * share);
+      for (const l of letters) l.oy = drop(em);
+      hot.resize(o.width, Math.min(o.height, h.bottom - o.top + em * 0.9), em, Math.min(devicePixelRatio, 2) * share);
     }
     // measured where it lands, not where it happens to be on the way down
     const was = thing.style.transform;
@@ -76,13 +76,14 @@
     const dots = Math.round(Math.min(1400, t.width * Math.max(devicePixelRatio, 1.5)) * share);
     if (Math.abs(canvas.width - dots) > 8) (canvas.width = canvas.height = dots), (nth = 0);
     hit = [t.left - o.left + t.width / 2, t.top - o.top + t.height / 2, t.width * 0.86];
+    blow = [t.left - o.left + t.width * 0.57, t.top - o.top + t.height * 0.28, t.width * 0.45];
     for (const l of letters) put(l);
     wake();
   }
   // from the middle of a line down to where its letters stand, in letter heights
-  let sink = 0.3;
+  let drop = (em: number) => em * 0.3;
   const put = (l: Letter) => {
-    l.el.style.transform = `translate(${(l.dx + l.sx).toFixed(2)}px,${(l.dy + l.sy).toFixed(2)}px) rotate(${(l.a + l.sa).toFixed(4)}rad)`;
+    l.el.style.transform = `translate(${l.dx.toFixed(2)}px,${l.dy.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad)`;
   };
   // where a letter wants to be, with everything that leans on it
   function rest(l: Letter): [number, number, number] {
@@ -129,12 +130,6 @@
     arrived = true;
     // they stand where they will stand afterwards, so the blow moves nothing out of its place
     for (const l of letters) ([l.dx, l.dy, l.a] = rest(l)), (l.vx = l.vy = l.va = 0), put(l);
-    // how much of it each one feels: all of it right beside the hammer, nothing a few letters on
-    const far = letters.map((l) => Math.hypot(l.x - hit[0], l.y - hit[1]));
-    const first = Math.min(...far);
-    letters.forEach((l, i) => (l.near = Math.max(0, 1 - (far[i]! - first) / (hit[2] * 0.45)) ** 1.1));
-    for (const l of letters) (l.near = l.near < 0.1 ? 0 : l.near), (l.on = l.near ? 1 : 0);
-    alone = true;
     [clock, opening, falling] = [0, true, true];
     fly();
     thing.style.visibility = "";
@@ -142,7 +137,8 @@
   }
   /** Everything where it will lie, now. */
   function land() {
-    for (const l of letters) if (l.sx || l.sy || l.sa) (l.sx = l.sy = l.sa = 0), put(l);
+    head.style.opacity = "";
+    hot?.level();
     // the far letters stay dark, so no ember walks along the line after this either
     if (clock >= 0) walks = 1;
     [clock, opening, falling] = [-1, false, false];
@@ -162,29 +158,16 @@
     shade.style.opacity = k ? `calc(var(--deep) * ${((1 - k) ** 5).toFixed(3)})` : "";
     return [k * 1.1, -k * 0.5, k * 5 + ring * 0.13 * Math.sin(a * 27)];
   }
-  // the blow melts every letter it shakes, from top to bottom, and no other. as hot as under the pointer, never so hot that it glows
-  function strike() {
-    const em = parseFloat(getComputedStyle(head).fontSize);
+  // the sheet, and the heat that runs out into it from under the hammer. both know only the place and how far away something is
+  function sink(t: number) {
+    if (!hot) return;
+    const [x, y, wide] = blow;
+    // these letters are drawn by the liquid's canvas for as long as the sheet moves
+    head.style.opacity = "0";
+    hot.press(x, y, wide, t);
+    if (t > 0.34) return;
     glows = GLOW;
-    for (const l of letters) {
-      if (!l.near) continue;
-      const [x, foot] = [l.x + l.dx, l.y + l.dy + sink * em];
-      const top = foot - em * (/[bdfhiklt]/i.test(l.ch) ? 0.62 : 0.36);
-      hot?.heat(x, top, x, foot + em * (/[gjpqy]/.test(l.ch) ? 0.16 : -0.06), { r: Math.max(em * 0.1, -l.ox * 0.7), hot: 4, top: 0.7 + 0.16 * l.near, burst: em * 0.35 * l.near });
-    }
-  }
-  // and the ground shakes under it, quick and small, around the place where it stands
-  function quake(t: number) {
-    const em = hit[2];
-    letters.forEach((l, i) => {
-      if (!l.near) return;
-      const s = Math.max(0, t - (1 - l.near) * 0.09); // a little later further away
-      const k = l.near * em * 0.024 * (1 - Math.exp(-s * 70)) * Math.exp(-s * 3.1) * Math.max(0, 1 - t / QUAKE);
-      l.sx = k * (Math.sin(s * 71 + i * 2.4) * 0.65 + Math.sin(s * 113 + i * 4.1) * 0.35);
-      l.sy = k * (Math.sin(s * 83 + i * 1.7) * 0.7 + Math.sin(s * 127 + i * 3.3) * 0.3);
-      l.sa = (k / em) * 2.6 * Math.sin(s * 64 + i * 5.2);
-      l.moved = true;
-    });
+    hot.heat(x, y, x, y, { r: wide * (0.6 + 0.26 * Math.min(1, t / 0.28)), hot: 1.8, top: 0.86, over: true, push: [0, -wide * 0.05] });
   }
 
   // somebody who has gone down to the effects is not waiting for any of this
@@ -217,20 +200,17 @@
       tilt = fly();
       if (before < FALL && clock >= FALL) {
         falling = false;
-        strike();
         // pressed while it was in the air: now it is there
         if (asked) go(asked), (asked = null);
       }
-      if (clock >= FALL + QUAKE) land();
-      else if (clock >= FALL) quake(clock - FALL);
+      if (clock >= FALL + SETTLE) land();
+      else if (clock >= FALL) sink(clock - FALL);
     }
     for (let left = sec; left > 0.0005; left -= 1 / 90) if (step(Math.min(left, 1 / 90))) busy = true;
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
     flowing = lit && !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
     glows = flowing ? glows - sec : 0;
     if (flowing) busy = true;
-    else if (clock < 0) alone = false;
-    if (!alone) for (const l of letters) if (l.on < 1) l.on = Math.min(1, l.on + sec * 3);
     if (!draw) return busy;
     const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
     look = look.map((v, i) => v + (to[i]! - v) * (1 - Math.exp(-sec * 5)));
@@ -279,9 +259,10 @@
     await document.fonts.ready;
     await turn(() => {}, () => near(1)); // a quiet moment
     const c = document.createElement("canvas").getContext("2d")!;
-    c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
+    c.font = `300 1000px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");
-    sink = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200;
+    // the browser puts its lines on whole pixels
+    drop = (em) => (Math.round((m.fontBoundingBoxAscent * em) / 1000) - Math.round((m.fontBoundingBoxDescent * em) / 1000)) / 2;
     hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp", () => near(1)).catch(() => null);
     measure();
   }
@@ -301,7 +282,7 @@
   }
 
   onMount(() => {
-    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, near: 0, sx: 0, sy: 0, sa: 0, on: 1, ch: el.textContent!, ox: 0, oy: 0 }));
+    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, ch: el.textContent!, ox: 0, oy: 0 }));
     const size = new ResizeObserver(measure);
     document.fonts.ready.then(() => (measure(), size.observe(box)));
     const eye = new IntersectionObserver(([x]) => ((seen = x!.isIntersecting), seen && wake()));
@@ -317,7 +298,7 @@
     const shown = () => !(arrived || calm() || taken || !draw || near(1) > 1);
     Promise.all([bring().then(measure), kindle()])
       // the one that lies there is the one that gets pressed first, maybe while the colours still flow and nothing else may be got ready
-      .then(() => (shown() ? sow(find(ID)!.fx() as { fx: unknown }).catch(() => {}) : undefined))
+      .then(() => (shown() ? (hot?.ready(getComputedStyle(head).color), sow(find(ID)!.fx() as { fx: unknown }).catch(() => {})) : undefined))
       .then(() => (shown() ? start() : land()), () => (there = false))
       .finally(() => (due = false));
     return () => {
@@ -341,7 +322,6 @@
     const far = Math.hypot(by[0]!, by[1]!);
     if (mouse && far < 400) hot?.heat(mouse[0], mouse[1], at[0], at[1], { r: 52, hot: Math.min(0.34, 0.05 + far * 0.012), push: [by[0]! * 9, by[1]! * 9] });
     mouse = at;
-    alone = false;
     quiet = along = 0;
     wake();
   };
@@ -373,25 +353,30 @@
     if (falling) asked = at;
     else go(at);
   };
+  // asked of the whole window, because on its way down it passes in front of more than this section
+  const reach = (ev: PointerEvent) => {
+    sooner = false;
+    if (!falling || (ev.target as Element).closest?.("a, button, input, select, textarea, label")) return;
+    const [o, t] = [box.getBoundingClientRect(), thing.getBoundingClientRect()];
+    const on = (x: number, y: number, far: number) => Math.hypot(ev.clientX - x, ev.clientY - y) < far;
+    sooner = on(o.left + hit[0], o.top + hit[1], hit[2] * 0.6) || on(t.left + t.width / 2, t.top + t.height / 2, t.width * 0.45);
+  };
   const click = (ev: MouseEvent) => {
-    const o = box.getBoundingClientRect();
-    if (sooner && !thing.contains(ev.target as Node) && Math.hypot(ev.clientX - o.left - hit[0], ev.clientY - o.top - hit[1]) < hit[2] * 0.6) toss(ev);
+    if (sooner && !thing.contains(ev.target as Node)) toss(ev);
     sooner = false;
   };
   const press = (ev: PointerEvent) => {
-    sooner = falling;
-    if (thing.contains(ev.target as Node)) return;
+    if (sooner || thing.contains(ev.target as Node)) return;
     const o = box.getBoundingClientRect();
     const [x, y] = [ev.clientX - o.left, ev.clientY - o.top];
-    alone = false;
     hot?.heat(x, y, x, y, { r: 84, hot: 0.9, burst: 620 });
     wake();
   };
   const leave = () => ((mouse = null), wake());
 </script>
 
-<svelte:window onscroll={slide} />
-<section class="hero" class:swung class:opening class:falling role="presentation" bind:this={box} onclick={click} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
+<svelte:window onscroll={slide} onpointerdowncapture={reach} onclick={click} />
+<section class="hero" class:swung class:opening class:falling role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
