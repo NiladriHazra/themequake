@@ -35,11 +35,11 @@ export default define({
   },
   make: (gl) => painted(gl, body),
   scene: ({ tools, full, opts, w, h, ox, oy }) => (t, sec, base) => {
-    const POP = 0.62;
+    const POP = 0.58; // the skin gives way slowly, then all at once
     // two breaths, with a little less air between them
-    const r = (0.34 * ss(0, 0.2, t) - 0.045 * Math.sin(ss(0.2, 0.3, t) * Math.PI) + 0.58 * ss(0.26, 0.56, t) + 0.05 * ss(0.54, POP, t)) * opts.size;
+    const r = (0.34 * ss(0, 0.2, t) - 0.045 * Math.sin(ss(0.2, 0.3, t) * Math.PI) + 0.7 * ss(0.26, 0.56, t) + 0.05 * ss(0.5, POP, t)) * opts.size;
     const k = Math.max(0, (t - POP) / (1 - POP));
-    tools({ ...base, u_gum: hex(opts.gum), u_r: r, u_pop: k > 0 ? 0.0001 + 1 - (1 - k) ** 1.5 : 0, u_wob: opts.wobble * (0.5 + 2 * ss(0.5, POP, t)), u_thin: opts.thin, u_strands: opts.strands, u_gloss: opts.gloss, u_reach: (Math.hypot(w / 2 + Math.abs(ox - w / 2) * 0.25, h / 2 + Math.abs(oy - h / 2) * 0.25) / h) * 2 * 1.06 + 0.05 });
+    tools({ ...base, u_gum: hex(opts.gum), u_r: r, u_pop: k > 0 ? 0.0001 + 0.35 * k + 0.65 * k ** 2.2 : 0, u_wob: opts.wobble * (0.5 + 2 * ss(0.5, POP, t)), u_thin: opts.thin, u_strands: opts.strands, u_gloss: opts.gloss, u_reach: (Math.hypot(w / 2 + Math.abs(ox - w / 2) * 0.25, h / 2 + Math.abs(oy - h / 2) * 0.25) / h) * 2 * 1.06 + 0.05 });
     full.draw();
     return { bloom: 0.14 };
   },

@@ -11,9 +11,10 @@ void main(){ vec2 p=start(); C=O*(1.-.55*ss(.02,.5,t)); float s=drop(p),E=.0025,
   vec3 c=Was(p); float sh=ss(.20,-.05,drop(p-vec2(.03,-.07))); c*=1.-.26*sh*sh*live*here; c+=(u_tint*.5+.1)*exp(-pow((drop(p-vec2(.045,-.085))+.03)*17.,2.))*.20*live*here*step(0.,s);
   if(s<px){ vec2 g=vec2(drop(p+vec2(E,0))-drop(p-vec2(E,0)),drop(p+vec2(0,E))-drop(p-vec2(0,E))); g/=max(length(g),1e-5); float th=.24*u_thick,k=sat(-s/th),z=sqrt(max(1.-(1.-k)*(1.-k),0.)); vec3 n=normalize(vec3(g*(1.-k),z+.05));
     // clear glass: it bends the page it lies on. the other page wells up in the middle and pushes that bent rim outwards
-    float well=ss(0.,.055,-s-mix(.34,.03,ss(.06,.62,t))*u_thick+.05*(vn(p*3.+T*.6)-.5)); vec2 off=-n.xy*pow(1.-k,1.3)*.46*u_bend*live; float ab=.15*u_split*pow(1.-k,1.2)*live; vec3 a,b; vec2 m=C+(p-C)*mix(.84,1.,ss(.3,.9,t)); for(int i=0;i<3;i++){ vec2 at=m+off*(1.+(float(i)-1.)*ab); a[i]=Was(at)[i]; b[i]=Next(at)[i]; } b=mix(a,b,well); b+=u_tint*well*(1.-well)*.5*live; // the other page is a second drop inside the first
+    float well=ss(0.,.055,-s-mix(.34,.03,ss(.06,.62,t))*u_thick+.05*(vn(p*3.+T*.6)-.5)); vec2 off=-n.xy*pow(1.-k,1.3)*.46*u_bend*live; float ab=.11*u_split*pow(1.-k,1.2)*live; vec3 a,b; vec2 m=C+(p-C)*mix(.84,1.,ss(.3,.9,t)); for(int i=0;i<3;i++){ vec2 at=m+off*(1.+(float(i)-1.)*ab); a[i]=Was(at)[i]; b[i]=Next(at)[i]; } b=mix(a,b,well); b+=u_tint*well*(1.-well)*.5*live; // the other page is a second drop inside the first
     vec3 r=reflect(vec3(0,0,-1),n); float f=.03+.97*pow(1.-n.z,4.),low=dot(normalize(n.xy+1e-4),normalize(vec2(.55,-.8))),rim=pow(1.-k,3.);
-    b=mix(b,b*u_tint,.7*live); b*=1.-.34*rim*ss(-.2,.8,-low)*live; // the near wall is a little deeper in tone
+    b=mix(b,b*u_tint,.7*live*(1.-k*k)); // only the curved rim is thick enough to have a tint. the flat middle is as clear as air, so nothing is left to change when the glass has gone
+    b*=1.-.34*rim*ss(-.2,.8,-low)*live; // the near wall is a little deeper in tone
     b+=(u_tint*pow(sat(low),3.)*pow(1.-k,1.6)*ss(0.,.05,-s)*.55+env(r)*(1.-k*k)*.85+f*.30*(.3+.7*sat(-low)))*live; // light gathers at the far wall, a window on the near one
     b+=vec3(1.)*exp(-abs(s+.007)*210.)*(.22+.75*pow(sat(-low),2.)+.55*pow(sat(low),2.))*live; c=mix(c,b,ss(px*.7,-px*.7,s)); }
   o=vec4(c,1.); }`;
