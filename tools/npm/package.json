@@ -22,7 +22,8 @@
     "svelte",
     "vue"
   ],
-  "author": "Niladri Hazra",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Niladri Hazra (https://github.com/NiladriHazra)",
   "homepage": "https://github.com/NiladriHazra/themequake#readme",
   "repository": { "type": "git", "url": "git+https://github.com/NiladriHazra/themequake.git" },
   "bugs": "https://github.com/NiladriHazra/themequake/issues",

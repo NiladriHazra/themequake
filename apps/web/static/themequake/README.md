@@ -203,3 +203,7 @@ Quiet effects that suit a real product: `hairline`, `iris`, `sheet`, `louvre`, `
 - Put `data-themequake` on anything the effect should leave out.
 
 Page capture started from [theme-fx](https://github.com/SiddDevZ/theme-fx) by Sid, MIT. See `LICENSE-theme-fx`.
+
+## License
+
+© 2026 [Niladri Hazra](https://github.com/NiladriHazra). MIT with the Commons Clause, see `LICENSE`: free in any site or app, also paid ones. You may not sell the components themselves.
