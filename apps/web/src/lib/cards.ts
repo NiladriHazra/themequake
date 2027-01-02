@@ -5,7 +5,7 @@
 export const cards: Record<string, { at: number | [number, number]; film: false | number; grid?: true }> = {
   hammerfall: { at: 0.4, film: 2.4 },
   tide: { at: 0.2155, film: 2.6 },
-  "event-horizon": { at: 0.42, film: false },
+  "event-horizon": { at: 0.42, film: 2.4 },
   poster: { at: 0.4, film: false, grid: true },
   "paper-plane": { at: 0.56, film: false },
   "page-turner": { at: 38 / 108, film: 1.8 },
