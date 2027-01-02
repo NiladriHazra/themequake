@@ -4,8 +4,8 @@ import { define } from "../core/show.js";
 // marbled paper. the two themes lie on the water as bands with paint between them, and every stroke of the comb drags all of them along
 const body = `uniform vec3 u_one,u_two,u_three; uniform float u_comb,u_paint,u_pull,u_swirl,u_strands,u_vein,u_late,u_gloss;
 // one stroke: everything near a tooth is dragged the way it goes, less the further off it is
-// no two teeth are quite as wide, as strong or as straight as each other
-float teeth(float x,float gap,float along){ float u=x/gap; u+=.62*(vn(vec2(u*.55+7.,along*.55))-.5); float d=abs(fract(u)-.5); return exp(-sqrt(d*d+.0009)/.172)*(.80+.34*vn(vec2(u*.8+3.,along*.4+9.))); }
+// the drag dies away in a round curve on both sides. no two teeth are quite as wide, as strong or as straight as each other
+float teeth(float x,float gap,float along){ float u=x/gap; u+=.62*(vn(vec2(u*.55+7.,along*.55))-.5); return exp((-cos(u*TAU)-1.)*1.9)*(.80+.34*vn(vec2(u*.8+3.,along*.4+9.))); }
 vec2 pull(vec2 p,float k){ float g=.56*u_comb; k*=u_pull; p.y+=sin(p.x*1.7+1.)*.16*k*u_swirl; p.x-=.26*k*u_swirl*(teeth(p.y+.03,g*.9,p.x)-.35); p.y+=.40*k*(teeth(p.x+g*.25,g*.94,p.y)-.35); p.y-=.36*k*(teeth(p.x-g*.25,g*1.04,p.y+5.)-.35); p.x+=.07*k*u_swirl*sin(p.y*7.+p.x*2.); return p; }
 float soft(float a,float b,float x){ x=sat((x-a)/(b-a)); return x*x*x*(x*(x*6.-15.)+10.); }
 void main(){ vec2 p=start(); 
