@@ -44,6 +44,8 @@
       pen.put(BADGE, n, 1 - f);
       pen.put(BADGE, n + 1, f * (1 - p));
       pen.put(BADGE, n + 2, f * p);
+      // the next row on the sheet shines through at the edge, where the badge never comes
+      pen.clear(0, 58, 98, 6);
       // the star lies still and lit, as in the picture
       const same = star.at === goal && f > 0.998 && p < 0.002;
       if (!same) pen.clear(...AT);
