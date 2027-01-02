@@ -31,6 +31,16 @@ export function easel(canvas: HTMLCanvasElement, w: number, h: number, img: Imag
       one(c, i, much * (1 - k), x, y);
       if (k > 0) one(c, i + 1, much * k, x, y);
     },
+    /** A little light on what is drawn there. what is pale gets paler, what is black stays black. */
+    shine(x: number, y: number, r: number, much: number) {
+      if (much < 0.01) return;
+      const l = g.createRadialGradient(x * dots, y * dots, 0, x * dots, y * dots, r * dots);
+      l.addColorStop(0, "#fff4d8"), l.addColorStop(1, "#fff4d800");
+      (g.globalAlpha = much), (g.globalCompositeOperation = "soft-light"), (g.fillStyle = l);
+      // only inside the thing: round it there is nothing to light
+      g.save(), g.beginPath(), g.roundRect(14 * dots, 14 * dots, (w - 28) * dots, (h - 28) * dots, 18 * dots), g.clip(), g.fillRect(0, 0, w * dots, h * dots), g.restore();
+      g.globalCompositeOperation = "lighter";
+    },
   };
 }
 export type Easel = ReturnType<typeof easel>;

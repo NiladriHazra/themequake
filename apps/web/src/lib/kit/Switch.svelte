@@ -16,7 +16,7 @@
   let carried = $state<number | null>(null);
   let from: { x: number; at: number } | null = null;
   let dragged = false;
-  // pointed at, it rolls far enough to show what is on its other side
+  // pointed at, it rolls far enough to show what is on its other side. once it was pressed it goes all the way, and leans again when you come back
   const live = $derived(stage.running || stage.held);
   const to = $derived(carried ?? (live ? stage.x : Math.abs(stage.x - (over && !carried ? 0.3 : 0))));
 
@@ -40,7 +40,7 @@
   });
   const ready = () =>
     moves().then((img) => {
-      if (pen) return;
+      if (pen || !pic) return;
       pen = easel(pic, 64, 64, img);
       ball.at = Math.round(stage.x);
       go.wake();
@@ -69,10 +69,15 @@
     down = false;
     from = null;
     if (carried === null) return;
+    over = false;
     stage.release(carried);
     carried = null;
   }
-  const hit = () => (dragged ? (dragged = false) : void stage.play(el));
+  const hit = () => {
+    if (dragged) return void (dragged = false);
+    over = false;
+    stage.play(el);
+  };
 </script>
 
 <svelte:window onpointerup={leave} onpointercancel={leave} />

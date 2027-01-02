@@ -137,7 +137,7 @@ def enamel(name, light='#f6f0e2', mark=None):
         t = node(m, 'ShaderNodeTexImage', extension='EXTEND', interpolation='Cubic'); t.image = github(size, far=far); wire(m, v.outputs[0], t.inputs[0]); d = t.outputs['Color']; to = lambda q: q / far * .5 + .5
         line = node(m, 'ShaderNodeMath', operation='MULTIPLY'); wire(m, ramp(d, to(-.004), to(.004)), line.inputs[0]); wire(m, ramp(d, to(.022), to(.03), 1, 0), line.inputs[1]); line = line.outputs[0]
         color = blend(ramp(d, to(-.004), to(.004)), '#0d0d0f', color); color = blend(line, color, '#eac28c'); wire(m, line, b.inputs['Metallic']); wire(m, ramp(line, 0, 1, .55, .2), b.inputs['Roughness'])
-        n = node(m, 'ShaderNodeBump'); n.inputs['Strength'].default_value = .5; n.inputs['Distance'].default_value = .007; wire(m, ramp(d, to(-.05), to(.0), 0, 1, True), n.inputs['Height']); wire(m, n.outputs[0], b.inputs['Normal']); wire(m, n.outputs[0], b.inputs['Coat Normal'])
+        n = node(m, 'ShaderNodeBump'); n.inputs['Strength'].default_value = .9; n.inputs['Distance'].default_value = .03; wire(m, ramp(d, to(-.07), to(.035), 0, 1, True), n.inputs['Height']); wire(m, n.outputs[0], b.inputs['Normal']); wire(m, n.outputs[0], b.inputs['Coat Normal'])
     wire(m, color, b.inputs['Base Color']); return m
 def ball():
     rim(); m = enamel('ball')
@@ -155,10 +155,10 @@ def badge(night):
     # a proper dome, so that it has an edge to shine along
     pad = lathe('pad', [(.895 * math.cos(a) ** .55, .11 + .14 * math.sin(a) ** 1.1) for a in np.linspace(0, math.pi / 2 - .012, 60)], m, stretch=L, turn=math.radians(-24))
     b = bpy.data.meshes.new('bar'); w, l = .022, .965; b.from_pydata([(x, y, z) for z in (.0, .258) for x, y in ((-w, -l), (w, -l), (w, l), (-w, l))], [], [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); bar = add('bar', b, BRASS, False); bar.rotation_euler[2] = math.radians(-24); v = bar.modifiers.new('b', 'BEVEL'); v.width = .012; v.segments = 3
-    gold = mat('gold', '#ffd08a', .2, 1); s = star('star', gold, (.93, -.02), .575, .302, .2, .2, edge=.03); body(gold).inputs['Emission Color'].default_value = rgba('#ffb547')
+    gold = mat('gold', '#ffd08a', .2, 1); s = star('star', gold, (.985, -.02), .55, .289, .2, .2, edge=.03); body(gold).inputs['Emission Color'].default_value = rgba('#ffb547')
     sky, low = window(112, 120, 30, 64, 30), window(-52, 70, 40, 62, 4, (1, .9, .78)); link_up(pad); light(night)
     # the star warms the enamel it stands on
-    d = bpy.data.lights.new('warm', 'POINT'); d.color = (1, .68, .3); d.shadow_soft_size = .3; g = bpy.data.objects.new('warm', d); bpy.context.collection.objects.link(g); g.location = (.93, -.02, .75); g.visible_glossy = False
+    d = bpy.data.lights.new('warm', 'POINT'); d.color = (1, .68, .3); d.shadow_soft_size = .3; g = bpy.data.objects.new('warm', d); bpy.context.collection.objects.link(g); g.location = (.985, -.02, .75); g.visible_glossy = False
     def put(i):
         lit, down, t = i > 0, i == 1, max(0, i - 2) / TURN
         for o in (pad, bar): o.location.z = -.125 * down
@@ -183,11 +183,11 @@ def sheet(night):
     def slab(name, m, z, grow=0.):
         b, out = page(name, None, z); f = b.faces.new([b.verts.new((x * (1 + grow), y * (1 + grow), 0)) for x, y in out]); g = bmesh.ops.extrude_face_region(b, geom=[f]); bmesh.ops.translate(b, verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, .07)); bmesh.ops.recalc_face_normals(b, faces=b.faces); me = bpy.data.meshes.new(name); b.to_mesh(me); b.free(); o = add(name, me, m, False); o.location.z = z; v = o.modifiers.new('b', 'BEVEL'); v.width = .018; v.segments = 3; v.limit_method = 'ANGLE'; return o
     low = slab('low', mat('under', under, .35, coat=.8, **{'Coat Roughness': .1}), .06); slab('foot', BRASS, .0, .05)
-    face = mat('front', front, .45, coat=.4, **{'Coat Roughness': .15}); n = Vector((.62, -.78)).normalized(); R = .15; top = {}
+    face = mat('front', front, .45, coat=.4, **{'Coat Roughness': .15}); back = mat('back', ('#e6c795', '#c99f63')[night], .42, coat=.3, **{'Coat Roughness': .2}); n = Vector((.62, -.78)).normalized(); R = .15; top = {}
     def put(t):
         # the corner at the lower right is rolled back over the page, as far as `line`
         for o in [o for o in bpy.data.objects if o.name.startswith('top')]: bpy.data.objects.remove(o)
-        line = mix(.47, -.04, t); b = bmesh.new(); grid = {}; k = .11
+        line = mix(.41, -.04, t); b = bmesh.new(); grid = {}; k = .11
         inside = lambda x, y: abs(x) <= W - k or abs(y) <= H - k or math.hypot(abs(x) - W + k, abs(y) - H + k) <= k + 1e-3
         for j in range(N + 1):
             for i in range(N + 1):
@@ -200,7 +200,7 @@ def sheet(night):
                 grid[i, j] = b.verts.new((x, y, z + .145))
         for j in range(N):
             for i in range(N): b.faces.new((grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]))
-        me = bpy.data.meshes.new('top'); b.to_mesh(me); b.free(); o = add('top', me, face); v = o.modifiers.new('s', 'SOLIDIFY'); v.thickness = .016; v.offset = -1
+        me = bpy.data.meshes.new('top'); b.to_mesh(me); b.free(); o = add('top', me, face); me.materials.append(back); v = o.modifiers.new('s', 'SOLIDIFY'); v.thickness = .016; v.offset = -1; v.material_offset = 1
     return put
 put = {'ball': ball, 'badge-day': lambda: badge(0), 'badge-night': lambda: badge(1), 'toggle': toggle, 'sheet-day': lambda: sheet(0), 'sheet-night': lambda: sheet(1)}[PART]()
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = WIDE / UNIT; c = bpy.data.objects.new('c', cam); bpy.context.collection.objects.link(c); S.camera = c; c.location = (0, 0, 20); S.render.resolution_x, S.render.resolution_y = int(WIDE * DOTS), int(HIGH * DOTS)

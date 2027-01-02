@@ -1,6 +1,6 @@
 <script lang="ts">
   // the small made thing beside a word in the header (tools/header): a ball in a groove that lies on the side the page is on,
-  // or a page whose corner turns over. point at the word and it moves
+  // or a page whose corner turns over. point at the word and the page turns; the ball only leans, for it says where the page is and is not the way to change that
   import { onMount } from "svelte";
   import { calm } from "$themequake/core/page.js";
   import { turn } from "$themequake/core/queue.js";
@@ -15,7 +15,7 @@
   let shown = $state(false);
   const far = new Spring(0, 150, 15);
   const night = $derived(stage.x > 0.5);
-  const to = $derived(kind === "sheet" ? +(on || shown) : on || shown ? 1 - Math.round(stage.x) : stage.x);
+  const to = $derived(kind === "sheet" ? +(on || shown) : Math.abs(stage.x - (on || shown ? 0.24 : 0)));
   const go = motor((s) => {
     if (!pen) return false;
     const still = far.go(to, s, calm()), at = Math.min(1, Math.max(0, far.at));
@@ -52,6 +52,25 @@
     flex: none;
     display: block;
     pointer-events: none;
+    isolation: isolate;
+  }
+  /* it lies in a pocket that was cut for it */
+  span::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px 6px;
+    border-radius: 4px;
+    background: #6b60450f;
+    box-shadow: inset 0 1px 2px #4a432f57, 0 1px 0 #fffc;
+  }
+  .toggle::after {
+    inset: 4px 6px;
+    border-radius: 13px;
+  }
+  :global(.dark) span::after {
+    background: #0003;
+    box-shadow: inset 0 1px 2px #000c, 0 1px 0 #ffffff1c;
   }
   span::before,
   .pic {

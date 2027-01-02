@@ -38,4 +38,4 @@ for k in (0, 1):
     for i in range(13): n = k * 13 + i; s.put(sheet[k][i], 'sheet', n % 8 * 40, 526 + n // 8 * 40, None, True)
 for i in range(30): s.put(ball[i], 'ball', i % 8 * 42, 256 + i // 8 * 42, (11, 11, 42, 42), True)
 for i in range(17): s.put(toggle[i], 'toggle', i % 6 * 54, 424 + i // 6 * 34, None, True)
-s.save('moves', 50, 70)
+s.save('moves', 60, 76)

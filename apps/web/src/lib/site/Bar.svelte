@@ -23,8 +23,8 @@
     const eye = new IntersectionObserver(([x]) => (solid = !x!.isIntersecting));
     eye.observe(mark);
     const call = at ? 0 : setTimeout(() => turn(() => void hint++, 3), 5200);
-    // the other pages are fetched while nothing else happens, so going there never waits for the network
-    const next = setTimeout(() => ["/", "/switches", "/studio/hammerfall"].forEach((to) => preloadCode(to).catch(() => {})), at ? 1500 : 6000);
+    // the other pages are fetched one by one while nothing else happens, so going there never waits for the network
+    const next = setTimeout(() => ["/", "/switches", "/studio/hammerfall"].forEach((to) => turn(() => preloadCode(to).catch(() => {}), 4)), at ? 1500 : 6000);
     return () => (eye.disconnect(), clearTimeout(call), clearTimeout(next));
   });
 </script>
@@ -33,7 +33,7 @@
 <header class:solid>
   <nav aria-label="Main">
     <a class="home" href="/" aria-label="Themequake"><Logo size={20} /></a>
-    <a class="tab" href="/#components" {...over("effects")}><Charm kind="sheet" on={on === "effects"} /><span>Effects</span></a>
+    <a class="tab" href="/#components" aria-current={at ? undefined : "page"} {...over("effects")}><Charm kind="sheet" on={on === "effects"} /><span>Effects</span></a>
     <a class="tab" href="/switches" aria-current={at ? "page" : undefined} {...over("switches")}><Charm kind="toggle" on={on === "switches"} {hint} /><span>Switches</span></a>
   </nav>
   <a class="brand serif" href="/"><Logo size={24} />Themequake</a>
@@ -89,19 +89,55 @@
     border-radius: 20px;
     padding: 0 18px 0 8px;
     font-size: 16px;
-    background: var(--soft);
-    transition: background-color 0.18s, scale 0.4s var(--spring);
+    /* a key that stands a little out of the page, and the one of the page you are on is held down */
+    --top: #fdfcf8;
+    --low: #ece9e0;
+    --lip: #fff;
+    --cast: #4a432f;
+    position: relative;
+    isolation: isolate;
+    background: var(--low);
+    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cast) 22%, transparent), 0 1px 1px color-mix(in srgb, var(--cast) 14%, transparent), 0 5px 10px -4px color-mix(in srgb, var(--cast) 26%, transparent);
+    transition: scale 0.4s var(--spring);
   }
-  .tab:hover,
-  [aria-current] {
-    background: var(--press);
+  :global(.dark) .tab {
+    --top: #3d3d37;
+    --low: #2a2a26;
+    --lip: #ffffff2b;
+    --cast: #000;
+  }
+  /* the light on it. only its strength changes */
+  .tab::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(var(--top), #fff0 90%);
+    box-shadow: inset 0 1px 0 var(--lip);
+    opacity: 0.72;
+    transition: opacity 0.18s;
+  }
+  .tab:hover::before {
+    opacity: 1;
   }
   .tab:active {
     scale: 0.965;
-    transition-duration: 0.18s, 0.08s;
+    transition-duration: 0.08s;
+  }
+  [aria-current] {
+    background: var(--press);
+    box-shadow: inset 0 1px 3px color-mix(in srgb, var(--cast) 34%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--cast) 20%, transparent), 0 1px 0 var(--lip);
+  }
+  :global(.dark) [aria-current] {
+    background: #11110f;
+  }
+  [aria-current]::before,
+  [aria-current]:hover::before {
+    opacity: 0;
   }
   .tab > span {
-    margin-left: -2px;
+    margin-left: 1px;
   }
   .home {
     display: none;
@@ -158,7 +194,7 @@
       margin-left: 0;
     }
     .tab:last-child > span {
-      margin-left: -5px;
+      margin-left: -3px;
     }
   }
   @media (max-width: 348px) {
