@@ -37,7 +37,7 @@ wobble = u_wobble * (1. - .6 * ss(.34, .5, t)) + flood * .7;
 float far = length(vec2(asp, 1.)) + .35;
 float r0 = .40 * size * min(1., asp / .72);
 A = mix(O, vec2(0.), ss(.12, .36, t));
-tail = mix(O, vec2(0.), ss(.20, .43, t));
+tail = mix(O, vec2(0.), ss(.15, .38, t));
 ra = r0 * pop(t / .22) * (1. - .10 * sin(sat((t - .50) / .12) * PI)) + pow(flood, 2.1) * far;
 rt = r0 * .62 * ss(.03, .12, t) * (1. - ss(.26, .44, t));
 // The moon arrives in a drop of its own going dark, and leaves in one coming back.
@@ -67,26 +67,29 @@ float k = pow(1. - h, 1.35);
 vec2 n = g * min(k, .985);
 float nz = sqrt(1. - dot(n, n));
 float lens = bev * bend * .95 * (.35 + .65 * sqrt(max(1. - k * k, 0.)));
+// Clear at first: it bends the page it lies on, and the dusk opens from its middle.
+float fill = ss(0., .55, ss(.03, .30, t) * 1.7 - k * .85);
 vec3 sum = vec3(0.);
 vec3 wt = vec3(0.);
 for (int i = 0; i < 7; i++) {
 float x = float(i) / 6.;
-vec3 r = refract(vec3(0., 0., -1.), vec3(n, nz), 1. / (1.30 + .22 * split * x));
+vec3 r = refract(vec3(0., 0., -1.), vec3(n, nz), 1. / (1.30 + .22 * split * x * (1. - .7 * flood)));
 vec3 w = max(1. - abs(x - vec3(.08, .5, .92)) * vec3(2.4, 2.6, 2.4), vec3(0.));
-sum += w * Next(p + r.xy / max(-r.z, .2) * lens); wt += w;
+vec2 at = p + r.xy / max(-r.z, .2) * lens; sum += w * (fill < 1. ? mix(Was(at), Next(at), fill) : Next(at)); wt += w;
 }
 vec3 s = sum / wt;
 // Depth in the body of the glass.
-s = mix(s, s * .80 + vec3(.02, .035, .06), (1. - flood) * .8);
+s = mix(s, s * .80 + vec3(.02, .035, .06), (1. - flood) * .8 * fill);
 s *= 1. - .34 * pow(k, 5.) * (1. - flood * .5);
 // Sun and moon, hung in the middle of the drop.
-float gone = 1. - ss(.12, .62, flood);
-float rs = r0 * .56 * pop((t - .10) / .24) * step(.10, t) * gone;
+// As the drop floods they open with it, and the corona runs out into the rim.
+float gone = 1. - ss(.20, .78, flood);
+float rs = r0 * .56 * pop((t - .10) / .24) * step(.10, t) * (1. + 5.5 * pow(flood, 1.5));
 // The glass keeps its own dusk, so the light has something to shine against.
 float bright = ss(.25, .75, dot(s, vec3(.3, .6, .1)));
 vec3 dusk = mix(vec3(.030, .045, .085), vec3(.12, .10, .13) + sun * .12, sat(.5 - (p.y - A.y) / max(ra, .1) * .6));
-s = mix(s, dusk + s * .10, bright * .94 * ss(.03, .16, t) * (1. - ss(.10, .62, flood)));
-if (rs > .002) {
+s = mix(s, dusk + s * .10, bright * .94 * fill * (1. - ss(.10, .62, flood)));
+if (rs > .002 && gone > 0.) {
 vec2 q = (p - A - n * .03) / rs;
 float r = length(q);
 vec2 mq = (p - B) / rs;
@@ -97,14 +100,15 @@ float rays = .35 + .95 * fbm4(ray * 2.6 + vec2(T * .22, r * .35 - T * .5)) * vn(
 float air = max(r - 1., 0.);
 vec3 halo = sun * exp(-air * 2.6) * .55 + mix(sun, vec3(1.), .45) * exp(-air * 9.) * .55;
 halo += mix(sun, vec3(1., .96, .9), .65) * rays * exp(-air * mix(4.5, 1.9, hidden)) * mix(.35, 1.15, hidden);
-s += halo * fire * gone;
+// Behind the disc there is no light, so the page inside it stays clean as it opens.
+s += halo * fire * gone * ss(.93, 1., r);
 if (r < 1.) {
 float z = sqrt(1. - r * r);
 vec2 u = q / (.55 + .45 * z);
 float boil = fbm4(u * 5. + vec2(T * .5, -T * .3)) * .6 + fbm4(u * 13. - T * .7) * .4;
 vec3 hot = mix(sun * vec3(1., .62, .42), sun, sat(z * 1.5));
 hot = mix(hot, vec3(1., .95, .80), sat((boil - .36) * 2.3) * (.30 + .70 * z));
-s = mix(s, hot * (1. + .25 * z), sat((1. - r) * rs / px));
+s = mix(s, hot * (1. + .25 * z), sat((1. - r) * rs / px) * gone * (1. - hidden * ss(0., .12, flood)));
 }
 float rm = 1.045;
 if (mr < rm) {
@@ -121,7 +125,7 @@ float day = sat(dot(nn, lit) * 1.15 + .05);
 vec3 rock = mix(vec3(.42, .43, .47), vec3(.86, .85, .82), ss(.34, .66, a)) * (.75 + .5 * f);
 vec3 moon = rock * (day * (1. - .75 * hidden) + .045) + sun * pow(1. - z, 3.) * .55 * hidden;
 moon += vec3(.30, .42, .62) * pow(1. - z, 2.) * .22;
-s = mix(s, moon, sat((rm - mr) * rs / px));
+s = mix(s, moon, sat((rm - mr) * rs / px) * gone);
 }
 // The last bead of sun at the edge.
 float bead = exp(-pow((m - .962) / .022, 2.)) * fire;
@@ -144,7 +148,7 @@ c = mix(c, s, cover);
 }
 // The eclipse goes off as the drop floods.
 float burst = sin(sat((t - .585) / .20) * PI);
-c += mix(sun, vec3(1.), .4) * exp(-length(p) * mix(4.5, 1.6, flood)) * burst * .55 * fire;
+c += mix(sun, vec3(1.), .4) * exp(-abs(length(p) - r0 * .56 * (1. + 5.5 * pow(flood, 1.5))) * mix(9., 3.5, flood)) * burst * .40 * fire;
 o = vec4(max(mix(c, Next(p), ss(.92, 1., t)), vec3(0.)), 1.);
 }`;
 

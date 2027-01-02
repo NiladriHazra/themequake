@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** A drop of clear glass with the other theme inside. It swells, beads up, and takes the page. */
+/** A drop of clear glass lands on your page and bends it. The other theme wells up inside, and it takes the page. */
 declare const effect: Effect<{
   /** Tint. A hex colour, #e9f3ff as made. */
   tint?: string;

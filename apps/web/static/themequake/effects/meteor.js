@@ -7,14 +7,15 @@ const HIT = 0.3;
 // paper that burns away from where it was hit: scorch, a lit edge, then the other page
 const back = `uniform vec3 u_fire; uniform vec2 u_hit,u_sky; uniform float u_k,u_char,u_deep,u_far;
 void main(){ vec2 p=v_uv*u_size,d=p-u_hit; float H=u_size.y,r=length(d)/H,an=atan(d.y,d.x); 
-  if(u_k<0.){ float near=exp(u_k*7.); vec3 c=was(p); float l=exp(-r*mix(2.,5.,near))*near; vec3 dusk=c*mix(vec3(1.),vec3(.50,.44,.50),ss(.0,.28,u_t)); o=vec4(dusk+c*mix(u_fire,vec3(1.,.85,.6),l*.6)*l*1.15,1.); return; }
+  if(u_k<0.){ float near=exp(u_k*7.); vec3 c=was(p); float l=exp(-r*mix(2.,5.,near))*near; vec3 dusk=c*mix(vec3(1.),mix(vec3(1.),u_fire,.45),sat(l*1.1)); o=vec4(dusk+c*mix(u_fire,vec3(1.,.85,.6),l*.6)*l*mix(1.15,.28,dot(c,vec3(.333))),1.); return; }
   float ray=vn(vec2(an*5.+20.,1.))*.5+vn(vec2(an*13.+50.,3.))*.3; float R=(.10+1.18*u_far*pow(sat(u_k/.74),1.15))*ss(0.,.035,u_k)+max(u_k-.74,0.)*2.; float f=fbm(p/H*3.6)*.15+fbm(p/H*13.)*.028+ray*.08; float e=R*(1.+.12*ray)-r-f*min(1.,u_k*3.)*1.2;
   float w=(r-u_k*3.4)*7.,wave=exp(-w*w)*exp(-u_k*3.); vec2 q=p-d/max(length(d),1.)*wave*46.*u_unit; vec3 a=was(q),b=next(q);
-  float hole=ss(.23,.2,r+fbm(d/H*9.+3.)*.09-.03)*u_deep*exp(-u_k*5.); 
+  // the scorch mark closes from its rim inwards as it cools
+  float rim=r+(fbm(d/H*9.+3.)*.09-.03)*min(1.,u_k*12.)-.20*min(u_deep,1.4)*(1.-ss(.05,.50,u_k)),shut=1.-ss(.42,.52,u_k),hole=ss(.006,-.012,rim)*shut,glow=exp(-abs(rim)*70.)*shut*exp(-u_k*3.5); 
   float sc=ss(-.16*u_char,.0,e); a=mix(a,a*vec3(.16,.09,.06),sc*sc); float crack=1.-ss(.0,.05,abs(fbm(p/H*11.+7.)-.5)); a+=u_fire*crack*ss(-.12*u_char,-.01,e)*2.2;
   float on=ss(-.0015,.0015,e),line=exp(-abs(e)*95.)*exp(-u_k*.7),ember=exp(-max(e,0.)*26.)*step(0.,e); float fl=.6+.8*vn(p/H*42.+vec2(0.,u_sec*9.));
-  vec3 c=mix(a,b,on); c*=1.-hole*.8; c+=u_fire*line*3.4*fl+mix(u_fire,vec3(1.,.8,.4),.5)*exp(-abs(e)*300.)*2.6*exp(-u_k*.5)+u_fire*ember*.35*fl*exp(-u_k*1.4); c+=u_fire*hole*ss(.45,.8,fbm(d/H*9.+vec2(u_sec*.5,-u_sec*.3)))*1.4;
-  c+=c*u_fire*wave*.5; c*=mix(vec3(1.),vec3(.62,.55,.6),(1.-on)*exp(-u_k*3.)*(1.-exp(min(e,0.)*9.))); float smoke=fbm(d/H*3.+vec2(0.,u_sec*1.6))*ss(.7,.0,r-u_k*.5)*exp(-u_k*6.)*ss(0.,.05,u_k); c=mix(c,vec3(.16,.13,.13)+u_fire*.12*exp(-r*6.),smoke*.75); o=vec4(c,1.); }`;
+  vec3 c=mix(a,b,on); c*=1.-hole*.86; c+=(u_fire*1.5+.25)*glow; c+=u_fire*line*3.4*fl+mix(u_fire,vec3(1.,.8,.4),.5)*exp(-abs(e)*300.)*2.6*exp(-u_k*.5)+u_fire*ember*.35*fl*exp(-u_k*1.4); c+=u_fire*hole*ss(.45,.8,fbm(d/H*9.+vec2(u_sec*.5,-u_sec*.3)))*1.4*exp(-u_k*3.);
+  c+=c*u_fire*wave*.5; c*=mix(vec3(1.),vec3(.90,.80,.74),(1.-on)*exp(-u_k*3.)*(1.-exp(min(e,0.)*9.))); float smoke=fbm(d/H*3.+vec2(0.,u_sec*1.6))*ss(.7,.0,r-u_k*.5)*exp(-u_k*11.)*ss(0.,.05,u_k); c=mix(c,vec3(.16,.13,.13)+u_fire*.12*exp(-r*6.),smoke*.75); o=vec4(c,1.); }`;
 // the tail: long smooth tongues of fire, pulled off the rock by the air and thinning to nothing
 const tail = `uniform vec3 u_fire; uniform vec2 u_at,u_dir; uniform float u_r,u_tail,u_dim;
 void main(){ vec2 p=v_uv*u_size-u_at; float x=dot(p,u_dir)/u_r,y=dot(p,vec2(-u_dir.y,u_dir.x))/u_r,L=u_tail; float k=sat(x/L);
@@ -35,8 +36,8 @@ export default define({
   id: "meteor",
   name: "Meteor",
   line: "A rock falls right across your page, lands by your switch, and the page burns away from it.",
-  seconds: 3.1,
-  beats: [[0, 0.015], [0.42, 0.3], [0.5, 0.365], [1, 0.9]],
+  seconds: 2.9,
+  beats: [[0, 0.03], [0.29, 0.3], [0.38, 0.365], [1, 0.87]],
   controls: {
     fire: { label: "Fire", type: "color", value: "#ff7a1c" },
     size: { label: "Rock", min: 0.5, max: 2, step: 0.05, value: 1 },
@@ -82,7 +83,7 @@ export default define({
         }
       }
       const s = knock(k, 200, 9) * 0.022 * opts.shake;
-      const f = knock(k, 50, 22) * 1.7;
+      const f = knock(k, 50, 22) * 1.05;
       return { bloom: 0.7, split: 0.015 * knock(k, 200, 7), from: [hit[0] / w, hit[1] / h], shake: quake(sec, s), flash: fire.map((v) => (0.45 + 0.55 * v) * f * 0.6) };
     };
   },

@@ -9,14 +9,19 @@ void main() {
 vec2 p = start(); float burn = u_burn, s = sat((t - .09) / .62), on = step(.0001, s);
 float f = -9.;
 float heat = 0.;
-for (int i = 0; i < 46; i++) {
-float k = float(i) / 45.;
-if (k > s + .011) { break; }
-k = min(k, s);
+// one unbroken line: the way from each look to the next, not a dot at every look
+vec2 A = look(0.);
+for (int i = 1; i < 64; i++) {
+float k0 = float(i - 1) / 63.;
+if (k0 > s) { break; }
+float k1 = min(float(i) / 63., s);
+vec2 B = look(k1), v = B - A;
+float h = sat(dot(p - A, v) / max(dot(v, v), 1e-6)), k = mix(k0, k1, h);
 float age = (s - k) + max(t - .71, 0.) * 2.4;
-float d = length(p - look(k));
+float d = length(p - A - v * h);
+A = B;
 f = max(f, (.018 + age * .62 * burn + age * age * 1.9 * burn) * on - d);
-heat += exp(-d * 7. - age * 7.) * .16;
+heat += exp(-d * 7. - age * 7.) * .12;
 }
 o = vec4(f, heat, 0., 1.);
 }`;
@@ -38,7 +43,7 @@ vec2 spot = look(s);
 // How long ago did the beam pass, and how far has the burn eaten since?
 vec2 mark = texture(u_trail, vec2(v_uv.x, 1. - v_uv.y)).rg; float f = mark.x, heat = mark.y;
 float ns = fbm4(p * 5. + 3.) * .62 + fbm4(p * 17.) * .38;
-f += (ns - .52) * .24 * ss(0., .03, s);
+f += (ns - .52) * .24 * ss(0., .03, s) * ss(-.25, .12, f);
 heat = min(heat * fire, 1.2);
 vec2 wob = vec2(vn(p * 11. + vec2(0., -T * 7.)), vn(p * 11. + vec2(5., -T * 8.))) - .5;
 // Paper browns, chars, glows, then it is gone.
@@ -81,10 +86,10 @@ float x = dot(r, d);
 float y = abs(dot(r, vec2(-d.y, d.x)));
 float w = mix(.085, .011, sat(x / L)) * width * (1. + .13 * sin(x * 34. - T * 70.));
 float within = 1. - ss(L - .012, L + .012, x);
-float core = (1. - ss(w * .12, w * .45, y)) * within;
+float core = (1. - ss(w * .20, w * .55, y)) * within;
 float halo = exp(-y / w * 1.9) * within;
 c = mix(c, beam, sat(halo * .95) * fire);
-c = mix(c, mix(beam, vec3(1., .95, .85), .86), core * fire);
+c = mix(c, mix(beam, vec3(1., .99, .96), .97) * 1.15, core * fire);
 c += beam * exp(-y * 9.) * within * .05 * fire;
 }
 float r = length(p - spot);

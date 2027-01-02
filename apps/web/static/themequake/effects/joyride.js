@@ -7,9 +7,11 @@ const N = 64;
 const DONE = 0.9;
 // where it has been: two black lines, smoke, and night pouring out from between them
 const back = `uniform float u_spin,u_smoke; uniform vec4 u_car; uniform vec3 u_lamp; uniform float u_wide,u_on,u_brake;
-void main(){ vec2 p=v_uv*u_size; float H=u_size.y; float best=-1e5,side=1e5,age=9.; 
+void main(){ vec2 p=v_uv*u_size; float H=u_size.y; float best=-1e5,side=1e5,age=9.,sh=0.; int si=0; 
   for(int i=0;i<${N - 1};i++){ vec3 a=vec3(u_way[i*3],u_way[i*3+1],u_way[i*3+2]),b=vec3(u_way[i*3+3],u_way[i*3+4],u_way[i*3+5]); if(a.z>u_t) break; vec2 d=b.xy-a.xy; float h=clamp(dot(p-a.xy,d)/max(dot(d,d),1.),0.,min(1.,(u_t-a.z)/max(b.z-a.z,1e-4))); float D=length(p-a.xy-d*h),g=u_t-mix(a.z,b.z,h);
-    float v=H*(.02+.34*g+2.5*g*g+3.2*max(u_t-.74,0.))-D; if(D<side){ side=D; age=g; } best=-smin(-best,-v,H*.06); }
+    float v=H*(.02+.34*g+2.5*g*g+3.2*max(u_t-.74,0.))-D; if(D<side){ side=D; age=g; si=i; sh=h; } best=-smin(-best,-v,H*.06); }
+  // the tyres follow the true curve, not the short straight lines it is drawn from
+  { int q=max(si-1,0)*3,r=min(si+2,${N - 1})*3; si*=3; vec2 A=vec2(u_way[q],u_way[q+1]),B=vec2(u_way[si],u_way[si+1]),C=vec2(u_way[si+3],u_way[si+4]),E=vec2(u_way[r],u_way[r+1]); vec2 c1=(C-A)*.5,c2=A-2.5*B+2.*C-.5*E,c3=(E-A)*.5+1.5*(B-C); float cap=min(1.35,(u_t-u_way[si+2])/max(u_way[si+5]-u_way[si+2],1e-4)),u=sh; for(int i=0;i<3;i++){ vec2 d=B+u*(c1+u*(c2+u*c3))-p,v=c1+u*(2.*c2+3.*u*c3); u=clamp(u-dot(d,v)/max(dot(v,v),1.),-.35,cap); } side=length(B+u*(c1+u*(c2+u*c3))-p); }
   float n=fbm(p/H*5.+vec2(u_sec*.5,-u_sec*.3)),nn=fbm(p/H*14.-u_sec*.5); float e=best/H+(n-.5)*.16*ss(0.,.1,age)+(nn-.5)*.03; float on=ss(-.004,.012,e);
   vec3 a=was(p),b=next(p); float dark=u_dark*1.; vec2 to=p-u_car.xy; float L=length(to),c0=dot(to/max(L,1.),u_car.zw); vec2 nn2=vec2(-u_car.w,u_car.z); float beam=0.; for(int i=0;i<2;i++){ vec2 q=to-u_car.zw*u_wide*1.15-nn2*u_wide*.42*(i==0?1.:-1.); float x=dot(q,u_car.zw),y=abs(dot(q,nn2)); beam+=ss(1.,.0,y/(u_wide*.2+max(x,0.)*.42))*step(0.,x)*exp(-x/(H*.42))*ss(0.,H*.03,x); }
   vec3 c=mix(a,b,on); float tyre=ss(u_wide*.13,u_wide*.09,abs(side-u_wide*.42))*ss(0.,.004,age)*(.55+.45*vn(p*.35)); c*=1.-tyre*.8*exp(-age*3.)*(1.-on*.4)*(1.-ss(.78,.95,u_t));
