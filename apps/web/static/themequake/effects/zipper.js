@@ -29,7 +29,7 @@ export default define({
     teeth: { group: "Zip", label: "Teeth", hint: "How fine the teeth are.", at: 0.45, near: 2, eye: [0.5, 0.45], ends: ["Few big ones", "Many small ones"], min: 0.6, max: 1.8, step: 0.05, value: 1 },
     shine: { group: "Zip", label: "Polish", hint: "How much the metal shines.", at: 0.45, near: 2.6, eye: [0.5, 0.66], ends: ["Dull", "New"], min: 0, max: 2.5, step: 0.05, value: 1 },
     size: { group: "Zip", label: "Slider size", hint: "How big the slider and its tab are.", at: 0.45, near: 1.3, eye: [0.5, 0.5], ends: ["Small", "Big"], min: 0.6, max: 1.8, step: 0.05, value: 1 },
-    swing: { group: "Zip", label: "Swinging tab", hint: "How much the tab swings on its way down.", at: 0.3, near: 1.6, eye: [0.5, 0.5], move: [0.2, 0.42], ends: ["Hangs still", "Swings wildly"], min: 0, max: 4, step: 0.1, value: 1 },
+    swing: { group: "Zip", label: "Swinging tab", hint: "How much the tab swings on its way down.", at: 0.28, near: 2, eye: [0.5, 0.35], move: [0.18, 0.34], ends: ["Hangs still", "Swings wildly"], min: 0, max: 4, step: 0.1, value: 1 },
     place: { group: "Zip", label: "Position", hint: "Where on your page the zip runs.", at: 0.45, ends: ["Left", "Right"], min: -0.8, max: 0.8, step: 0.05, value: 0 },
     wide: { group: "Cloth", label: "Opening", hint: "How far the two sides stand apart behind the slider.", at: 0.5, ends: ["Narrow", "Wide open"], min: 0.3, max: 2, step: 0.05, value: 1 },
     folds: { group: "Cloth", label: "Folds", hint: "How deeply the cloth gathers along the zip.", at: 0.55, near: 1.5, eye: [0.4, 0.3], ends: ["Smooth", "Gathered"], min: 0, max: 4, step: 0.1, value: 1 },

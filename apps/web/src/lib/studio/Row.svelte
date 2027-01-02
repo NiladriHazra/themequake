@@ -1,10 +1,12 @@
 <script lang="ts">
   // one setting, as whatever it is: a slider, a colour, a choice, or a number to shuffle
+  import { tick } from "svelte";
   import type { Control, Setting } from "$themequake/index.js";
   import Icon from "$lib/kit/Icon.svelte";
   import Seg from "$lib/kit/Seg.svelte";
   import Slider from "$lib/kit/Slider.svelte";
   import Tint from "$lib/kit/Tint.svelte";
+  import Pair from "./Pair.svelte";
   import type { Editor } from "./editor.svelte";
 
   let { ed, name, c, onhint }: { ed: Editor; name: string; c: Control; onhint: (at: { name: string; c: Control; el: HTMLElement } | null) => void } = $props();
@@ -17,7 +19,15 @@
   const unit = $derived(c.unit ?? (c.value === 1 && (c.step ?? 0.01) < 1 && (c.max ?? 1) > 1 ? "×" : ""));
   let spins = $state(0);
   // a finger cannot point without touching, so there the name opens the explanation
-  let told = $state(false);
+  const told = $derived(ed.told === name);
+  const finger = () => matchMedia("(pointer: coarse)").matches;
+  // one at a time, and the name stays under the finger when the one above it folds away
+  async function tell(open: boolean) {
+    const was = row.getBoundingClientRect().y;
+    ed.told = open ? name : ed.told === name ? "" : ed.told;
+    await tick();
+    row.closest(".body")?.scrollBy(0, row.getBoundingClientRect().y - was);
+  }
   function shuffle() {
     const { min = 1, max = 99 } = c;
     let next = Number(value);
@@ -32,10 +42,10 @@
   onfocusin={(ev) => (ev.target as Element).matches(":focus-visible") && !(ev.target as Element).matches("input") && onhint({ name, c, el: row })}
   onfocusout={() => onhint(null)}
   onkeydown={(ev) => ev.key.startsWith("Arrow") && onhint(null)}
-  onclick={(ev) => c.hint && c.type !== "color" && matchMedia("(pointer: coarse)").matches && (ev.target as Element).closest("[data-word]") && (told = !told)}
+  onclick={(ev) => c.hint && c.type !== "color" && finger() && (ev.target as Element).closest("[data-word]") && tell(!told)}
 >
   {#if c.type === "color"}
-    <Tint label={c.label} value={String(value)} made={String(c.value)} hint={c.hint} onset={set} onhold={hold} />
+    <Tint label={c.label} value={String(value)} made={String(c.value)} hint={c.hint} onset={set} onhold={hold} onopen={(open) => finger() && tell(open)}>{#if told}<Pair {ed} {name} {c} />{/if}</Tint>
   {:else if c.type === "choice"}
     <div class="choice">
       <span data-word>{c.label}</span>
@@ -46,7 +56,7 @@
   {:else}
     <Slider label={c.label} value={Number(value)} min={c.min ?? 0} max={c.max ?? 1} step={c.step ?? 0.01} made={Number(c.value)} {unit} onset={set} onhold={hold} />
   {/if}
-  {#if told}<p>{c.hint}</p>{/if}
+  {#if told && c.type !== "color"}<div class="told"><p>{c.hint}</p><Pair {ed} {name} {c} /></div>{/if}
 </div>
 
 <style>
@@ -80,8 +90,10 @@
   .tells:hover :global([data-word]) {
     text-decoration-color: var(--ink);
   }
+  .told {
+    padding: 0 0 12px;
+  }
   p {
-    padding: 0 0 10px;
     color: var(--muted);
     text-wrap: pretty;
   }
@@ -129,7 +141,7 @@
     .seed button {
       height: 38px;
     }
-    .row:has(> p) :global([data-word]) {
+    .row:has(> .told) :global([data-word]) {
       text-decoration-color: var(--ink);
     }
   }

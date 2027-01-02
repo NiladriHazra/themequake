@@ -59,7 +59,7 @@ export default define({
     give: { group: "Cloth", label: "Slack", hint: "How loosely the cloth hangs and folds.", at: 0.74, ends: ["Stiff", "Loose"], min: 0, max: 2, step: 0.05, value: 1 },
     wide: { group: "Opening", label: "Opening", hint: "How far the two sides stand apart behind the slider.", at: 0.52, ends: ["Narrow", "Wide open"], min: 0.5, max: 2, step: 0.05, value: 1 },
     shade: { group: "Opening", label: "Shadow", hint: "The shade the cloth throws on the page underneath.", at: 0.5, ends: ["None", "Deep"], min: 0, max: 1.8, step: 0.05, value: 1 },
-    snag: { group: "Opening", label: "Snag", hint: "How hard the slider catches, once, on its way down.", at: 0.42, move: [0.3, 0.52], ends: ["Runs smoothly", "Gets stuck"], min: 0, max: 3, step: 0.05, value: 1 },
+    snag: { group: "Opening", label: "Snag", hint: "How hard the slider catches, once, on its way down.", at: 0.42, move: [0.34, 0.45], ends: ["Runs smoothly", "Gets stuck"], min: 0, max: 3, step: 0.05, value: 1 },
   },
   make: (gl) => ({ paint: painted(gl, F) }),
   scene: ({ tools, full, opts }) => (t, sec, base) => {

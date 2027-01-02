@@ -47,7 +47,7 @@ export default define({
     size: { group: "Shield", label: "Size", hint: "How big the shield is.", at: 0.36, ends: ["Small", "Big"], min: 0.5, max: 1.8, step: 0.05, value: 1 },
     middle: { group: "Shield", label: "Size in the middle", hint: "How much it grows before the page breaks.", at: 0.52, ends: ["Stays small", "Huge"], min: 0.6, max: 1.6, step: 0.05, value: 1 },
     bounces: { group: "Shield", label: "Bounces", hint: "How many edges it hits, with a cut in your page each time.", at: 0.5, ends: ["1 bounce", "6 bounces"], min: 1, max: 6, step: 1, value: 3 },
-    spin: { group: "Shield", label: "Spin", hint: "How fast it spins as it flies.", at: 0.3, move: [0.3, 0.46], near: 1.6, eye: [0.7, 0.6], ends: ["Still", "Fast"], min: 0, max: 3, step: 0.1, value: 1 },
+    spin: { group: "Shield", label: "Spin", hint: "How fast it spins as it flies.", at: 0.3, near: 1, move: [0.16, 0.46], eye: [0.7, 0.6], ends: ["Still", "Fast"], min: 0, max: 3, step: 0.1, value: 1 },
     trail: { group: "Shield", label: "Trail of light", hint: "How long and bright the light behind it is.", at: 0.15, near: 1.5, eye: [0.36, 0.3], ends: ["None", "Long"], min: 0, max: 2.5, step: 0.05, value: 1 },
     sparks: { group: "Cuts", label: "Cut colour", hint: "The colour of the hot cut and the light behind the shield.", at: 0.44, near: 2.6, eye: [0.79, 0.29], type: "color", value: "#ffc46b" },
     glow: { group: "Cuts", label: "Hot cut", hint: "How bright a fresh cut glows.", at: 0.44, near: 2.6, eye: [0.79, 0.29], ends: ["Cold", "White hot"], min: 0, max: 3, step: 0.05, value: 1 },

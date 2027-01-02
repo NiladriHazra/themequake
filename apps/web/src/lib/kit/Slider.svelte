@@ -132,9 +132,9 @@
   .bar {
     --knob: 18px;
     display: grid;
-    grid-template-columns: var(--name, 104px) minmax(0, 1fr) 84px;
+    grid-template-columns: var(--name, 92px) minmax(0, 1fr) 78px;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     height: 36px;
     border-radius: 8px;
     cursor: grab;
@@ -182,21 +182,8 @@
     box-shadow: 0 0 0 1px #00000024, 0 1px 1px #0000001a, 0 3px 7px -1px #00000047;
     transition: left 0.35s var(--ease), scale 0.35s var(--spring);
   }
-  .track b::after {
-    content: "";
-    position: absolute;
-    inset: 5px;
-    border-radius: 50%;
-    background: #22231f;
-    scale: 0.5;
-    transition: scale 0.35s var(--spring), background-color 0.15s;
-  }
   .held .track b {
     scale: 1.2;
-  }
-  .held .track b::after {
-    scale: 1.3;
-    background: #b9e03c;
   }
   .sliding .track i {
     transition: none;
@@ -233,9 +220,9 @@
   .box {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     height: 28px;
-    padding: 0 8px;
+    padding: 0 6px;
     border-radius: 7px;
     background: var(--soft);
     font: 400 12px var(--mono);
@@ -288,15 +275,12 @@
   @media (pointer: coarse) {
     .bar {
       --knob: 24px;
-      grid-template-columns: var(--name, 116px) minmax(0, 1fr) 100px;
-      gap: 12px;
+      grid-template-columns: var(--name, 104px) minmax(0, 1fr) 88px;
+      gap: 10px;
       height: 48px;
     }
     .label {
       font-size: 14px;
-    }
-    .track b::after {
-      inset: 7px;
     }
     .box {
       height: 36px;

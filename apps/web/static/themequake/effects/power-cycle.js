@@ -60,7 +60,7 @@ export default define({
     lines: { group: "Picture", label: "Scan lines", hint: "The fine lines and dots of an old screen.", at: 0.14, near: 3, eye: [0.35, 0.5], ends: ["None", "Coarse"], min: 0, max: 2, step: 0.05, value: 1 },
     drift: { group: "Picture", label: "Colour drift", hint: "Red, green and blue that do not quite meet.", at: 0.56, near: 2.4, eye: [0.3, 0.5], ends: ["Perfect", "Needs repair"], min: 0, max: 4, step: 0.1, value: 1 },
     snow: { group: "Picture", label: "Static", hint: "The noise before the picture catches.", at: 0.47, ends: ["Quiet", "Snowstorm"], min: 0, max: 4, step: 0.1, value: 1 },
-    roll: { group: "Picture", label: "Picture rolls", hint: "How often the picture rolls past before it holds.", at: 0.5, move: [0.42, 0.68], ends: ["Steady", "Rolls twice as far"], min: 0, max: 2, step: 0.05, value: 1 },
+    roll: { group: "Picture", label: "Picture rolls", hint: "How often the picture rolls past before it holds.", at: 0.5, move: [0.42, 0.56], ends: ["Steady", "Rolls twice as far"], min: 0, max: 2, step: 0.05, value: 1 },
     burn: { group: "Switching off", label: "Brightness of the line", hint: "How hard the picture burns as it falls into a line.", at: 0.27, ends: ["Soft", "Searing"], min: 0, max: 2.5, step: 0.05, value: 1 },
     spot: { group: "Switching off", label: "Last spot", hint: "The dot that stays in the middle after the picture is gone.", at: 0.325, near: 2, eye: [0.5, 0.5], ends: ["None", "Long and bright"], min: 0, max: 3, step: 0.05, value: 1 },
     ghost: { group: "Switching off", label: "Afterglow", hint: "How long the old page stays on the glass, green and fading.", at: 0.315, ends: ["Gone at once", "Lingers"], min: 0, max: 3, step: 0.05, value: 1 },

@@ -30,7 +30,7 @@ export default define({
     shade: { group: "Paper", label: "Light and shade", hint: "How much lighter one side of a pleat is than the other.", at: 0.42, ends: ["Flat", "Strong"], min: 0, max: 1.6, step: 0.05, value: 1 },
     grain: { group: "Paper", label: "Paper grain", hint: "The fibres you see in the paper.", at: 0.3, near: 3, eye: [0.25, 0.3], ends: ["Smooth", "Handmade"], min: 0, max: 12, step: 0.1, value: 1 },
     shine: { group: "Paper", label: "Shine", hint: "How glossy the paper is.", at: 0.36, ends: ["Matt", "Glossy"], min: 0, max: 4, step: 0.05, value: 1 },
-    tilt: { group: "Movement", label: "Tilt", hint: "How far the sheet is turned to show one side, then the other.", at: 0.3, move: [0.1, 0.9], ends: ["Seen from above", "Leans far over"], min: 0, max: 1.4, step: 0.05, value: 1 },
+    tilt: { group: "Movement", label: "Tilt", hint: "How far the sheet is turned to show one side, then the other.", at: 0.3, move: [0.1, 0.75], ends: ["Seen from above", "Leans far over"], min: 0, max: 1.4, step: 0.05, value: 1 },
     wave: { group: "Movement", label: "Wave", hint: "Whether the page folds all at once or one part after another.", at: 0.2, move: [0.02, 0.6], ends: ["All at once", "Travels across"], unit: "%", min: 0, max: 1, step: 0.05, value: 0.6 },
   },
   make: (gl) => ({ sheet: solid(gl, V, F) }),

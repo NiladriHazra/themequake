@@ -45,7 +45,7 @@ export default define({
     wide: { group: "Ring", label: "Width", hint: "How far the ring of gas reaches.", at: 0.36, ends: ["Thin ring", "Wide disc"], unit: "×", min: 1.5, max: 8, step: 0.1, value: 4.6 },
     tilt: { group: "Ring", label: "Tilt", hint: "Whether you look at the ring from the side or from above.", at: 0.36, ends: ["From the side", "From above"], unit: "°", min: 2, max: 60, step: 1, value: 13 },
     roll: { group: "Ring", label: "Lean", hint: "How far the ring leans to one side.", at: 0.36, ends: ["To the right", "To the left"], unit: "°", min: -60, max: 60, step: 1, value: -18 },
-    spin: { group: "Ring", label: "Turning speed", hint: "How fast the gas goes round. Press play to see it.", at: 0.36, move: [0.3, 0.55], near: 1, ends: ["Still", "Racing"], min: 0, max: 4, step: 0.05, value: 1 },
+    spin: { group: "Ring", label: "Turning speed", hint: "How fast the gas goes round.", at: 0.32, near: 1.7, eye: [0.66, 0.36], move: [0.22, 0.34], ends: ["Still", "Racing"], min: 0, max: 4, step: 0.05, value: 1 },
     ring: { group: "Ring", label: "Inner ring", hint: "The thin bright circle right at the edge of the black.", at: 0.36, near: 2.4, eye: [0.5, 0.48], ends: ["None", "Blazing"], min: 0, max: 3, step: 0.05, value: 1 },
     glow: { group: "Light", label: "Glow", hint: "How bright everything burns.", at: 0.36, ends: ["Dim embers", "Blinding"], min: 0.2, max: 2, step: 0.05, value: 1 },
     stars: { group: "Light", label: "Stars", hint: "The stars you see where your page used to be.", at: 0.42, near: 1.5, eye: [0.25, 0.3], ends: ["Empty space", "Full of stars"], min: 0, max: 4, step: 0.1, value: 1 },

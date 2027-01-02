@@ -1,7 +1,7 @@
 <script lang="ts">
   // ready-made settings, each shown as what it really looks like
   import type { Setting } from "$themequake/index.js";
-  import { presets } from "$lib/presets";
+  import { presets, shots } from "$lib/presets";
   import type { Editor } from "./editor.svelte";
   import { tiles } from "$lib/tiles";
   import { sizes } from "./pages";
@@ -11,10 +11,11 @@
   const same = (set: Record<string, Setting>) => Object.entries({ ...ed.e.fx.defaults, ...set, speed: ed.opts.speed }).every(([k, v]) => ed.opts[k] === v);
   const [w, h] = $derived(sizes[ed.device]);
   let there = $state<Record<string, boolean>>({});
+  const [at, near, eye] = $derived(shots[ed.id] ?? [ed.e.best]);
   const picture = (l: (typeof looks)[number], ready: boolean) => (to: HTMLCanvasElement) => {
     if (!ready) return;
     void ed.page;
-    return ed.glance(`look ${l.name}`, to, { ...ed.e.fx.defaults, ...l.set }, ed.e.best, () => (there[l.name] = true));
+    return ed.glance(`look ${l.name}`, to, { ...ed.e.fx.defaults, ...l.set }, at, () => (there[l.name] = true), near, eye);
   };
 </script>
 

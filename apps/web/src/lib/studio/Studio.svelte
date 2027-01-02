@@ -122,6 +122,15 @@
     sheet = Math.abs(by) < 8 ? !sheet : by < 0;
   };
 
+  // the code alone does nothing without the files it asks for
+  let folder = $state(false);
+  let gone = 0;
+  function tellFolder() {
+    folder = true;
+    clearTimeout(gone);
+    gone = window.setTimeout(() => (folder = false), 9000);
+  }
+
   // the dot where it starts, and a tap on the page
   let moving = $state(false);
   function grab(ev: PointerEvent) {
@@ -176,14 +185,14 @@
     <div class="left">
       <a class="back" href="/#components" onclick={(ev) => (ev.preventDefault(), goto("/#components"))}><Icon name="back" size={17} />All effects</a>
       <i class="bit"></i>
-      <button class="pick" onclick={turn} aria-expanded={list || !fold} title="Show or hide the list of effects"><Icon name="side" size={17} /><h1>{ed.e.name}</h1></button>
+      <button class="pick" onclick={turn} aria-expanded={list || !fold} data-tip={fold ? "Show the list" : "Hide the list"}><Icon name="side" size={17} /><h1>{ed.e.name}</h1><span class="more"><Icon name="down" size={16} /></span></button>
     </div>
     <div class="view">{@render tries()}</div>
     <div class="right">
-      <Button kind="bare" size="s" icon="undo" aria-label="Undo" title="Undo" disabled={!ed.past.length} onclick={() => ed.back(-1)} />
-      <Button kind="bare" size="s" icon="redo" aria-label="Redo" title="Redo" disabled={!ed.ahead.length} onclick={() => ed.back(1)} />
-      <Button kind="bare" size="s" icon="half" aria-label="Editor colours: {dark ? 'dark' : 'light'}. Change them" title="Editor colours: {dark ? 'dark' : 'light'}" onclick={swap} />
-      <span class="copy"><Copy {text} label="Copy {how} code" kind="main" size="s" after={() => (tab = "code")} /></span>
+      <Button kind="bare" size="s" icon="undo" aria-label="Undo" data-tip="Undo" disabled={!ed.past.length} onclick={() => ed.back(-1)} />
+      <Button kind="bare" size="s" icon="redo" aria-label="Redo" data-tip="Redo" disabled={!ed.ahead.length} onclick={() => ed.back(1)} />
+      <Button kind="bare" size="s" icon="half" aria-label="Editor colours: {dark ? 'dark' : 'light'}. Change them" data-tip="Make the editor {dark ? 'light' : 'dark'}" onclick={swap} />
+      <span class="copy"><Copy {text} label="Copy {how} code" kind="main" size="s" after={() => ((tab = "code"), tellFolder())} /></span>
     </div>
   </header>
 
@@ -208,7 +217,7 @@
     <button class="pull" aria-label={sheet ? "Fold the settings away" : "Open the settings"} onpointerdown={(ev) => (grip = ev.clientY)} onpointerup={lift} onkeydown={(ev) => ev.key === "Enter" && (sheet = !sheet)}></button>
     <div class="closed">
       <Button size="m" icon="tune" onclick={() => (sheet = true)}>Settings{ed.changed ? `, ${ed.changed} changed` : ""}</Button>
-      <Copy {text} label="Copy {how} code" kind="main" size="m" />
+      <Copy {text} label="Copy {how} code" kind="main" size="m" after={tellFolder} />
     </div>
     <div class="lead">
       <button class="tiny" onclick={ed.toggle} disabled={ed.broken} aria-label={ed.playing ? "Pause" : "Play"}><Icon name={ed.playing ? "pause" : "play"} size={18} /></button>
@@ -243,9 +252,16 @@
         <p class="file"><Icon name="file" size={16} /><code>{files[prefs.how]}</code><span>{ed.changed ? `${ed.changed} changed` : "Default settings"}</span></p>
         <Code plain {text} word={ed.e.code} />
       </div>
-      <footer><Copy {text} label="Copy {how} code" kind="main" size="m" /></footer>
+      <footer><Copy {text} label="Copy {how} code" kind="main" size="m" after={tellFolder} /></footer>
     {/if}
   </aside>
+  {#if folder}
+    <div class="needs" role="status">
+      <p><b>{how} code copied.</b> It also needs the <code>themequake</code> folder in your project.</p>
+      <a href="/themequake.zip" download onclick={() => (folder = false)}>Get the folder</a>
+      <button aria-label="Close" onclick={() => (folder = false)}><Icon name="close" size={16} /></button>
+    </div>
+  {/if}
   {#if hint && ed.ready}<Hint {ed} {...hint} />{/if}
 </div>
 
@@ -258,7 +274,7 @@
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: 52px minmax(0, 1fr) / 232px minmax(0, 1fr) 356px;
+    grid-template: 52px minmax(0, 1fr) / 184px minmax(0, 1fr) 356px;
     grid-template-areas: "top top top" "rail main side";
     gap: 0 var(--gap);
     padding: 0 var(--gap) var(--gap);
@@ -354,6 +370,103 @@
   .pick:hover {
     background: color-mix(in oklab, var(--ink) 7%, transparent);
   }
+  .more {
+    display: none;
+  }
+  .studio:not(.fold, .bare) .pick {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  }
+  /* what a button without a word does */
+  .studio :global([data-tip]) {
+    position: relative;
+  }
+  @media (hover: hover) {
+    .studio :global([data-tip]::after) {
+      content: attr(data-tip);
+      position: absolute;
+      z-index: 40;
+      top: calc(100% + 7px);
+      left: 50%;
+      translate: -50% -3px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: #22231f;
+      color: #f6f4ec;
+      font: 400 12.5px/1.4 var(--sans);
+      letter-spacing: 0;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s, translate 0.25s var(--ease);
+    }
+    .studio :global([data-tip]:is(:hover, :focus-visible)::after) {
+      opacity: 1;
+      translate: -50% 0;
+      transition-delay: 0.15s;
+    }
+    .studio .dock :global([data-tip]::after) {
+      top: auto;
+      bottom: calc(100% + 7px);
+    }
+    .studio .dock :global(.play::after) {
+      left: 0;
+      translate: 0;
+    }
+    .studio .dock :global(.do [data-tip]::after) {
+      left: auto;
+      right: 0;
+      translate: 0;
+    }
+  }
+  .needs {
+    position: fixed;
+    z-index: 35;
+    right: calc(var(--gap) + 10px);
+    bottom: calc(var(--gap) + 10px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 32px;
+    gap: 8px;
+    width: 336px;
+    padding: 12px 10px 12px 16px;
+    border-radius: 12px;
+    background: #22231f;
+    color: #c9c7bd;
+    box-shadow: var(--float);
+    animation: drop 0.35s var(--ease);
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  .needs b {
+    font-weight: 600;
+    color: #f6f4ec;
+  }
+  .needs code {
+    font: 500 12px var(--mono);
+    color: #f6f4ec;
+  }
+  .needs a {
+    justify-self: start;
+    color: #e6ff9c;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .needs button {
+    grid-area: 1 / 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-top: -4px;
+    border-radius: 8px;
+  }
+  .needs button:hover {
+    color: #f6f4ec;
+    background: #ffffff14;
+  }
   .pick :global(svg) {
     flex: none;
     color: var(--muted);
@@ -379,7 +492,7 @@
     transition: visibility 0.45s;
   }
   nav > :global(*) {
-    width: 232px;
+    width: 184px;
   }
   main {
     grid-area: main;
@@ -611,6 +724,9 @@
     visibility: hidden;
   }
   @media (max-width: 1280px) {
+    .needs {
+      width: 320px;
+    }
     .studio:not(.bare) {
       grid-template-columns: minmax(0, 1fr) 340px;
       grid-template-areas: "top top" "main side";
@@ -689,7 +805,30 @@
       margin: 0 2px;
     }
     .pick {
+      gap: 3px;
       padding: 0 6px;
+      background: none !important;
+    }
+    .pick > :global(svg) {
+      display: none;
+    }
+    .more {
+      display: grid;
+    }
+    .needs {
+      right: 8px;
+      bottom: calc(86px + env(safe-area-inset-bottom));
+      width: auto;
+      left: 8px;
+      font-size: 14px;
+    }
+    .needs :is(a, button) {
+      min-height: 44px;
+      align-content: center;
+    }
+    .needs button {
+      width: 44px;
+      margin: -8px -6px 0 -6px;
     }
     h1 {
       font-size: 15px;

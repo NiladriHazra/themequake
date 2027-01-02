@@ -39,7 +39,7 @@ export default define({
     long: { group: "Sparks", label: "Streaks", hint: "How long a trail each spark leaves.", at: 0.26, near: 2.2, eye: [0.75, 0.45], ends: ["Dots", "Long trails"], min: 0.2, max: 3, step: 0.1, value: 1 },
     fall: { group: "Sparks", label: "Gravity", hint: "How fast the sparks drop.", at: 0.28, near: 1.6, eye: [0.75, 0.5], move: [0.16, 0.42], ends: ["They float off", "They rain down"], min: 0, max: 3, step: 0.05, value: 1 },
     glyph: { group: "Seal", label: "Seal", hint: "How clearly you see the magic drawing inside the circle.", at: 0.5, ends: ["No drawing", "Blazing"], min: 0, max: 2, step: 0.05, value: 1 },
-    spin: { group: "Seal", label: "Spin", hint: "How fast the drawing turns.", at: 0.5, move: [0.35, 0.6], ends: ["Still", "Racing"], min: 0, max: 3, step: 0.1, value: 1 },
+    spin: { group: "Seal", label: "Spin", hint: "How fast the drawing turns.", at: 0.5, move: [0.35, 0.56], ends: ["Still", "Racing"], min: 0, max: 3, step: 0.1, value: 1 },
     light: { group: "Your page", label: "Firelight", hint: "How much the fire lights up the page around it.", at: 0.36, ends: ["None", "Glowing"], min: 0, max: 3, step: 0.05, value: 1 },
     bend: { group: "Your page", label: "Bends the page", hint: "How much your page is pulled in around the ring.", at: 0.42, near: 1.5, eye: [0.62, 0.6], ends: ["Flat", "Warped"], min: 0, max: 8, step: 0.1, value: 1 },
     deep: { group: "Your page", label: "Depth", hint: "How far away the other side looks through the ring.", at: 0.54, ends: ["Right here", "Far off"], min: 0, max: 3, step: 0.05, value: 1 },

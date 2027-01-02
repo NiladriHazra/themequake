@@ -40,7 +40,7 @@ export default define({
     bars: { group: "Window", label: "Bars", hint: "How thick the bars between the panes are.", at: 0.45, ends: ["Thin", "Thick"], unit: "%", min: 0.004, max: 0.07, step: 0.002, value: 0.02 },
     slant: { group: "Window", label: "Slant", hint: "How far the light leans over when the sun is low.", at: 0.68, ends: ["Upright", "Long and leaning"], min: 0, max: 1.6, step: 0.05, value: 1 },
     leaves: { group: "Tree outside", label: "Leaves", hint: "The shadow of a tree outside the window.", at: 0.52, ends: ["No tree", "Full shade"], unit: "%", min: 0, max: 1, step: 0.02, value: 0.62 },
-    wind: { group: "Tree outside", label: "Wind", hint: "How much the leaves move. Press play to see it.", at: 0.52, move: [0.42, 0.66], near: 1.6, eye: [0.3, 0.55], ends: ["Still", "Stormy"], min: 0, max: 4, step: 0.1, value: 1 },
+    wind: { group: "Tree outside", label: "Wind", hint: "How much the leaves move.", at: 0.52, move: [0.42, 0.66], near: 1.6, eye: [0.3, 0.55], ends: ["Still", "Stormy"], min: 0, max: 4, step: 0.1, value: 1 },
   },
   make: (gl) => painted(gl, body),
   scene: ({ tools, full, opts }) => (t, sec, base) => {

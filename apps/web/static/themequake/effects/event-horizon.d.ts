@@ -16,7 +16,7 @@ declare const effect: Effect<{
   tilt?: number;
   /** Lean. How far the ring leans to one side. -60 to 60, -18 as made. */
   roll?: number;
-  /** Turning speed. How fast the gas goes round. Press play to see it. 0 to 4, 1 as made. */
+  /** Turning speed. How fast the gas goes round. 0 to 4, 1 as made. */
   spin?: number;
   /** Inner ring. The thin bright circle right at the edge of the black. 0 to 3, 1 as made. */
   ring?: number;

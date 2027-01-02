@@ -44,8 +44,8 @@
     gap: 9px;
     flex: none;
     height: 36px;
-    margin: 12px 12px 8px;
-    padding: 0 12px;
+    margin: 10px 10px 8px;
+    padding: 0 10px;
     border-radius: 8px;
     background: var(--soft);
     color: var(--muted);
@@ -75,12 +75,12 @@
   }
   li {
     content-visibility: auto;
-    contain-intrinsic-size: auto 54px;
+    contain-intrinsic-size: auto 52px;
   }
   button {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
     padding: 5px;
     border-radius: 9px;
@@ -102,8 +102,8 @@
   span {
     position: relative;
     flex: none;
-    width: 78px;
-    aspect-ratio: 16 / 9;
+    width: 56px;
+    aspect-ratio: 4 / 3;
     border-radius: 6px;
     overflow: hidden;
     background: var(--press);
@@ -128,6 +128,13 @@
     display: block;
     font-size: 12px;
     color: var(--muted);
+  }
+  /* over the page there is room for bigger pictures */
+  @media (max-width: 1280px) {
+    span {
+      width: 78px;
+      aspect-ratio: 16 / 9;
+    }
   }
   .none {
     padding: 20px 8px;

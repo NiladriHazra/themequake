@@ -65,6 +65,8 @@ export class Editor {
   #version = 0;
   #making = [false, false];
   #dirty = true;
+  /** The setting that is explained in the panel itself, where there is no pointer to hover with. */
+  told = $state("");
   /** When the last moving picture was drawn. 0 once a full-size one has taken its place. */
   #rough = 0;
   #goal: number | null = null;
@@ -392,6 +394,7 @@ export class Editor {
     const e = find(id);
     if (!e) return;
     this.id = id;
+    this.told = "";
     this.opts = { ...e.fx.defaults, ...opts };
     this.from = from;
     this.past = this.ahead = [];
