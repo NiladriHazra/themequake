@@ -5,15 +5,6 @@ import { draw, ready } from "./studio.js";
 
 const clip = (v, a, b) => Math.min(b, Math.max(a, v));
 const LINKS = 14, TOP = -0.42, PULL = 0.36;
-// where the words lie on one that is at rest: which, its middle, how far it is stretched, its ink, how strong, and where something covers it from below.
-// all but the flap are only known by day
-const LENT = {
-  flap: (tiny, x) => [[x > 0.5 ? 1 : 0, 0, 0, 1, 1, x > 0.5 ? "242 237 222" : "23 22 20", 1]],
-  glass: (tiny, x) => x === 0 && [[0, -3.193, 0, 1.053, 1.053, "36 35 31", 1], [1, 0, 0, 1, 1, "36 35 31", 0.8], [2, 3.193, 0, 1, 1, "36 35 31", 0.8]],
-  key: (tiny, x) => x === 0 && !tiny && [[0, 0, 0.038, 1.087, 1.087, "230 222 214", 1]],
-  rocker: (tiny, x) => x === 0 && !tiny && [[0, 0, 0.497, 1.01, 1.067, "190 100 62", 1], [1, 0, -0.395, 1.045, 0.9, "210 206 198", 1]],
-  wheel: (tiny, x) => x === 0 && (tiny ? [[0, 0, 0, 1.0465, 1.044, "80 78 74", 1]] : [[0, 0, 0, 1.0465, 1.172, "88 86 82", 1], [1, 0, -0.647, 1.023, 0.945, "134 131 125", 1, -0.75]]),
-};
 export const isMade = (look) => Object.hasOwn(shapes, look);
 /** True for the ones with a third choice, for what the device does. */
 export const isThree = (look) => !!shapes[look]?.stops;
@@ -130,33 +121,6 @@ export function make(box, look, say, pick, fail, tell) {
     lens.innerHTML = `<svg width="0" height="0" aria-hidden="true"><filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${most}" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
     lens.style.cssText = `width:${w}px;height:${h}px;backdrop-filter:url(#${id})`;
   }
-  // whoever shows a picture of it meanwhile leaves the words off: only this browser knows what its letters look like
-  let lent = "";
-  function lend() {
-    const words = LENT[look]?.(s.tiny, s.x);
-    if (!words || goal === null || lent === `${pic.width}x${pic.height}` || getComputedStyle(pic).backgroundImage === "none") return;
-    lent = `${pic.width}x${pic.height}`;
-    write();
-    to.clearRect(0, 0, pic.width, pic.height);
-    const { width: W, height: H } = s.words, u = s.unit, flat = shape.words === true, n = flat ? 3 : /wheel/.test(shape.words) ? 3 : 2;
-    const w = flat ? (W - 0.22 * u) / 3 : W, h = flat ? H : H / n;
-    for (const [i, x, y, wide, high, ink, much, low = -9] of words) {
-      const a = s.mid[0] + x * u - (w * wide) / 2, b = s.mid[1] - y * u - (h * high) / 2, end = Math.min(b + h * high, s.mid[1] - low * u);
-      to.save();
-      to.beginPath();
-      to.rect(a, b, w * wide, end - b);
-      to.clip();
-      to.globalAlpha = much;
-      to.drawImage(s.words, flat ? W / 2 + (i - 1.5) * w : 0, flat ? 0 : i * h, w, h, a, b, w * wide, h * high);
-      to.globalAlpha = 1;
-      to.globalCompositeOperation = "source-atop";
-      to.fillStyle = `rgb(${ink})`;
-      to.fillRect(a, b, w * wide, h * high);
-      to.restore();
-    }
-    // the gap between the two halves of a leaf
-    if (look === "flap") to.clearRect(0, s.mid[1] - 0.014 * u, pic.width, 0.028 * u);
-  }
   const slide = () => {
     if (!ground) return;
     const u = box.clientHeight / 2, cell = ((shape.w - 0.11) / 3) * 2, go = Math.min(Math.abs(s.y), 6) * 0.045, big = s.press * 0.1;
@@ -253,7 +217,7 @@ export function make(box, look, say, pick, fail, tell) {
     last = now;
     const can = ready(look, drawn ? 4 : inView());
     if (can === null) return (gone = true), fail();
-    if (can === false || !size()) return size() && (grind(), slide(), lend()), void (frame = requestAnimationFrame(tick));
+    if (can === false || !size()) return size() && (grind(), slide()), void (frame = requestAnimationFrame(tick));
     write();
     grind();
     if (calm()) settle();

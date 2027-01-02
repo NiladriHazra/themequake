@@ -1,6 +1,7 @@
 // Photographs every switch on the site as it stands at rest, large and small, for static/page/switches. Run it again after a change to how one looks:
 //   node tools/switches/stills.mjs [look,look]
-// The words are left off: the visitor's own browser writes them (LENT in made.js), because their letters differ from machine to machine.
+// The words are left off: the visitor's own browser writes them (WORDS in src/lib/stills.ts), because their letters differ from machine to machine.
+// It also notes how big each picture is and where the middle of the switch lies in it, in src/lib/stills.json.
 import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -19,6 +20,9 @@ const jobs = list.filter((m) => !only || only.includes(m[1])).flatMap(([, look, 
   ...(NIGHT.includes(look) ? [{ look, px: (TILE * size) / 100, name: `${look}-night`, dark: true }] : []),
   ...(small === "0" ? [] : [{ look, px: +(small ?? 34), name: `${look}-small-day` }]),
 ]);
+const { shapes } = await import(join(web, "static/themequake/switches/shapes.js"));
+const box = (s) => ({ w: s.w, h: s.h ?? 1, ax: s.air[0], ay: s.air[1], x: s.ox ?? 0, y: s.rise ?? 0, zoom: s.zoom ?? 1 });
+writeFileSync(join(web, "src/lib/stills.json"), JSON.stringify(Object.fromEntries(list.map(([, look, , small]) => [look, [box(shapes[look]), ...(small === "0" ? [] : [box({ ...shapes[look], ...shapes[look].small })])]])), null, 2) + "\n");
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--enable-unsafe-swiftshader"] });
 const types = { ".js": "text/javascript", ".wasm": "application/wasm" };
 async function shoot({ look, px, name, dark }) {

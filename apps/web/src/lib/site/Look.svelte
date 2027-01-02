@@ -1,15 +1,28 @@
 <script lang="ts">
   // one made switch on a tile of its own. pressing it changes that tile, and nothing else on the page
+  import { tick } from "svelte";
   import Copy from "$lib/kit/Copy.svelte";
+  import { still } from "$lib/stills";
   import type { Look } from "$lib/switches";
-  let { l, ready, small = false, night = false, still = false, stand = "" }: { l: Look; ready: boolean; small?: boolean; /** Show a picture of it until it is drawn. */ still?: boolean; /** How it starts. */ night?: boolean; /** Its markup, for a page that shows it before the library has loaded. */ stand?: string } = $props();
+
+  let { l, ready, small = false, night = false, load = "low", stand = "" }: { l: Look; ready: boolean; small?: boolean; /** How it starts. */ night?: boolean; /** How soon its picture is needed. */ load?: "high" | "low" | "lazy"; /** Its markup, for a page that shows it before the library has loaded. */ stand?: string } = $props();
+
+  // pressed before there is a switch to press. it is done once, as soon as there is
+  let tile = $state<HTMLElement>();
+  let asked = false;
+  $effect(() => {
+    if (!ready || !asked) return;
+    asked = false;
+    tick().then(() => tile?.querySelector<HTMLElement>("theme-switch button")?.click());
+  });
 </script>
 
 <article class:small>
   {#key night}
-    <div class="tile" class:dark={night} class:photo={l.photo} class:still style:--still={still ? `url(/page/switches/${l.look}${small ? "-small" : ""}-${night ? "night" : "day"}.webp)` : null} style:--switch-night={night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+    <div class="tile" class:dark={night} class:photo={l.photo} bind:this={tile} style:--switch-night={night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
       {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
-      {#if stand}{@html `<theme-switch look="${l.look}" within=".tile">${stand}</theme-switch>`}{:else if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
+      {#if stand}{@html `<theme-switch look="${l.look}" within=".tile">${stand}</theme-switch>`}{:else if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{:else}<button class="wait" aria-label={l.name} onclick={() => (asked = true)}></button>{/if}
+      {@html still(l.look, small, night, load)}
     </div>
   {/key}
   {#if !small}
@@ -60,8 +73,45 @@
     opacity: var(--switch-night, 1);
   }
   /* a picture of the switch, taken where it will stand, until the switch itself is drawn */
-  .still :global(.tq-made:not([data-drawn]) canvas) {
-    background: var(--still) center / 100% 100% no-repeat;
+  .tile :global(.still) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--switch-size) * var(--w));
+    height: calc(var(--switch-size) * var(--h));
+    margin: calc(var(--switch-size) * var(--h) / -2) 0 0 calc(var(--switch-size) * var(--w) / -2);
+    pointer-events: none;
+    transition: scale 0.35s cubic-bezier(0.3, 0.7, 0, 1);
+  }
+  .tile :global(.still > *) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  /* no word without the thing it is written on */
+  .tile :global(.still > img:not([data-in]) + svg),
+  .tile:has(:global([data-drawn])) :global(.still) {
+    visibility: hidden;
+  }
+  /* it gives under the finger at once, even if the switch itself needs another moment */
+  .tile:has(:global(:is(.tq-made, .wait):active)) :global(.still) {
+    scale: 0.965;
+    transition-duration: 0.09s;
+  }
+  .wait {
+    width: calc(var(--switch-size) * 1);
+    height: calc(var(--switch-size) * 1);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile :global(.still) {
+      transition: none;
+    }
   }
   .pic {
     position: absolute;

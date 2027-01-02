@@ -60,7 +60,7 @@
   </div>
 
   <ul class="grid">
-    {#each looks as l (l.look)}<li><Look {l} ready still stand={stand(l.look)} /></li>{/each}
+    {#each looks as l, i (l.look)}<li><Look {l} ready load={i < 2 ? "high" : "low"} stand={stand(l.look)} /></li>{/each}
   </ul>
 
   <section>
@@ -69,7 +69,7 @@
       <p>All but the Rocker, 34 to 40 pixels high. At this size each one is drawn again, simpler and bolder. Set <code>--switch-size</code> to what your page needs.</p>
     </div>
     <ul class="row">
-      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} ready small still stand={stand(l.look, true)} /></li>{/each}
+      {#each smalls as l (l.look)}<li class:wide={l.look === "glass"}><Look {l} ready small stand={stand(l.look, true)} /></li>{/each}
     </ul>
   </section>
 
