@@ -2,12 +2,12 @@
   // one made switch on a tile of its own. pressing it changes that tile, and nothing else on the page
   import Copy from "$lib/kit/Copy.svelte";
   import type { Look } from "$lib/switches";
-  let { l, ready, small = false, night = false }: { l: Look; ready: boolean; small?: boolean; /** How it starts. */ night?: boolean } = $props();
+  let { l, ready, small = false, night = false, still = false }: { l: Look; ready: boolean; small?: boolean; /** Show a picture of it until it is drawn. */ still?: boolean; /** How it starts. */ night?: boolean } = $props();
 </script>
 
 <article class:small>
   {#key night}
-    <div class="tile" class:dark={night} class:photo={l.photo} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+    <div class="tile" class:dark={night} class:photo={l.photo} class:still style:--still-day={still ? `url(/page/switches/${l.look}-day.webp)` : null} style:--still-night={still ? `url(/page/switches/${l.look}-night.webp)` : null} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
       {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
       {#if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
     </div>
@@ -58,6 +58,13 @@
   .tile:global(.dark)::before,
   .tile:global(.dark) .late {
     opacity: var(--switch-night, 1);
+  }
+  /* a picture of the switch, taken where it will stand, until the switch itself is drawn */
+  .still :global(.tq-made:not([data-drawn]) canvas) {
+    background: var(--still-day) center / 100% 100% no-repeat;
+  }
+  .still:global(.dark) :global(.tq-made:not([data-drawn]) canvas) {
+    background-image: var(--still-night);
   }
   .pic {
     position: absolute;

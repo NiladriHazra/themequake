@@ -217,6 +217,8 @@ export function make(box, look, say, pick, fail, tell) {
     const still = calm() || quiet();
     if (still && !held) settle();
     drawn = draw(look, to, s, still);
+    // whoever shows a picture of it meanwhile can take it away now
+    if (drawn) box.dataset.drawn = "";
     slide();
     if (Math.abs(told - s.night) > 0.004 || (still && told !== s.night)) tell?.((told = s.night));
     if (!still || !drawn) frame = requestAnimationFrame(tick);
@@ -234,6 +236,8 @@ export function make(box, look, say, pick, fail, tell) {
     if (e.button || from) return;
     held = 1;
     skip = false;
+    // somebody wants it now, whatever the page is doing
+    ready(look, 0);
     // a soft one has to know where the finger is
     if (shape.touch) s.lean = lean = aim(spot(e));
     from = { at: spot(e), x: goal, sum: 0, id: e.pointerId, far: [e.clientX, e.clientY] };
@@ -317,6 +321,7 @@ export function make(box, look, say, pick, fail, tell) {
     },
     /** Pressed with a key or a quick click: the chain is tugged, the button goes down. */
     tug() {
+      ready(look, 0);
       tug = s.pts ? 0.15 : shape.push ? 0.11 : 0;
       kick();
       wake();

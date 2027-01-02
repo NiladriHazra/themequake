@@ -36,7 +36,7 @@
     <Button href="/switches">See all {looks.length} switches</Button>
   </div>
   <ul>
-    {#each looks.slice(0, 3) as l (l.look)}<li><Look {l} {ready} {night} /></li>{/each}
+    {#each looks.slice(0, 3) as l (l.look)}<li><Look {l} {ready} {night} still /></li>{/each}
   </ul>
 </section>
 

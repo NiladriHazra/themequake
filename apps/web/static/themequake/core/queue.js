@@ -1,6 +1,8 @@
 // everything that gets the graphics card ready waits here, one job at a time. building a shader does not hold the page up, however heavy it is:
 // the browser does that beside the page. asking the card anything before it has finished does, so nobody else may be at it meanwhile
 const waiting = [];
+// people scroll in strokes, with the better part of a second between two of them. that is still scrolling
+const REST = 900;
 let busy = false, timer = 0, moved = -1e9, held = () => false;
 // a page that stood still cannot tell that it is being scrolled: the news comes with the next pictures. so time alone is not rest,
 // some pictures have to have come on time as well. `calm` counts those, `seen` counts all of them, for machines that are never on time
@@ -9,7 +11,8 @@ if (typeof window !== "undefined") {
   // someone can be on the way down before any of this has loaded
   const move = () => ((moved = performance.now()), (calm = seen = 0), (need = 5));
   if (scrollY > 0) move();
-  addEventListener("scroll", move, { passive: true, capture: true });
+  // the wheel and the finger are known before the page has moved
+  for (const k of ["scroll", "wheel", "touchmove"]) addEventListener(k, move, { passive: true, capture: true });
 }
 
 /** While this says yes, only what somebody is waiting for goes on. */
@@ -33,7 +36,7 @@ function look(now) {
 function pump() {
   if (busy || !waiting.length) return;
   const first = waiting.reduce((a, b) => (b.rank < a.rank ? b : a));
-  const left = 500 - (performance.now() - moved);
+  const left = REST - (performance.now() - moved);
   clearTimeout(timer);
   if (first.rank > 0 && (left > 0 || held())) return void ((last = 0), (timer = setTimeout(pump, Math.max(left, 100))));
   if (first.rank > 0 && calm < need && seen < 20) return void (frame ||= requestAnimationFrame(look));

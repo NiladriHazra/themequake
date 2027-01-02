@@ -12,9 +12,10 @@ float seal(vec2 q,float w){ float r=length(q),a=atan(q.y,q.x); float s=ln(r-.93,
 void main(){ vec2 p=start(),d=p-O; float r=length(d),a=atan(d.y,d.x),R=wide(t); float made=ss(0.,.26,t); 
   float n=fbm(vec2(a*2.2-T*7.,r*3.+1.)*1.)+.0; float seam=ss(.0,.35,PI-abs(a)); n=mix(.5,n,seam); float e=R+(n-.5)*.05*u_rough*(1.+R)-r; float on=ss(-.004,.004,e)*ss(-.03,.0,R*1.1*ss(.07,.25,t)-r);
   vec3 c=Was(p+d/max(r,.01)*.05*u_bend*exp(-max(-e,0.)*7.)*made); c*=1.-.20*made*(1.-ss(.75,1.,t)); c*=1.-D*.55*exp(-max(-e,0.)*4.)*ss(0.,.05,t)*(1.-ss(.3,.6,t)); c+=c*u_fire*exp(-max(-e,0.)*3.6)*.6*made*u_light;
-  float zoom=1.-.16*u_deep*(1.-ss(.30,.58,t))*exp(-max(e,0.)*2.); vec3 b=Next(O+d*zoom); b=mix(b*.7+u_fire*.02,b,ss(.0,.6,e+.0)*.6+.4); float S=seal(d/max(R,.05),R*150.)*(1.-ss(.46,.62,t))*ss(.1,.3,t)*.8*u_glyph; float draw=ss(0.,.12,ss(.08,.34,t)*1.15-fract(-a/TAU+.25)); b+=mix(u_fire,vec3(1.,.8,.4),.35)*S*draw*1.25;
-  if(D<.5) b=mix(b,b*vec3(.35,.25,.2)+u_fire*S*draw*1.2,(1.-ss(.34,.54,t))*.5);
-  c=mix(c,b,on); float arc=ss(0.,.05,ss(0.,.22,t)*1.06-fract(-a/TAU+.25)); float str=pow(mix(.5,vn(vec2(a*26.-T*22.,(r-R)*9.)),seam),2.)*2.2; float band=exp(-abs(e)*(e>0.?46.:26.)); c+=u_heat*arc*(u_fire*(band*(.7+2.6*str)+exp(-abs(e)*7.)*.10)+vec3(1.,.82,.45)*exp(-abs(e)*150.)*3.); o=vec4(c,1.); }`;
+  float zoom=1.-.16*u_deep*(1.-ss(.30,.58,t))*exp(-max(e,0.)*2.); vec3 b=Next(O+d*zoom); if(D<.5) b*=1.-.16*(1.-ss(.40,.80,t)); b=mix(b*.7+u_fire*.02,b,ss(.0,.6,e+.0)*.6+.4); float S=seal(d/max(R,.05),R*150.)*(1.-ss(.46,.62,t))*ss(.1,.3,t)*.8*u_glyph; float draw=ss(0.,.12,ss(.08,.34,t)*1.15-fract(-a/TAU+.25)); if(D>.5) b+=mix(u_fire,vec3(1.,.8,.4),.35)*S*draw*1.25;
+  // on a bright page the seal is burnt in, it can not glow there
+  else b=mix(b,u_fire*vec3(.80,.55,.5),sat(S*draw*1.5)*.92);
+  c=mix(c,b,on); float arc=ss(0.,.05,ss(0.,.22,t)*1.06-fract(-a/TAU+.25)); float str=pow(mix(.5,vn(vec2(a*26.-T*22.,(r-R)*9.)),seam),2.)*2.2; float band=exp(-abs(e)*(e>0.?46.:26.)); c+=u_heat*arc*(D<.5&&e>0.?.45:1.)*(u_fire*(band*(.7+2.6*str)+exp(-abs(e)*7.)*(D<.5&&e>0.?.0:.10))+vec3(1.,.82,.45)*exp(-abs(e)*150.)*3.); o=vec4(c,1.); }`;
 // sparks leave the ring the way it spins
 const V = `layout(location=0) in vec2 a_c; layout(location=1) in vec4 a_r; uniform float u_ring,u_long,u_fall,u_dot; uniform float u_all; out vec2 v_c; out float v_q; ${WIDE}
 void main(){ v_c=a_c; float life=.10+.16*a_r.z,b=a_r.x*1.05-.03,k=(u_t-b)/life; v_q=k; if(k<0.||k>1.||b<.01||b>.86){ gl_Position=vec4(2.); return; } float sec=k*life*u_all; float s0=ss(0.,.22,b)*TAU; float an=a_r.y*TAU; if(b<.2) an=PI*.5-s0-a_r.y*.5; float H=u_size.y*.5; vec2 dir=vec2(cos(an),-sin(an)),tg=vec2(-dir.y,dir.x)*-1.; float R=wide(b)*H; vec2 v=(tg*(.9+1.6*a_r.w)+dir*(.15+.7*fract(a_r.w*7.)))*H; float dr=(1.-exp(-sec*3.))/3.; vec2 q=u_o+dir*R+v*dr+vec2(0.,1.3*H*sec*sec*u_fall),vel=v*exp(-sec*3.)+vec2(0.,2.6*H*sec*u_fall); float L=length(vel); vec2 u=vel/max(L,1.),n=vec2(-u.y,u.x); float s=(1.1+1.5*a_r.w)*u_unit*u_dot; q+=u*a_c.x*(s+L*.018*u_long)+n*a_c.y*s; gl_Position=vec4((q/u_size*2.-1.)*vec2(1.,-1.),0.,1.); }`;
@@ -59,7 +60,7 @@ export default define({
         tools.spark(u);
         bits.draw();
       }
-      return { bloom: 0.42 * sat((1 - t) * 8) };
+      return { bloom: (base.u_dark ? 0.42 : 0.14) * sat((1 - t) * 8) };
     };
   },
 });
