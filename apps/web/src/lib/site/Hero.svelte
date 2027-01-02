@@ -53,8 +53,13 @@
   let share = 1; // how much of the full size it is drawn in. a machine that can't keep up gets less
 
   function measure() {
-    for (const l of letters) l.el.style.transform = "";
+    for (const l of letters) l.el.style.transform = l.el.style.left = l.el.style.top = "";
     const o = box.getBoundingClientRect();
+    // the browser draws each of them from a whole dot on. here they also stand on one, so the liquid's picture of them is the same to the dot
+    const dot = devicePixelRatio % 1 ? 1 / devicePixelRatio : 1;
+    const off = (v: number) => Math.round(v / dot) * dot - v;
+    const at = letters.map((l) => l.el.getBoundingClientRect());
+    letters.forEach((l, i) => ((l.el.style.left = `${off(at[i]!.left - o.left)}px`), (l.el.style.top = `${off(at[i]!.top - o.top)}px`)));
     for (const l of letters) {
       const r = l.el.getBoundingClientRect();
       l.x = r.left - o.left + r.width / 2;
@@ -64,8 +69,14 @@
     if (hot) {
       const h = head.getBoundingClientRect();
       const em = parseFloat(getComputedStyle(head).fontSize);
-      for (const l of letters) l.oy = drop(em);
-      hot.resize(o.width, Math.min(o.height, h.bottom - o.top + em * 0.9), em, Math.min(devicePixelRatio, 2) * share);
+      // the line the letters stand on, asked from the browser, because each one rounds it in its own way
+      const foot = document.createElement("b");
+      foot.style.cssText = "display:inline-block;width:0;height:0";
+      letters[0]!.el.append(foot);
+      const low = foot.getBoundingClientRect().bottom - o.top - letters[0]!.y;
+      foot.remove();
+      for (const l of letters) l.oy = low;
+      hot.resize(o.width, Math.min(o.height, h.bottom - o.top + em * 0.9), em, Math.min(devicePixelRatio, o.width < 600 ? 3 : 2) * share);
     }
     // measured where it lands, not where it happens to be on the way down
     const was = thing.style.transform;
@@ -80,8 +91,6 @@
     for (const l of letters) put(l);
     wake();
   }
-  // from the middle of a line down to where its letters stand, in letter heights
-  let drop = (em: number) => em * 0.3;
   const put = (l: Letter) => {
     l.el.style.transform = `translate(${l.dx.toFixed(2)}px,${l.dy.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad)`;
   };
@@ -258,11 +267,6 @@
     if (calm()) return;
     await document.fonts.ready;
     await turn(() => {}, () => near(1)); // a quiet moment
-    const c = document.createElement("canvas").getContext("2d")!;
-    c.font = `300 1000px ${getComputedStyle(head).fontFamily}`;
-    const m = c.measureText("x");
-    // the browser puts its lines on whole pixels
-    drop = (em) => (Math.round((m.fontBoundingBoxAscent * em) / 1000) - Math.round((m.fontBoundingBoxDescent * em) / 1000)) / 2;
     hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp", () => near(1)).catch(() => null);
     measure();
   }
@@ -418,6 +422,7 @@
     white-space: nowrap;
   }
   h1 i {
+    position: relative;
     display: inline-block;
     font-style: normal;
     will-change: transform;
