@@ -253,7 +253,7 @@ def tide(dark):
     wire(m0, c.outputs['Fac'], x.inputs[0]); wire(m0, day, x.inputs[6]); wire(m0, nig, x.inputs[7]); bump(m0, gr, .55, .012); wet = attr(m0, 'wet'); soaked = node(m0, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); wire(m0, wet.outputs['Fac'], soaked.inputs[0]); wire(m0, x.outputs[2], soaked.inputs[6]); soaked.inputs[7].default_value = rgba('#d8cdbd'); wire(m0, soaked.outputs[2], body(m0).inputs['Base Color']); rr = node(m0, 'ShaderNodeMapRange'); wire(m0, wet.outputs['Fac'], rr.inputs[0]); rr.inputs[3].default_value = .95; rr.inputs[4].default_value = .32; wire(m0, rr.outputs[0], body(m0).inputs['Roughness'])
     sand = thing('sand', np.stack([X, Y, ground], -1), F, m0, night=0 * X, wet=0 * X, pale=0 * X)
     # clear water. light goes through it, tinted, or it would stand in a black shadow
-    sea = mat('sea', '#ffffff', .07, **{'Transmission Weight': 1., 'IOR': 1.33}); out = sea.node_tree.nodes['Material Output']; path = node(sea, 'ShaderNodeLightPath'); clear = node(sea, 'ShaderNodeBsdfTransparent', Color=rgba('#b4e8ec')); both = node(sea, 'ShaderNodeMixShader'); wire(sea, path.outputs['Is Shadow Ray'], both.inputs[0]); wire(sea, body(sea).outputs[0], both.inputs[1]); wire(sea, clear.outputs[0], both.inputs[2])
+    sea = mat('sea', '#ffffff', .15, **{'Transmission Weight': 1., 'IOR': 1.33}); out = sea.node_tree.nodes['Material Output']; path = node(sea, 'ShaderNodeLightPath'); clear = node(sea, 'ShaderNodeBsdfTransparent', Color=rgba('#b4e8ec')); both = node(sea, 'ShaderNodeMixShader'); wire(sea, path.outputs['Is Shadow Ray'], both.inputs[0]); wire(sea, body(sea).outputs[0], both.inputs[1]); wire(sea, clear.outputs[0], both.inputs[2])
     fo = attr(sea, 'foam'); white = node(sea, 'ShaderNodeBsdfPrincipled'); white.inputs['Base Color'].default_value = rgba('#ffffff'); white.inputs['Roughness'].default_value = .7; white.inputs['Subsurface Weight'].default_value = .3; white.inputs['Subsurface Radius'].default_value = (.05, .06, .06); last = node(sea, 'ShaderNodeMixShader'); wire(sea, fo.outputs['Fac'], last.inputs[0]); wire(sea, both.outputs[0], last.inputs[1]); wire(sea, white.outputs[0], last.inputs[2]); wire(sea, last.outputs[0], out.inputs['Surface'])
     soak = node(sea, 'ShaderNodeVolumeAbsorption', Color=rgba('#2a9fb4' if dark else '#22b6d0'), Density=4.2 if dark else 3.2); wire(sea, soak.outputs[0], out.inputs['Volume'])
     k = len(X); flip = F[:, ::-1] + k; i = np.arange(k).reshape(ny, nx); edge = np.r_[i[0], i[1:, -1], i[-1, -2::-1], i[-2:0, 0]]; nxt = np.roll(edge, -1); skirt = np.stack([edge + k, nxt + k, nxt, edge], -1)
@@ -264,8 +264,8 @@ def tide(dark):
     # clouds of chance, as large and as small as you like, that repeat every 8
     f = np.hypot(*np.meshgrid(np.fft.fftfreq(1024, 1 / 1024), np.fft.fftfreq(1024, 1 / 1024))); cloud = np.fft.ifft2(np.fft.fft2(rng.normal(size=(1024, 1024))) * np.where(f < 6, 0, np.maximum(f, 1) ** -1.75)).real; cloud /= cloud.std(); cloud = np.pad(cloud, ((0, 2), (0, 2)), 'wrap')
     from scipy.ndimage import gaussian_filter
-    calm = gaussian_filter(cloud, 7); calm /= calm.std()
-    chance = lambda x, y, k=1., of=cloud, soft=False: map_coordinates(of, np.mod(np.array(np.broadcast_arrays(y, x)) * k * 128., 1024), order=3 if soft or of is calm else 1)
+    calm = gaussian_filter(cloud[:1024, :1024], 7, mode='wrap'); calm /= calm.std()
+    chance = lambda x, y, k=1., of=cloud, soft=False: map_coordinates(of[:1024, :1024], np.mod(np.array(np.broadcast_arrays(y, x)) * k * 128., 1024), order=3 if soft or of is calm else 1, mode='grid-wrap')
     # bubbles lie in nets, fine in one place and coarse in another
     pts = rng.uniform((-2.4, -.3), (2.4, 3.2), (26000, 2)); size = .050 + .030 * np.clip(chance(pts[:, 0], pts[:, 1], .5), -1, 1.6) + .035 * ss(.3, 1.4, pts[:, 1]); keep, grid = [], {}
     for p, s_ in zip(pts, size):
@@ -275,8 +275,9 @@ def tide(dark):
     def put(t):
         reach = -1.5 + 3.05 * abs(t * 2 - 1) ** 1.35; s = t * 2.45          # it turns round without standing still
         edge_ = wave(X, s) + .050 * chance(X + 3, .3 * s + 1, .8, soft=True) + .007 * chance(X + 1, .5 * s, 2.6, soft=True); d = -Y - reach - edge_            # how far behind the front. it runs out in lobes
-        deep = ss(0, .75, d) * .085 + rim(d / .05) * .016; swell = .008 * np.sin(d * 13 - s * 6 + 1.6 * chance(X, Y * .4, .5, calm)) * ss(.15, .7, d) + .0032 * chance(X + s * .2, Y - s * .5, 1.5, calm) * ss(.05, .4, d)
-        high = np.where(d > 0, deep + swell, 0) * ss(0, .04, inside); top = ground + high
+        far = d + (edge_ - wave(X, s)) * ss(.04, .35, d)          # the torn front does not carry on into the calm water
+        deep = ss(0, .75, far) * .085 + rim(d / .05) * .016; swell = .008 * np.sin(far * 13 - s * 6 + 1.6 * chance(X, Y * .4, .5, calm)) * ss(.15, .7, d) + .0016 * chance(X + s * .2, Y - s * .5, 1.5, calm) * ss(.05, .4, d)
+        high = np.where(d > 0, deep + swell, 0) * ss(0, .04, inside); top = ground + high + (.214 - .05 * ss(.11, 0, inside) - ground) * ss(.02, .45, far)          # thin water follows the sand, deep water lies flat
         bx, by = X + .030 * chance(X, d, 1.3), d * (1.25 - .2 * ss(0, .8, d)) + .030 * chance(X + 4, d + 2, 1.3); near, _ = nets.query(np.stack([bx, by], -1), k=4); wall = -np.log(np.exp(-near[:, 1:] / .010).sum(1)) * .010 - near[:, 0]
         # much of it at the front, then torn into patches and streaks with clear water between
         torn = chance(X * 1.15 + 2, d * .7 + 5, .62); much = np.clip(1.15 * np.exp(-np.maximum(d, 0) / .10) + .80 * np.exp(-np.maximum(d, 0) / .62) * ss(-.7, 1.0, torn) * 1.25 - .14 * ss(.5, 1, d), 0, 1)
