@@ -162,11 +162,15 @@ async function copy(w, h) {
       const img = swap(el, (n) => n !== "width" && n !== "height");
       if (!el.style.width) img.style.width = `${el.offsetWidth || b.width}px`;
       if (!el.style.height) img.style.height = `${el.offsetHeight || b.height}px`;
+      let ok = false;
       if (b.bottom > 0 && b.top < h && el.width && el.height)
         try {
           later(img, new Promise((r) => el.toBlob(r)));
           prints.set(el, print(el));
+          ok = true;
         } catch {}
+      // a picture with nothing in it is drawn as an empty box
+      if (!ok) img.style.visibility = "hidden";
       return img;
     }
     if (tag === "VIDEO") {
