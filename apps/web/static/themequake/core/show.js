@@ -146,13 +146,16 @@ let next = null;
 let timer = 0;
 // a page that is being scrolled is left alone: no picture of it, nothing set up. that waits until a hand moves over it again
 let hands = true, wanted = false;
+// the one that is next is the one under the hand, and not just the one on the button
+let meant = false, worn = null;
 const idle = () => !now && hands && !document.hidden;
 const later = (ms = 220) => {
   clearTimeout(timer);
   wanted = true;
   timer = setTimeout(() => held() ? now || later(300) : idle() && (window.requestIdleCallback || ((f) => f()))(() => {
     if (!idle() || !next) return;
-    if (held()) return later(300);
+    // what can be seen goes before a picture of the page for a button that nobody is near
+    if (held() || (walking && !meant)) return later(300);
     wanted = false;
     ahead(origin(null));
   }, { timeout: 900 }), ms);
@@ -160,13 +163,13 @@ const later = (ms = 220) => {
 const ahead = (from) => shoot(!fresh(), false).then((p) => prepare(next.fx, next.opts, p, from, !isDark())).then((d) => d.warm(() => !idle() || d.dead)).then((d) => idle() && !d.dead && d.steady()).catch(() => {});
 
 // effects somebody may press soon, got ready one at a time in quiet moments: files, shaders, and a few moments drawn on a page the size of a stamp
-let line = [], walking = false, rolled = 0;
+let line = [], doing = null, walking = false, rolled = 0;
 const quiet = () => !now && !busy && !held() && !document.hidden && performance.now() - rolled > 900;
 /** Gets these effects ready in quiet moments, first to last. A new list takes the place of the old one. */
 export function early(list) {
   listen();
-  // the one on the button always comes first
-  line = [next, ...list].filter((e, i, all) => e && !stage().hot.has(e.fx.id) && all.findIndex((o) => o?.fx === e.fx) === i);
+  // under the hand, then what is in sight, then the one on the button
+  line = [meant && next, ...list, next, worn].filter((e, i, all) => e && !stage().hot.has(e.fx.id) && all.findIndex((o) => o?.fx === e.fx) === i);
   if (!walking) (walking = true), walk().finally(() => ((walking = false), rest()));
 }
 // draws a few moments of an effect on a page the size of a stamp. that is when a graphics card gets its shaders ready for real
@@ -178,7 +181,7 @@ async function heat({ fx, opts }, stop, hurry) {
   // handing shaders over holds the page up for a moment, so not while it is moving
   if (stop()) return;
   k.dot ||= [235, 20].map((v) => picture(k.gl, new ImageData(new Uint8ClampedArray([v, v, v, 255]), 1, 1)));
-  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true, rank: hurry ? 0 : next?.fx === fx ? 2 : 3 });
+  const d = await scene(fx, opts, { tex: k.dot, rgb: [[0.92, 0.92, 0.92], [0.08, 0.08, 0.08]], w: 480, h: 300, dpr: 1, origin: [240, 150], toDark: !isDark(), words: [], loose: true, rank: hurry ? 0 : meant && next?.fx === fx ? 1 : 3 });
   await d.warm(stop, false, hurry);
   d.free();
 }
@@ -218,14 +221,14 @@ function rest() {
 async function walk() {
   while (line.length) {
     while (!quiet()) await new Promise((r) => setTimeout(r, 200));
-    const was = line, e = line.shift();
+    const was = line, e = (doing = line.shift());
     if (!e || stage().hot.has(e.fx.id)) continue;
     try {
-      // what the hand has just come to goes first, even half way through another one
-      const other = () => next && next.fx !== e.fx && line[0]?.fx === next.fx && !stage().hot.has(next.fx.id);
+      // something more urgent came first in line, even half way through this one
+      const other = () => line !== was && line[0] && line[0].fx !== e.fx && !stage().hot.has(line[0].fx.id);
       await heat(e, () => !quiet() || other());
-      // the shaders it has got so far stay ready, so it goes on from there
-      if (!stage().hot.has(e.fx.id) && !line.some((o) => o.fx === e.fx)) line.splice(other() ? 1 : line === was ? 0 : line.length, 0, e);
+      // the shaders it has got so far stay ready, so it goes on from there. a new list has it in it, if it is still wanted
+      if (!stage().hot.has(e.fx.id) && line === was) line.unshift(e);
     } catch (err) {
       // it says what is wrong when it is played
       stage().hot.add(e.fx.id);
@@ -418,7 +421,7 @@ function prepare(fx, opts, pics, origin, toDark) {
       p.then((d) => d.free(), () => {});
       ready.delete(old);
     }
-    ready.set(id, scene(fx, opts, { ...pics, origin, toDark, rank: now ? 0 : 2 }));
+    ready.set(id, scene(fx, opts, { ...pics, origin, toDark, rank: now ? 0 : meant ? 1 : 3 }));
   }
   return ready.get(id);
 }
@@ -644,8 +647,11 @@ export function define(fx) {
     return {
       fx,
       opts,
-      async warm() {
+      // hand: somebody is pointing at it. without that it is only the one on the button
+      async warm(hand = false) {
         const mine = (next = { fx, opts });
+        meant = hand;
+        if (!hand) worn = mine;
         listen();
         // tiles that slide past under a still pointer are not meant
         const landed = async () => {
@@ -653,11 +659,11 @@ export function define(fx) {
           return next === mine;
         };
         if (!(await landed())) return;
+        early([doing, ...line]);
         await Promise.all([files(fx), warmCapture()]);
         if (next !== mine) return;
         program(stage(), fx);
         later(60);
-        early(line);
       },
       play: (click) => run(fx, opts, click),
       turn: () => !!now && ((now.dir *= -1), true),

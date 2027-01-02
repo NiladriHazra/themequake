@@ -118,6 +118,23 @@ export function make(box, look, say, pick, fail, tell) {
     lens.innerHTML = `<svg width="0" height="0" aria-hidden="true"><filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${most}" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
     lens.style.cssText = `width:${w}px;height:${h}px;backdrop-filter:url(#${id})`;
   }
+  // whoever shows a picture of a leaf meanwhile leaves the word off it: only this browser knows what its letters look like
+  let lent = "";
+  function lend() {
+    if (shape.words !== "flap" || goal === null || !size() || lent === `${pic.width}x${pic.height}` || getComputedStyle(pic).backgroundImage === "none") return;
+    lent = `${pic.width}x${pic.height}`;
+    write();
+    const { width: w, height: h } = s.words, x = s.mid[0] - w / 2, y = s.mid[1] - h / 4;
+    to.clearRect(0, 0, pic.width, pic.height);
+    to.drawImage(s.words, 0, goal ? h / 2 : 0, w, h / 2, x, y, w, h / 2);
+    to.globalCompositeOperation = "source-in";
+    to.fillStyle = goal ? "rgb(242 237 222)" : "rgb(23 22 20)";
+    to.fillRect(0, 0, pic.width, pic.height);
+    // the gap between the two halves
+    to.globalCompositeOperation = "destination-out";
+    to.fillRect(x, s.mid[1] - 0.014 * s.unit, w, 0.028 * s.unit);
+    to.globalCompositeOperation = "source-over";
+  }
   const slide = () => {
     if (!ground) return;
     const u = box.clientHeight / 2, cell = ((shape.w - 0.11) / 3) * 2, go = Math.min(Math.abs(s.y), 6) * 0.045, big = s.press * 0.1;
@@ -209,7 +226,7 @@ export function make(box, look, say, pick, fail, tell) {
     last = now;
     const can = ready(look);
     if (can === null) return (gone = true), fail();
-    if (can === false || !size()) return void (frame = requestAnimationFrame(tick));
+    if (can === false || !size()) return lend(), void (frame = requestAnimationFrame(tick));
     write();
     grind();
     if (calm()) settle();

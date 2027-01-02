@@ -83,7 +83,7 @@ class Stage {
   }
   /** The pointer is over it: get its shaders ready so a click starts at once. */
   near(e: Entry) {
-    if (!this.running && !this.held && !calm()) e.fx().warm().catch(() => {});
+    if (!this.running && !this.held && !calm()) e.fx().warm(true).catch(() => {});
   }
   /** It is on screen, or no longer: what can be seen is got ready in quiet moments. */
   #sight = new Map<Seen, Entry>();

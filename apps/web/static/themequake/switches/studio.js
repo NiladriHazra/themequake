@@ -171,7 +171,7 @@ async function first(name, it) {
 }
 
 /** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. rank: its place in the queue. Even one that is on screen waits until the page holds still. */
-export function ready(name, rank = 1) {
+export function ready(name, rank = 3) {
   if (!open()) return null;
   if (!made.has(name)) made.set(name, { ok: null, rank: 9 });
   const it = made.get(name);

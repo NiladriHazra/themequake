@@ -279,10 +279,10 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     if (!vel || gl!.isContextLost()) return;
     for (const t of [vel, velB, way, wayB, p, pB, null]) t === undefined || (into(t), gl!.clearColor(0, 0, 0, 0), gl!.clear(gl!.COLOR_BUFFER_BIT));
   }
-  await compiled(gl, { rank: 1 });
+  await compiled(gl, { rank: 2 });
   // everything is drawn once very small and stone cold, so the first touch has nothing left to get ready
   resize(64, 64, 20, 1);
-  await gently(gl, () => (heat(8, 8, 9, 9, { hot: 0 }), draw(0.016, 0, false)), { rank: 1 });
+  await gently(gl, () => (heat(8, 8, 9, 9, { hot: 0 }), draw(0.016, 0, false)), { rank: 2 });
   out();
   size = [0, 0];
   return { heat, draw, resize, out, free: () => gl.getExtension("WEBGL_lose_context")?.loseContext() };

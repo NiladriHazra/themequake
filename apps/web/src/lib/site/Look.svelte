@@ -7,7 +7,7 @@
 
 <article class:small>
   {#key night}
-    <div class="tile" class:dark={night} class:photo={l.photo} class:still style:--still-day={still ? `url(/page/switches/${l.look}-day.webp)` : null} style:--still-night={still ? `url(/page/switches/${l.look}-night.webp)` : null} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
+    <div class="tile" class:dark={night} class:photo={l.photo} class:still style:--still={still ? `url(/page/switches/${l.look}-${night ? "night" : "day"}.webp)` : null} style:--switch-night={night ? 1 : 0} style:--day={l.day} style:--night={l.night} style:--switch-size={small ? `${l.small ?? 34}px` : `${l.size}cqw`}>
       {#if l.photo}<span class="pic"></span><span class="pic late"></span>{/if}
       {#if ready}<theme-switch look={l.look} within=".tile"></theme-switch>{/if}
     </div>
@@ -61,10 +61,7 @@
   }
   /* a picture of the switch, taken where it will stand, until the switch itself is drawn */
   .still :global(.tq-made:not([data-drawn]) canvas) {
-    background: var(--still-day) center / 100% 100% no-repeat;
-  }
-  .still:global(.dark) :global(.tq-made:not([data-drawn]) canvas) {
-    background-image: var(--still-night);
+    background: var(--still) center / 100% 100% no-repeat;
   }
   .pic {
     position: absolute;

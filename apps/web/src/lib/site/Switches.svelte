@@ -10,11 +10,6 @@
   let night = $state(false);
   let box: HTMLElement;
   onMount(() => {
-    // what they are drawn with is got ready in a quiet moment, long before anyone is down there
-    const early = setTimeout(async () => {
-      const made = await import("$themequake/switches/studio.js");
-      for (const l of looks.slice(0, 3)) made.ready(l.look, 4);
-    }, 2500);
     // they come in just before they are needed, each time as light or as dark as the page is by then
     const eye = new IntersectionObserver(async ([x]) => {
       if (!x!.isIntersecting) return;
@@ -23,7 +18,7 @@
       ready = true;
     }, { rootMargin: "600px" });
     eye.observe(box);
-    return () => (clearTimeout(early), eye.disconnect());
+    return () => eye.disconnect();
   });
 </script>
 

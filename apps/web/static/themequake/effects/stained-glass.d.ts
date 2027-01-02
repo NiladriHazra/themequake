@@ -6,9 +6,9 @@ declare const effect: Effect<{
   one?: string;
   /** Second glass. The colour of the panes beside those. A hex colour, #1450b8 as made. */
   two?: string;
-  /** Third glass. The colour of the middle and half of the round panes. A hex colour, #ffb52e as made. */
+  /** Third glass. The colour of the jewels and the middle. A hex colour, #ffb52e as made. */
   three?: string;
-  /** Pale glass. The colour of the other round panes. A hex colour, #f5e6c7 as made. */
+  /** Pale glass. The colour of the lightest panes. A hex colour, #f5e6c7 as made. */
   pale?: string;
   /** Strength. How strongly the glass colours your page. 0.2 to 1, 1 as made. */
   deep?: number;

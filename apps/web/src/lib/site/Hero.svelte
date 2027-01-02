@@ -200,7 +200,7 @@
   async function kindle() {
     if (calm()) return;
     await document.fonts.ready;
-    await turn(() => {}, 1); // a quiet moment
+    await turn(() => {}, 2); // a quiet moment
     const c = document.createElement("canvas").getContext("2d")!;
     c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");
