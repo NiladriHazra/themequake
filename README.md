@@ -92,11 +92,11 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
  <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pin-screen.js"><img src="apps/web/static/tiles/pin-screen.webp" alt="Pin Screen" /></a><br /><b>Pin Screen</b><br />Thousands of metal pins push through the page, catch the light, and sink under the other one.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/pour.js"><img src="apps/web/static/tiles/pour.webp" alt="Pour" /></a><br /><b>Pour</b><br />The new theme fills the page from below, with a surface that sloshes and settles.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hairline.js"><img src="apps/web/static/tiles/hairline.webp" alt="Hairline" /></a><br /><b>Hairline</b><br />One thin line of light crosses the page, and the theme has changed behind it.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/louvre.js"><img src="apps/web/static/tiles/louvre.webp" alt="Louvre" /></a><br /><b>Louvre</b><br />Thick slats turn in one wave, with the other theme on their backs and light running over their edges.</td>
  </tr>
  <tr>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hairline.js"><img src="apps/web/static/tiles/hairline.webp" alt="Hairline" /></a><br /><b>Hairline</b><br />One thin line of light crosses the page, and the theme has changed behind it.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/portal.js"><img src="apps/web/static/tiles/portal.webp" alt="Portal" /></a><br /><b>Portal</b><br />Draw a circle in the air with sparks. Step through to the other side.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/stained-glass.js"><img src="apps/web/static/tiles/stained-glass.webp" alt="Stained Glass" /></a><br /><b>Stained Glass</b><br />A rose window leads itself over the page, its panes light up one by one, and then clear one by one.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/combination.js"><img src="apps/web/static/tiles/combination.webp" alt="Combination" /></a><br /><b>Combination</b><br />The page turns in rings like a safe dial until every ring lines up.</td>
  </tr>
  <tr>
@@ -122,10 +122,9 @@ The [library README](apps/web/static/themequake/README.md#switches) has the rest
  <tr>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/heat-vision.js"><img src="apps/web/static/tiles/heat-vision.webp" alt="Heat Vision" /></a><br /><b>Heat Vision</b><br />You look at the page. The page catches fire.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/sentinel.js"><img src="apps/web/static/tiles/sentinel.webp" alt="Sentinel" /></a><br /><b>Sentinel</b><br />A shield leaves your switch and cuts the page on every bounce. Then it stops, turns from sun to moon, and the pieces let go.</td>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/louvre.js"><img src="apps/web/static/tiles/louvre.webp" alt="Louvre" /></a><br /><b>Louvre</b><br />Thick slats turn in one wave, with the other theme on their backs and light running over their edges.</td>
+<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/stained-glass.js"><img src="apps/web/static/tiles/stained-glass.webp" alt="Stained Glass" /></a><br /><b>Stained Glass</b><br />A rose window leads itself over the page, its panes light up one by one, and then clear one by one.</td>
  </tr>
  <tr>
-<td width="33%" valign="top"><a href="apps/web/static/themequake/effects/fetch.js"><img src="apps/web/static/tiles/fetch.webp" alt="Zoomies" /></a><br /><b>Zoomies</b><br />A puppy you never see tears round your page, and the other theme wells up from every paw print until they meet.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/hyperjump.js"><img src="apps/web/static/tiles/hyperjump.webp" alt="Hyperjump" /></a><br /><b>Hyperjump</b><br />Punch it. Every letter stretches into a line of starlight, and the stars shrink back into the other page.</td>
 <td width="33%" valign="top"><a href="apps/web/static/themequake/effects/block-drop.js"><img src="apps/web/static/tiles/block-drop.webp" alt="Block Drop" /></a><br /><b>Block Drop</b><br />The other page falls in pieces, and every piece knows its place. Fill a row and it is the page.</td>
  </tr>

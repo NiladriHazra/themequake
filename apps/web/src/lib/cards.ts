@@ -2,16 +2,16 @@
 // or two of them where the way back has another one,
 // film: how many seconds its film takes one way, or false while it has none. the others still show the small page they were filmed over
 export const cards: Record<string, { at: number | [number, number]; film: false | number }> = {
-  hammerfall: { at: 0.4, film: false },
+  hammerfall: { at: 0.4, film: 2.4 },
   tide: { at: 0.2155, film: false },
   "event-horizon": { at: 0.42, film: false },
-  poster: { at: 0.45, film: false },
+  poster: { at: 0.42, film: false },
   "paper-plane": { at: 0.56, film: false },
   "page-turner": { at: 38 / 108, film: 1.8 },
   kintsugi: { at: 0.5, film: false },
-  origami: { at: 0.36, film: false },
+  origami: { at: 0.32, film: false },
   "power-cycle": { at: [0.3, 0.513], film: false },
-  aperture: { at: [0.18, 0.82], film: false },
+  aperture: { at: 0.8, film: false },
   zip: { at: 0.34, film: false },
 };
 /** The moment in the picture of an effect. back: on the way from dark to light. */

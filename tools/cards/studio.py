@@ -194,6 +194,8 @@ def page_turner(dark):
             k = ss(0, 1, t / .94) ; far = mix(1.86, -3.6, k); reshape(o, curl(X, Y, far, R, ang, z) + (np.array([-1.2, .95, 1.2]) * ss(.62, 1, k) * 3.4)); o.hide_render = bool(k >= 1)
     return put, ('#d8d2c6', '#1a1815')
 def kintsugi(dark):
+    for o in bpy.data.objects:
+        if o.data == KEY: o.location = (-3.0, 5.4, 14.0); o.rotation_euler = (-Vector(o.location)).to_track_quat('-Z', 'Y').to_euler()
     look(38, 0, 5.2, (0, .0, .52)); rng = np.random.default_rng(5); n, m = 1500, 700
     # the line of half a bowl, outside up and inside down again
     R = 1.30; th = np.linspace(.0, 1, 200); base = [(0, .10), (.40, .10), (.42, .0), (.50, .0), (.53, .09)]; side = [(.53 + (R - .53) * math.sin(k * math.pi / 2) ** .92, .09 + 1.02 * (1 - math.cos(k * math.pi / 2)) ** .86 + .02 * k) for k in np.linspace(.03, 1, 60)]
@@ -230,7 +232,10 @@ def kintsugi(dark):
     c = attr(m0, 'night'); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba('#f0e9da'), rgba('#20242d'); wire(m0, c.outputs['Fac'], x.inputs[0]); sp = noise(m0, 55, 2); dots = ramp(m0, sp, (.68, '#ffffff'), (.72, '#b9ab94')); y = node(m0, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); y.inputs[0].default_value = .55; wire(m0, x.outputs[2], y.inputs[6]); wire(m0, dots, y.inputs[7]); wire(m0, y.outputs[2], body(m0).inputs['Base Color'])
     g = attr(m0, 'gold'); out = m0.node_tree.nodes['Material Output']; both = node(m0, 'ShaderNodeMixShader'); shine = node(m0, 'ShaderNodeBsdfPrincipled'); shine.inputs['Base Color'].default_value = rgba('#f2b44c'); shine.inputs['Metallic'].default_value = 1; shine.inputs['Roughness'].default_value = .17
     bm = node(m0, 'ShaderNodeBump', Strength=.3, Distance=.012); wire(m0, noise(m0, 24, 3), bm.inputs['Height']); wire(m0, bm.outputs[0], shine.inputs['Normal']); wire(m0, g.outputs['Fac'], both.inputs[0]); wire(m0, body(m0).outputs[0], both.inputs[1]); wire(m0, shine.outputs[0], both.inputs[2]); wire(m0, both.outputs[0], out.inputs['Surface'])
-    o = thing('bowl', P, F, m0, night=0 * gap, gold=0 * gap); o.data.calc_loop_triangles(); N = np.empty(len(P) * 3, np.float32); o.data.vertices.foreach_get('normal', N); N = N.reshape(-1, 3); o.rotation_euler = (0, 0, .5)
+    # outside the glaze is satin, or it would mirror the wall and look like glass
+    outer = np.repeat((np.arange(m) < np.argmax(z) - 4).astype(float), n); oa = attr(m0, 'outer')
+    for name, p_, q_ in (('Coat Weight', .8, .0), ('Specular IOR Level', .5, .10), ('Roughness', .2, .5)): mr = node(m0, 'ShaderNodeMapRange'); wire(m0, oa.outputs['Fac'], mr.inputs[0]); mr.inputs[3].default_value = p_; mr.inputs[4].default_value = q_; wire(m0, mr.outputs[0], body(m0).inputs[name])
+    o = thing('bowl', P, F, m0, night=0 * gap, gold=0 * gap, outer=outer); o.data.calc_loop_triangles(); N = np.empty(len(P) * 3, np.float32); o.data.vertices.foreach_get('normal', N); N = N.reshape(-1, 3); o.rotation_euler = (0, 0, .5)
     def put(t):
         run = ss(0, .03, (ss(0, .62, t) * 1.15 - way)); gone = ss(.80, 1, t); w = .024 * own * run * (1 - gone); line = np.clip((w - gap) / .007, 0, 1) * (w > .001); rise = np.sqrt(np.clip(1 - (gap / np.maximum(w, 1e-4)) ** 2, 0, 1)) * .017 * run * (1 - gone)
         on = ss(0, .16, ss(.16, .86, t) * 1.2 - mine[I[:, 0]] - .02); reshape(o, P + N * rise[:, None], night=1 - on if dark else on, gold=line)
@@ -243,14 +248,14 @@ def tide(dark):
     thing('dish', np.stack([np.outer(pr[:, 0], np.cos(an)), np.outer(pr[:, 0], np.sin(an)), np.repeat(pr[:, 1:], 300, 1)], -1).reshape(-1, 3), np.stack([ii[:-1], np.roll(ii[:-1], -1, 1), np.roll(ii[1:], -1, 1), ii[1:]], -1).reshape(-1, 4), pot); rng = np.random.default_rng(3); rim = lambda e: np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1))
     qx, qy = np.abs(X) - w / 2 + r, np.abs(Y) - h / 2 + r; inside = -(np.minimum(np.maximum(qx, qy), 0) + np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - r)
     lines = np.sin((Y * 1.0 + .10 * np.sin(X * 1.7 + .6) + .05 * np.sin(X * 3.9 + Y * 2)) * 46) * .5 + .5; ground = .20 - .07 * ss(.25, 0, inside) + .014 * lines ** 1.6 * ss(.05, .16, inside)
-    m0 = mat('sand', CREAM, .95); c = attr(m0, 'night'); gr = noise(m0, 260, 2); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); day = ramp(m0, gr, (.3, '#cdb48c'), (.5, '#ecd9b6'), (.72, '#fff3da')); nig = ramp(m0, gr, (.3, '#1a2336'), (.55, '#2b374e'), (.75, '#62718c'))
-    pale = node(m0, 'ShaderNodeMix', data_type='RGBA'); wire(m0, attr(m0, 'pale').outputs['Fac'], pale.inputs[0]); wire(m0, day, pale.inputs[6]); wire(m0, ramp(m0, gr, (.3, '#dcdcd6'), (.5, '#f4f4ee'), (.72, '#ffffff')), pale.inputs[7]); day = pale.outputs[2]          # by night it is paler, but only under water
+    m0 = mat('sand', CREAM, .95); c = attr(m0, 'night'); gr = noise(m0, 260, 2); x = node(m0, 'ShaderNodeMix', data_type='RGBA'); day = ramp(m0, gr, (.3, '#cdb48c'), (.5, '#ecd9b6'), (.72, '#fff3da')); nig = ramp(m0, gr, (.3, '#1b1f27'), (.55, '#2c323c'), (.75, '#626a76'))
+    pale = node(m0, 'ShaderNodeMix', data_type='RGBA'); wire(m0, attr(m0, 'pale').outputs['Fac'], pale.inputs[0]); wire(m0, day, pale.inputs[6]); wire(m0, ramp(m0, gr, (.3, '#a9aba3'), (.5, '#c6c7be'), (.72, '#dcdcd2')), pale.inputs[7]); day = pale.outputs[2]          # by night it is paler, but only under water
     wire(m0, c.outputs['Fac'], x.inputs[0]); wire(m0, day, x.inputs[6]); wire(m0, nig, x.inputs[7]); bump(m0, gr, .55, .012); wet = attr(m0, 'wet'); soaked = node(m0, 'ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); wire(m0, wet.outputs['Fac'], soaked.inputs[0]); wire(m0, x.outputs[2], soaked.inputs[6]); soaked.inputs[7].default_value = rgba('#d8cdbd'); wire(m0, soaked.outputs[2], body(m0).inputs['Base Color']); rr = node(m0, 'ShaderNodeMapRange'); wire(m0, wet.outputs['Fac'], rr.inputs[0]); rr.inputs[3].default_value = .95; rr.inputs[4].default_value = .32; wire(m0, rr.outputs[0], body(m0).inputs['Roughness'])
     sand = thing('sand', np.stack([X, Y, ground], -1), F, m0, night=0 * X, wet=0 * X, pale=0 * X)
     # clear water. light goes through it, tinted, or it would stand in a black shadow
     sea = mat('sea', '#ffffff', .07, **{'Transmission Weight': 1., 'IOR': 1.33}); out = sea.node_tree.nodes['Material Output']; path = node(sea, 'ShaderNodeLightPath'); clear = node(sea, 'ShaderNodeBsdfTransparent', Color=rgba('#b4e8ec')); both = node(sea, 'ShaderNodeMixShader'); wire(sea, path.outputs['Is Shadow Ray'], both.inputs[0]); wire(sea, body(sea).outputs[0], both.inputs[1]); wire(sea, clear.outputs[0], both.inputs[2])
     fo = attr(sea, 'foam'); white = node(sea, 'ShaderNodeBsdfPrincipled'); white.inputs['Base Color'].default_value = rgba('#ffffff'); white.inputs['Roughness'].default_value = .7; white.inputs['Subsurface Weight'].default_value = .3; white.inputs['Subsurface Radius'].default_value = (.05, .06, .06); last = node(sea, 'ShaderNodeMixShader'); wire(sea, fo.outputs['Fac'], last.inputs[0]); wire(sea, both.outputs[0], last.inputs[1]); wire(sea, white.outputs[0], last.inputs[2]); wire(sea, last.outputs[0], out.inputs['Surface'])
-    soak = node(sea, 'ShaderNodeVolumeAbsorption', Color=rgba('#52d2ea' if dark else '#22b6d0'), Density=1.9 if dark else 3.2); wire(sea, soak.outputs[0], out.inputs['Volume'])
+    soak = node(sea, 'ShaderNodeVolumeAbsorption', Color=rgba('#2a9fb4' if dark else '#22b6d0'), Density=4.2 if dark else 3.2); wire(sea, soak.outputs[0], out.inputs['Volume'])
     k = len(X); flip = F[:, ::-1] + k; i = np.arange(k).reshape(ny, nx); edge = np.r_[i[0], i[1:, -1], i[-1, -2::-1], i[-2:0, 0]]; nxt = np.roll(edge, -1); skirt = np.stack([edge + k, nxt + k, nxt, edge], -1)
     water = thing('water', np.zeros((2 * k, 3)), np.vstack([F, flip, skirt]), sea, foam=np.zeros(2 * k))
     wave = lambda x, s: .11 * np.sin(x * 1.9 + s) + .05 * np.sin(x * 4.3 - s * 1.7) + .022 * np.sin(x * 9.1 + s * 2.3)
@@ -299,18 +304,20 @@ def origami(dark):
         p = half(half(uv, u0 + i * a, 1), u0 + (i + 1) * a, -1) if i else half(uv, u0 + a, -1)
         if len(p) < 3: continue
         F.append(list(range(len(V), len(V) + len(p)))); V += p.tolist(); strips += [i] * len(p)
-    V, strips = np.array(V), np.array(strips); m = mat('paper', one, .62); c = attr(m, 'night'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(one), rgba(two); wire(m, c.outputs['Fac'], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 120, 4), .10, .004)
-    o = thing('page', np.zeros((len(V), 3)), F, m, smooth=False, night=np.zeros(len(V))); v = o.modifiers.new('s', 'SOLIDIFY'); v.thickness = .014; v.offset = 0; v.use_even_offset = False
+    V, strips = np.array(V), np.array(strips); m = mat('paper', one, .62); c, along = attr(m, 'night'), attr(m, 'along'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(one), rgba(two)
+    # the other theme slides out of the crease, with a clean edge
+    k_ = node(m, 'ShaderNodeMath', operation='SUBTRACT'); wire(m, c.outputs['Fac'], k_.inputs[0]); wire(m, along.outputs['Fac'], k_.inputs[1]); st_ = node(m, 'ShaderNodeMapRange'); st_.inputs[1].default_value = 0; st_.inputs[2].default_value = .012; wire(m, k_.outputs[0], st_.inputs[0]); wire(m, st_.outputs[0], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 120, 4), .10, .004)
+    o = thing('page', np.zeros((len(V), 3)), F, m, smooth=False, night=np.zeros(len(V)), along=(V[:, 0] - (u0 + strips * a)) / a); v = o.modifiers.new('s', 'SOLIDIFY'); v.thickness = .014; v.offset = 0; v.use_even_offset = False
     order = 1 - (np.arange(n // 2) + .5) / (n // 2)
     def put(t):
         shut = ss(order * .36, order * .36 + .24, t); open_ = ss(.50 + order * .26, .74 + order * .26, t); th = np.repeat(shut * (1 - open_) * math.radians(54), 2); at = np.r_[0, np.cumsum(a * np.cos(th))]; at = at - at[-1] / 2
         r = V[:, 0] - (u0 + strips * a); up = strips % 2 == 0; U = at[strips] + r * np.cos(th[strips]); z = np.where(up, r, a - r) * np.sin(th[strips]); W_ = V[:, 1]
-        P = np.stack([U * ca - W_ * sa, U * sa + W_ * ca, z + .03], -1); far_ = np.repeat(ss(.06, .42, shut), 2)[strips]; near_ = np.repeat(ss(.1, .65, open_), 2)[strips]; reshape(o, P, night=np.where(up, near_, far_))
+        P = np.stack([U * ca - W_ * sa, U * sa + W_ * ca, z + .03], -1); far_ = np.repeat(ss(.06, .42, shut), 2)[strips]; near_ = np.repeat(ss(.1, .65, open_), 2)[strips]; reshape(o, P, night=np.where(up, near_, far_) * 1.05 - .02)
     return put, ('#e3cfc6', '#1a1716')
 def soft_box(w, h, d, r, m, name='box', k=.5):
     o = plate(name, outline(w, h, r, 20), 0, d, m, min(d, r) * k, seg=8); return o
 def power_cycle(dark):
-    look(8, -13, 5.4, (0, -.03, .5)); shell = mat('shell', '#efe8da', .32, coat=.5, coat_rough=.15); black = mat('black', '#0f1012', .28, coat=.6); hot = mat('hot', '#e2622b', .35, coat=.6); steel = mat('steel', '#c9ccd1', .2, 1)
+    look(8, -13, 5.4, (0, -.03, .5)); shell = mat('shell', '#efe8da', .32, coat=.5, coat_rough=.15); black = mat('black', '#0f1012', .28, coat=.6); hot = mat('hot', '#e2622b', .35, coat=.6); steel = mat('steel', '#c9ccd1', .2, 1); GLIDE.append((shell, '#efe8da', '#3a3d44'))
     box_ = soft_box(2.75, 2.15, 1.0, .42, shell, 'set', .45); face = part('bezel', outline(1.98, 1.62, .34, 20), .96, 1.035, black, .03, (-.24, 0))
     # the glass bulges. what it shows is light of its own
     w, h = 1.76, 1.40; X, Y, F = sheet(w, h, .28, 220, 180); bulge = 1.03 + .13 * (1 - (X / w * 2) ** 2 * .55 - (Y / h * 2) ** 2 * .45); tube = mat('tube', '#08090b', .12, coat=1, coat_rough=.02); e = attr(tube, 'e'); wire(tube, ramp(tube, e.outputs['Fac'], (0, '#000000'), (.16, '#a33a10'), (.42, '#ff9a4a'), (.8, '#fff1dc')), body(tube).inputs['Emission Color']); p = node(tube, 'ShaderNodeMath', operation='MULTIPLY'); p.inputs[1].default_value = 3.2; wire(tube, e.outputs['Fac'], p.inputs[0]); wire(tube, p.outputs[0], body(tube).inputs['Emission Strength'])
@@ -323,11 +330,11 @@ def power_cycle(dark):
         if dark: t = float(np.interp(t, (0, .14, .80, 1), (1, .56, .10, 0)))
         hh = mix(1.0, .010, ss(.10, .30, t)); ww = mix(1.0, .0, ss(.30, .46, t) ** 1.5); on = 1 - ss(.44, .56, t); u, v = np.abs(X / w * 2), np.abs(Y / h * 2)
         core = ss(hh + .03, hh, v) * ss(ww + .02, ww - .02, u) if ww > 0 else 0 * X; lit = mix(.80, 1.5, ss(.1, .3, t)); flat = core * lit * (1 - .25 * (u ** 2 + v ** 2) * (hh > .5)); halo = np.exp(-np.maximum(v - hh, 0) / mix(.02, .13, ss(.1, .3, t))) * np.exp(-np.maximum(u - ww, 0) / .12) * .42 * ss(.02, .2, t)
-        show = (np.maximum(flat, halo)) * on; warm = ss(.60, .95, t) * .028
+        pinch = ss(.16, .30, t); mid = np.exp(-(u / .30) ** 2); show = np.maximum(flat * (1 - .38 * pinch + .95 * pinch * mid), np.exp(-np.maximum(v - hh, 0) / (.02 + .11 * pinch * (.45 + 1.1 * mid))) * np.exp(-np.maximum(u - ww, 0) / .12) * (.30 + .42 * mid) * ss(.02, .2, t)) * on; warm = ss(.60, .95, t) * .028
         reshape(glass, np.stack([X - .24, Y, bulge], -1), e=np.maximum(show, warm))
     return put, ('#d3d8cd', '#161815')
 def aperture(dark):
-    look(16, 12, 5.0, (0, 0, .25)); n = 9; alloy = mat('alloy', '#c4c7cc', .24, 1); black = mat('anodised', '#1b1c1f', .38, .6, coat=.25); blade = mat('blade', '#5d626b', .30, 1); bump(blade, noise(blade, 40, 2), .03); ink = mat('ink', '#f3ede0', .6); hot = mat('hot', '#e2622b', .5)
+    look(16, 12, 5.0, (0, 0, .25)); n = 9; alloy = mat('alloy', '#c4c7cc', .24, 1); black = mat('anodised', '#1b1c1f', .38, .6, coat=.25); blade = mat('blade', '#5d626b', .30, 1); cut_ = attr(blade, 'cut'); cx = node(blade, 'ShaderNodeMix', data_type='RGBA'); cx.inputs[6].default_value, cx.inputs[7].default_value = rgba('#5d626b'), rgba('#d3d8e0'); wire(blade, cut_.outputs['Fac'], cx.inputs[0]); wire(blade, cx.outputs[2], body(blade).inputs['Base Color']); wire(blade, ramp(blade, cut_.outputs['Fac'], (0, '#000000'), (1, '#8f98a8')), body(blade).inputs['Emission Color']); body(blade).inputs['Emission Strength'].default_value = .28; bump(blade, noise(blade, 40, 2), .03); ink = mat('ink', '#f3ede0', .6); hot = mat('hot', '#e2622b', .5)
     def lathe(name, pr, m, teeth=0, deep=0., lo=0, hi=0):
         pr = np.array(pr); k = len(pr); an = np.linspace(0, math.tau, 720, endpoint=False); rr = np.repeat(pr[:, :1], 720, 1)
         if teeth: rr[lo:hi] -= deep * (np.cos(an * teeth) > .0)
@@ -342,9 +349,9 @@ def aperture(dark):
     rr = np.linspace(0, 1, 60); an = np.linspace(0, math.tau, 180, endpoint=False); ii = np.arange(60 * 180).reshape(60, 180); eye = mat('eye', CREAM, .25, coat=1, coat_rough=.02, **{'Emission Color': rgba('#ffd9a0')}); eyelight = body(eye).inputs['Emission Strength']; c = attr(eye, 'night'); x = node(eye, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba('#ffe9c4'), rgba('#12141c'); wire(eye, c.outputs['Fac'], x.inputs[0]); wire(eye, x.outputs[2], body(eye).inputs['Base Color'])
     gx, gy = np.outer(rr, np.cos(an)).ravel() * .74, np.outer(rr, np.sin(an)).ravel() * .74; lathe('floor', [(1.05, .05), (.73, .05)], black); eyeball = thing('eye', np.stack([gx, gy, .02 + .09 * (1 - gx ** 2 - gy ** 2)], -1), np.stack([ii[:-1], np.roll(ii[:-1], -1, 1), np.roll(ii[1:], -1, 1), ii[1:]], -1).reshape(-1, 4), eye, night=0 * gx)
     # the leaves climb round the hole like a stair, so each lies over the next and under the last all the way round
-    r0, wd, piv, K, M = .78, .56, .96, 70, 7; span = np.linspace(0, math.radians(165), K); across = np.linspace(0, 1, M); wide = wd * np.clip(np.sin(np.linspace(.02, .98, K) * math.pi), 0, 1) ** .5; R_ = r0 + across[:, None] * wide[None]; flat = np.stack([R_ * np.cos(span) - piv, R_ * np.sin(span)], -1).reshape(-1, 2)
+    r0, wd, piv, K, M = .78, .56, .96, 70, 7; span = np.linspace(0, math.radians(165), K); across = np.r_[0, .022, .03, np.linspace(.16, 1, M - 3)]; wide = wd * np.clip(np.sin(np.linspace(.02, .98, K) * math.pi), 0, 1) ** .5; R_ = r0 + across[:, None] * wide[None]; flat = np.stack([R_ * np.cos(span) - piv, R_ * np.sin(span)], -1).reshape(-1, 2)
     i = np.arange(K * M).reshape(M, K); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); leaves = []
-    for j in range(n): o = thing('blade', np.zeros((K * M, 3)), q, blade); k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = .005; k.offset = 0; v = o.modifiers.new('e', 'EDGE_SPLIT'); v.split_angle = math.radians(40); leaves.append(o)
+    for j in range(n): o = thing('blade', np.zeros((K * M, 3)), q, blade, cut=np.repeat((across < .025).astype(float), K)); k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = .005; k.offset = 0; v = o.modifiers.new('e', 'EDGE_SPLIT'); v.split_angle = math.radians(40); leaves.append(o)
     def put(t):
         shut = ss(0, .46, t) * (1 - ss(.54, 1, t)); ph = shut ** .8; ph = ph if ph < .5 else .5 + .40 * math.tanh((ph - .5) / .40); c, d = math.cos(ph), math.sin(ph); fx, fy = flat[:, 0] * c - flat[:, 1] * d + piv, flat[:, 0] * d + flat[:, 1] * c; way = np.mod(np.arctan2(fy, fx) + .7, math.tau); far = np.minimum(1, 1.03 / np.maximum(np.hypot(fx, fy), .01)); fx, fy = fx * far, fy * far
         for j, o in enumerate(leaves):
@@ -426,7 +433,11 @@ def poster(dark):
     return put, ('#dccfae', '#1b1917')
 def paper_plane(dark):
     # the same creases, in the same order, as the effect makes
-    look(20, -16, 6.6, (0, .0, .35)); a, b = (COAL, CREAM) if dark else (CREAM, COAL); X, Y, F = sheet(2.9, 2.05, .05, 420, 300); rest = plate('next', outline(2.9, 2.05, .05), 0, .03, mat('next', b, .6), .008)
+    look(18, -9, 6.4, (0, .0, .35)); a, b = (COAL, CREAM) if dark else (CREAM, COAL); X, Y, F = sheet(2.9, 2.05, .05, 420, 300); rest = plate('next', outline(2.9, 2.05, .05), 0, .03, mat('next', b, .6), .008)
+    for s_ in (1, -1):
+        for p, q in (((1.45, 0), (.425, 1.025 * s_)), ((1.45, 0), (-1.02, 1.025 * s_)), ((1.20, .17 * s_), (-1.45, .17 * s_))) + (((1.45, 0), (-1.45, 0)),) * (s_ > 0):
+            p, q = np.array(p), np.array(q); d = q - p; d = d / np.hypot(*d); e = np.array([-d[1], d[0]])
+            for k_, (c_, u_) in enumerate((('#8d8a84' if not dark else '#b5b0a6', -.0045), ('#ffffff', .0045))): part('crease', np.array([p + e * (u_ - .0035), q + e * (u_ - .0035), q + e * (u_ + .0035), p + e * (u_ + .0035)])[::1], .0295, .0312, mat('crease', mix(lin(b), lin(c_), .55 if k_ == 0 else .18), .6), 0)
     m = mat('dart', a, .6); g = node(m, 'ShaderNodeNewGeometry'); x = node(m, 'ShaderNodeMix', data_type='RGBA'); x.inputs[6].default_value, x.inputs[7].default_value = rgba(a), rgba('#e2622b'); wire(m, g.outputs['Backfacing'], x.inputs[0]); wire(m, x.outputs[2], body(m).inputs['Base Color']); bump(m, noise(m, 120, 4), .10, .004)
     o = thing('dart', np.stack([X, Y, 0 * X], -1), F, m); v = o.modifiers.new('e', 'EDGE_SPLIT'); v.split_angle = math.radians(24); side = np.where(Y >= 0, 1., -1.); nose = np.array([1.45, 0.]); keel = .17
     def fold(P, c, n, ang):
@@ -437,7 +448,7 @@ def paper_plane(dark):
         P, p1 = fold(P, nose, one, f1 * (math.pi - .03)); P[:, 2] += .007 * p1 * f1; P, p2 = fold(P, nose, two, f2 * (math.pi - .05)); P[:, 2] += .009 * p2 * f2
         c = np.stack([0 * side, side * keel], -1); d = np.abs(P[:, 1]) - keel; w = f3 * math.radians(74); wing = w * .96
         y, z = np.abs(P[:, 1]), P[:, 2]; over = y > keel; y1 = np.where(over, keel + (y - keel) * math.cos(-wing) - z * math.sin(-wing), y); z1 = np.where(over, (y - keel) * math.sin(-wing) + z * math.cos(-wing), z); y2 = y1 * math.cos(w) - z1 * math.sin(w); z2 = y1 * math.sin(w) + z1 * math.cos(w) - keel * math.sin(w) * f3; P = np.stack([P[:, 0], side * np.maximum(y2, .002 * f3), z2], -1)
-        fly = ss(.40, .60, t); go = ss(.60, .92, t) ** 1.5; roll, pitch, yaw = math.radians(-13) * fly - go * .5, math.radians(-9) * fly - go * .35, math.radians(27) * fly + go * .25
+        fly = ss(.40, .60, t); go = ss(.60, .92, t) ** 1.5; roll, pitch, yaw = math.radians(-3) * fly - go * .5, math.radians(-8) * fly - go * .35, math.radians(27) * fly + go * .25
         R = (Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(pitch, 3, 'Y') @ Matrix.Rotation(roll, 3, 'X')); P = P @ np.array(R).T + [-.02 * fly + 5.5 * go, .05 * fly + 3.6 * go, .045 + .78 * fly + 2.6 * go]; reshape(o, P); o.hide_render = bool(go >= 1)
     return put, ('#c6d3df', '#14171b')
 def event_horizon(dark):
