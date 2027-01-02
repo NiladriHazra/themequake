@@ -92,7 +92,9 @@ class ThemeSwitch extends (globalThis.HTMLElement ?? Object) {
     // without WebGL2 there is a plain one that does the same
     const look = made || draw[asked] ? asked : isMade(asked) ? (isThree(asked) ? "three" : "plain") : "button";
     const say = { label: this.getAttribute("label") || ((/three|menu/.test(look) || isThree(look)) ? "Theme" : "Dark mode"), light: this.getAttribute("light") || "Light", dark: this.getAttribute("dark") || "Dark", system: this.getAttribute("system") || "System" };
-    this.innerHTML = made ? markup(look, `tq-switch-${++count}`, say) : draw[look](`tq-switch-${++count}`, say, this.hasAttribute("names"));
+    // a page may have put the markup there already, so that there is something to see before this has loaded. it says if it is a small one
+    const small = !!this.firstElementChild?.hasAttribute("data-small");
+    this.innerHTML = made ? markup(look, `tq-switch-${++count}`, say, small) : draw[look](`tq-switch-${++count}`, say, this.hasAttribute("names"));
     if (made) this.#made = make(this.firstElementChild, look, say, (v) => this.#theme.set(v === true ? "dark" : v === false ? "light" : v, this.firstElementChild), () => ((this.#flat = true), this.#part?.style.removeProperty("--switch-night"), this.#build(), this.#show()), this.#part && ((v) => this.#part.style.setProperty("--switch-night", v.toFixed(3))));
     const button = this.querySelector("button");
     if (look === "three" || (made && isThree(look))) {
