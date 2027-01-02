@@ -1,5 +1,6 @@
 // the room the made objects are photographed in. one WebGL2 canvas for every switch on the page: each object is a shape described by
 // distances, lit by a big soft lamp from above, and everything around it (its shadow, its glow) comes out see-through so it sits on any page
+import { turn } from "../core/queue.js";
 import { shapes } from "./shapes.js";
 
 const VERT = `#version 300 es
@@ -20,6 +21,9 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 vec2 near(vec2 a,vec2 b){return a.x<b.x?a:b;}
+// nothing, in a way no compiler can see through. it keeps loops as loops: unrolled, every turn is another copy of the whole object, and
+// the first drawing of a page waits for all of them to be got ready. for the same reason the shape is asked for in as few places as can be
+#define NIL min(0,int(unit))
 struct Mat{vec3 col;float metal,rough;vec3 glow;float brush;};
 `;
 
@@ -40,14 +44,16 @@ vec3 room(vec3 d,float r){
   dark+=vec3(.95,.97,1.05)*soft+vec3(.8,.92,1.2)*strip+vec3(.3,.22,.16)*low;
   return mix(day,dark,night);
 }
-float shadow(vec3 p,vec3 l){float t=.03,k=1.;for(int i=0;i<22;i++){float h=map(p+l*t).x;k=min(k,.5+.5*h/(.13*t));if(k<0.||t>3.2)break;t+=clamp(h,.025,.22);}k=max(k,0.);return k*k*(3.-2.*k);}
-float hollow(vec3 p,vec3 n){float a=0.,w=1.;for(int i=1;i<6;i++){float h=.015+.07*float(i);a+=(h-map(p+n*h).x)*w;w*=.72;}return clamp(1.-1.5*a,0.,1.);}
-vec3 slope(vec3 p){const vec2 e=vec2(1,-1)*.0012;return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
-float march(vec3 a,vec3 d,float t,float far,int n){for(int i=0;i<n;i++){float h=map(a+d*t).x;if(h<.0007*(1.+t*.1))return t;t+=h*STEP;if(t>far)return -1.;}
+float shadow(vec3 p,vec3 l){float t=.03,k=1.;for(int i=NIL;i<22;i++){float h=map(p+l*t).x;k=min(k,.5+.5*h/(.13*t));if(k<0.||t>3.2)break;t+=clamp(h,.025,.22);}k=max(k,0.);return k*k*(3.-2.*k);}
+float hollow(vec3 p,vec3 n){float a=0.,w=1.;for(int i=1+NIL;i<6;i++){float h=.015+.07*float(i);a+=(h-map(p+n*h).x)*w;w*=.72;}return clamp(1.-1.5*a,0.,1.);}
+vec3 slope(vec3 p){vec3 n=vec3(0);for(int i=NIL;i<4;i++){vec3 k=2.*vec3(((i+3)>>1)&1,(i>>1)&1,i&1)-1.;n+=k*map(p+k*.0012).x;}return normalize(n);}
+vec2 met; // what the last march ran into
+float march(vec3 a,vec3 d,float t,float far,int n){for(int i=NIL;i<=n;i++){met=map(a+d*t);
   // it ran out of steps while skimming along an edge: that is the edge, not a hole in it
-  return map(a+d*t).x<.012?t:-1.;}
-vec3 lit(vec3 p,vec3 n,vec3 v,Mat m,bool deep){
-  vec3 K=key();float ao=hollow(p,n),sh=shadow(p+n*.006,K),nl=max(dot(n,K),0.);
+  if(i==n)return met.x<.012?t:-1.;
+  if(met.x<.0007*(1.+t*.1))return t;t+=met.x*STEP;if(t>far)return -1.;}return -1.;}
+vec3 lit(vec3 p,vec3 n,vec3 v,Mat m,float ao,float sh){
+  vec3 K=key();float nl=max(dot(n,K),0.);
   float fr=pow(1.-clamp(dot(n,v),0.,1.),5.);
   vec3 sky=mix(mix(vec3(.2,.19,.18),vec3(.5,.505,.52),n.y*.5+.5),mix(vec3(.018),vec3(.06,.064,.08),n.y*.5+.5),night);
   vec3 sun=mix(vec3(.74,.72,.69),vec3(.26,.275,.32),night);
@@ -60,7 +66,7 @@ vec3 lit(vec3 p,vec3 n,vec3 v,Mat m,bool deep){
     for(int i=0;i<9;i++){float s=(float(i)-4.)/4.;vec3 q=normalize(n+r*s*m.brush);g+=room(reflect(-v,q),m.rough)*(1.-.55*s*s);}g/=6.9;
   }else{
     vec3 r=reflect(-v,n);g=room(r,m.rough);
-    if(deep&&m.metal>.5){float t=march(p+n*.02,r,.02,2.6,26);if(t>0.){vec3 q=p+n*.02+r*t;vec2 h=map(q);if(h.y>.5){vec3 qn=slope(q);Mat w=mat(h.y,q,qn);vec3 a=w.col*(mix(vec3(.5),vec3(.045),night)*hollow(q,qn)+sun*max(dot(qn,K),0.)*.8)*(1.-w.metal)+w.col*w.metal*room(reflect(r,qn),.3)+w.glow;g=mix(a,g,.12);}else g*=mix(.75,.5,night);}
+    if(m.metal>.5){float t=march(p+n*.02,r,.02,2.6,26);if(t>0.){vec3 q=p+n*.02+r*t;vec2 h=met;if(h.y>.5){vec3 qn=slope(q);Mat w=mat(h.y,q,qn);vec3 a=w.col*(mix(vec3(.5),vec3(.045),night)*hollow(q,qn)+sun*max(dot(qn,K),0.)*.8)*(1.-w.metal)+w.col*w.metal*room(reflect(r,qn),.3)+w.glow;g=mix(a,g,.12);}else g*=mix(.75,.5,night);}
     // seen along its edge it mirrors the page under it, which is in its own shadow
     if(m.metal>.5)g*=mix(.3,1.,smoothstep(-.6,.0,r.z));}
   }
@@ -71,20 +77,26 @@ vec3 tone(vec3 c){c=max(c,0.);c=c*(1.+c*.12)/(1.+c*.38);return pow(min(c*1.06,1.
 vec4 ray(vec2 q){
   vec3 a=vec3(0,0,EYE),d=normalize(vec3(q,0)-a);
   float t=march(a,d,(EYE-TOP)/-d.z,(EYE+1.2)/-d.z,120);
-  vec2 h=t>0.?map(a+d*t):vec2(0);
-  if(t>0.&&h.y>.5){vec3 p=a+d*t,n=slope(p);Mat m=mat(h.y,p,n);return vec4(tone(lit(p,n,-d,m,true)),1);}
-  // the page itself: only what the object does to it
-  vec3 p=vec3(q,0);float ao=hollow(p,vec3(0,0,1)),sh=shadow(p+vec3(0,0,.004),key());
+  bool hit=t>0.&&met.y>.5;float id=met.y;
+  // where nothing is hit it is the page itself: only what the object does to it
+  vec3 p=hit?a+d*t:vec3(q,0),n=vec3(0,0,1);if(hit)n=slope(p);
+  float ao=hollow(p,n),sh=shadow(p+n*(hit?.006:.004),key());
+  if(hit)return vec4(tone(lit(p,n,-d,mat(id,p,n),ao,sh)),1);
   float k=1.-(1.-mix(.34,.5,night)*(1.-sh))*(1.-mix(.42,.6,night)*(1.-ao));
   vec4 g=spill(q);return vec4(g.rgb*g.a,1.-(1.-k)*(1.-g.a));
 }
 void main(){
-  vec4 s=vec4(0),lo=vec4(9),hi=vec4(-9);
-  for(int i=0;i<fine;i++)for(int j=0;j<fine;j++){vec2 e=(vec2(i,j)+.5)/float(fine)-.5;vec4 c=ray((gl_FragCoord.xy+e-mid)/unit);s+=c;lo=min(lo,c);hi=max(hi,c);}
-  o=s/float(fine*fine);
-  // at rest, a pixel that an edge runs through is looked at again, much closer. walls thinner than a pixel would leave specks
-  vec4 gap=hi-lo;
-  if(edge>0&&max(max(gap.r,gap.g),max(gap.b,gap.a))>.07){s=vec4(0);for(int i=0;i<25;i++)s+=ray((gl_FragCoord.xy+vec2((float(i)+.5)/25.,fract(float(i*7)/25.+.02))-.5-mid)/unit);o=s/25.;}
+  vec4 s=vec4(0),lo=vec4(9),hi=vec4(-9);int n=fine*fine;bool close=false;
+  for(int i=NIL;i<n;i++){
+    vec2 e=close?vec2((float(i)+.5)/25.,fract(float(i*7)/25.+.02))-.5:(vec2(i/fine,i%fine)+.5)/float(fine)-.5;
+    vec4 c=ray((gl_FragCoord.xy+e-mid)/unit);s+=c;
+    if(!close){
+      lo=min(lo,c);hi=max(hi,c);vec4 gap=hi-lo;
+      // at rest, a pixel that an edge runs through is looked at again, much closer. walls thinner than a pixel would leave specks
+      if(i==n-1&&edge>0&&max(max(gap.r,gap.g),max(gap.b,gap.a))>.07){close=true;s=vec4(0);n=25;i=-1;}
+    }
+  }
+  o=s/float(n);
   // a little grain, so that soft shadows never show steps
   o+=(hash(gl_FragCoord.xy)-.5)/255.*vec4(o.a,o.a,o.a,1);
 }`;
@@ -110,9 +122,7 @@ function open() {
   return gl;
 }
 
-// started early and asked about later, so that building one never holds the page up
 function program(name) {
-  if (made.has(name)) return made.get(name);
   const part = (type, text) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, text);
@@ -126,22 +136,53 @@ function program(name) {
   for (const s of parts) gl.attachShader(p, s);
   gl.bindAttribLocation(p, 0, "a");
   gl.linkProgram(p);
-  const it = { p, parts, at: null, ok: null };
-  made.set(name, it);
-  return it;
+  return { p, parts };
+}
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const done = async (card) => {
+  const sync = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  card.flush();
+  while (!card.isContextLost() && card.clientWaitSync(sync, 0, 0) === card.TIMEOUT_EXPIRED) await rest(4);
+};
+// builds one and draws a dot with it, and asks nothing before the graphics card has finished, so the page is never held up
+function build(name, it) {
+  if (it.ok !== null || it.built || !gl || made.get(name) !== it) return;
+  it.built = program(name);
+  gl.flush();
+}
+// it is built beside the page, and nobody else has to wait for that
+async function built(it) {
+  const card = gl, p = it.built?.p;
+  if (!p || !card || it.ok !== null) return;
+  const fast = card.getExtension("KHR_parallel_shader_compile");
+  if (fast) while (!card.isContextLost() && !card.getProgramParameter(p, fast.COMPLETION_STATUS_KHR)) await rest(4);
+}
+// the first drawing is what the page stands still for, so it has a turn of its own: somebody may have begun to scroll meanwhile
+async function first(name, it) {
+  const card = gl;
+  if (it.ok !== null || !it.built || !card || made.get(name) !== it || card.isContextLost()) return;
+  const { p, parts } = it.built;
+  await done(card);
+  if (card.isContextLost() || it.ok !== null) return;
+  const ok = card.getProgramParameter(p, card.LINK_STATUS);
+  if (!ok) console.warn(`theme-switch ${name}:`, card.getShaderInfoLog(parts[1]) || card.getProgramInfoLog(p));
+  else {
+    card.viewport(0, 0, 1, 1);
+    card.useProgram(p);
+    card.drawArrays(card.TRIANGLES, 0, 3);
+    await done(card);
+  }
+  Object.assign(it, { p, at: (k) => (it[`_${k}`] ??= card.getUniformLocation(p, k)), ok });
 }
 
-/** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. */
-export function ready(name) {
+/** Gets one ready. True when it can be drawn, false when it is still being built, null when this browser cannot. rank: its place in the queue. Even one that is on screen waits until the page holds still. */
+export function ready(name, rank = 4) {
   if (!open()) return null;
-  const it = program(name);
+  if (!made.has(name)) made.set(name, { ok: null, rank: 9 });
+  const it = made.get(name);
   if (it.ok !== null) return it.ok || null;
-  const fast = gl.getExtension("KHR_parallel_shader_compile");
-  if (fast && !gl.getProgramParameter(it.p, fast.COMPLETION_STATUS_KHR)) return false;
-  it.ok = gl.getProgramParameter(it.p, gl.LINK_STATUS);
-  if (!it.ok && !gl.isContextLost()) console.warn(`theme-switch ${name}:`, gl.getShaderInfoLog(it.parts[1]) || gl.getProgramInfoLog(it.p));
-  it.at = (k) => (it[`_${k}`] ??= gl.getUniformLocation(it.p, k));
-  return it.ok || null;
+  if (rank < it.rank) (it.rank = rank), turn(() => build(name, it), rank).then(() => built(it)).then(() => turn(() => first(name, it), rank)).catch(() => (it.ok = false));
+  return false;
 }
 
 const MOST = 1.3e6;

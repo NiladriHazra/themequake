@@ -55,7 +55,7 @@ theme-switch .tq-made.dial [data-v=system]{left:50%;bottom:calc(var(--s)*.9);tra
 theme-switch .tq-made.dial[data-small] .grip{left:calc(var(--s)*.5);width:var(--s);height:var(--s);translate:-50% 0}
 theme-switch .tq-made.dial[data-small] label{inset:0 0 0 auto;translate:none;width:calc(var(--s)*1.35);padding:0;align-items:center;font-size:calc(var(--s)*.37);opacity:0;pointer-events:none}
 theme-switch .tq-made.dial[data-small] label:has(:checked){opacity:1}
-theme-switch .tq-made.rocker{font-weight:600}
+theme-switch .tq-made:is(.rocker,.key){font-weight:600}
 
 /* button: the sun draws its rays in and a moon is bitten out of it */
 theme-switch .tq-button{width:var(--s);height:var(--s);border-radius:50%;transition:background .2s,scale .25s var(--glide)}

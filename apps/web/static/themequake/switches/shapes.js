@@ -61,14 +61,14 @@ Mat mat(float id,vec3 p,vec3 n){
   // how much this spot belongs to an end, and not to the top
   vec3 m=n;m.yz=rot(mix(-.33,.33,x))*m.yz;float end=smoothstep(.45,.62,-sign(q.y)*-m.y)*step(.35,abs(q.y));
   float a=texture(words,vec2(q.x/1.2+.5,q.y/1.84+.5)).a*(1.-end);
-  // too small for words: a lit bar on the half that is down
-  a=mix(a,smoothstep(.02,-.02,box(vec2(q.x,abs(q.y)-.46),vec2(.26,.055),.05))*(1.-end),tiny);
-  float here=q.y>0.?1.-x:x;
-  vec3 warm=vec3(1.,.45,.1),c=mix(shell,mix(vec3(.05,.05,.045),vec3(.3,.33,.32),night),a*mix(mix(.28,.75,night),1.,here));
-  // the end that stands up by day is painted, and has the light behind it
-  float flag=end*step(q.y,0.);
-  c=mix(c,vec3(.95,.3,.04),flag);
-  vec3 glow=warm*(flag*(1.-night)*.3+a*here*night*1.1);
+  // too small for words: a full round cut into one half, a crescent into the other
+  if(tiny>.5){vec2 k=vec2(q.x,abs(q.y)-.45);float d=length(k)-.25;if(q.y<0.)d=max(d,.22-length(k-vec2(.13,-.08)));a=smoothstep(.03,-.03,d)*(1.-end);}
+  float here=clamp(q.y>0.?1.-x:x,0.,1.);
+  // the word that is on has the colour, by day as ink and by night as light
+  vec3 warm=vec3(1.,.45,.1),on=mix(vec3(.62,.13,.015),warm,night),off=mix(vec3(.3,.29,.27),vec3(.2,.22,.21),night);
+  // the end that stands up is the same enamel, a little deeper
+  vec3 c=mix(shell*mix(1.,mix(.72,2.6,night),end),mix(mix(shell,off,mix(.4,.8,night)),on,here*here),a);
+  vec3 glow=warm*a*here*here*night*1.1;
   return Mat(c,0.,.1,glow,0.);
 }`,
   },
@@ -221,9 +221,9 @@ vec4 ray(vec2 p){
   },
   // one key of a good keyboard. the mark on it turns over, and lights up at night
   key: {
-    w: 1, air: [0.35, 0.45], top: 0.95, step: 0.8, spring: [260, 24], push: [1100, 42],
+    w: 1, air: [0.35, 0.45], top: 0.95, step: 0.8, spring: [260, 24], push: [1100, 42], words: "key",
     glsl: `
-float deep(){return press*.27;}
+float deep(){return press*.46;}
 vec2 map(vec3 p){
   float out2=box(p.xy,vec2(1.),.3);
   float tray=lift(out2,p.z-.02,.12,.05);
@@ -233,16 +233,20 @@ vec2 map(vec3 p){
   float cap=lift(box(q.xy-vec2(0,.035*k),vec2(b),.2),q.z-.34,.46,.1)*.88;
   // the top is hollowed from side to side
   cap=smax(cap,-(length(vec2(q.x,q.z-3.02))-2.3),.05);
-  return near(near(vec2(tray,1.),vec2(cap,2.)),vec2(max(p.z,-out2-.05),0.));
+  // the floor of the socket, so that no wall shows round a key that is down
+  return near(near(vec2(min(tray,max(out2+.05,p.z+.1)),1.),vec2(cap,2.)),vec2(max(p.z,-out2-.05),0.));
 }
 Mat mat(float id,vec3 p,vec3 n){
   if(id<1.5)return Mat(mix(vec3(.1,.1,.105),vec3(.035),night),0.,.35,vec3(0),0.);
-  vec2 q=p.xy-vec2(0,.035);float r=length(q),up=step(.55,p.z+deep());
-  q=rot(x*3.14159)*q;
-  float e=.008,R=mix(.2,.32,tiny),mark=max(smoothstep(e,-e,abs(r-R)-mix(.022,.05,tiny)),smoothstep(e,-e,max(r-R,-q.x)))*up;
-  vec3 c=mix(vec3(.86,.19,.07),vec3(.5,.075,.03),night);
-  c*=1.+.05*(noise(p.xy*150.)-.5);
-  vec3 glow=vec3(1.,.78,.55)*mark*night*1.1+vec3(.8,.2,.06)*up*night*.16*exp(-max(r-.2,0.)*7.);
+  vec2 q=p.xy-vec2(0,.035);float r=length(vec2(max(abs(q.x)-.3,0.),q.y)),up=step(.55,p.z+deep());
+  // the word is cut through the cap: one fades out before the other comes up, and by night the light is behind it
+  vec2 at=vec2(q.x/1.2+.5,clamp(q.y/1.2,-.24,.24));
+  float mark=(texture(words,at+vec2(0,.75)).a*smoothstep(.45,.15,x)+texture(words,at+vec2(0,.25)).a*smoothstep(.55,.85,x))*up*(1.-tiny);
+  vec3 c=mix(vec3(.86,.19,.07),vec3(.045,.045,.05),night);
+  c*=(1.+.05*(noise(p.xy*150.)-.5))*(1.-.3*press);
+  vec3 warm=vec3(1.,.42,.12),glow=warm*mark*night*1.25+vec3(.8,.2,.06)*up*(1.-tiny)*night*.1*exp(-max(r-.1,0.)*7.);
+  // too small for a word: the light comes up round the cap instead
+  glow+=warm*(1.-up)*tiny*night*.9*smoothstep(.75,.0,p.z+deep());
   return Mat(mix(c,vec3(.97,.93,.87),mark),0.,.38,glow,0.);
 }`,
   },
