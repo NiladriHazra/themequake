@@ -37,14 +37,14 @@ export default define({
   controls: {
     slats: { group: "Slats", label: "How many", hint: "How many slats your page is cut into.", at: 0.5, ends: ["A few wide ones", "Many"], min: 0.4, max: 2.5, step: 0.05, value: 1 },
     thick: { group: "Slats", label: "Thickness", hint: "How thick the board of each slat is.", at: 0.65, near: 1.8, eye: [0.27, 0.5], ends: ["Thin card", "Solid board"], min: 0.04, max: 0.3, step: 0.01, value: 0.05 },
-    board: { group: "Slats", label: "Cut edge", hint: "The colour of the board you see at the side of each slat.", at: 0.4, near: 3, eye: [0.66, 0.5], type: "color", value: "#ccc7bf" },
+    board: { group: "Slats", label: "Cut edge", hint: "The colour of the board you see at the side of each slat.", at: 0.4, near: 8, eye: [0.655, 0.5], type: "color", value: "#ccc7bf" },
     deep: { group: "Slats", label: "Depth", hint: "How strongly a slat seems to swing towards you and away.", at: 0.65, near: 1.8, eye: [0.24, 0.6], ends: ["Flat", "Deep"], min: 0.2, max: 2.5, step: 0.05, value: 1 },
     wave: { group: "Turn", label: "Wave", hint: "Whether the slats turn together or one after another.", at: 0.4, ends: ["All together", "One by one"], min: 0, max: 2, step: 0.05, value: 0.9 },
     turns: { group: "Turn", label: "Turns", hint: "Once shows the new page straight away. Spinning goes round one more time first.", at: 0.5, type: "choice", choices: ["once", "spin"], value: "once" },
     from: { group: "Turn", label: "Starts at", hint: "The side where the first slat turns.", at: 0.35, type: "choice", choices: ["button", "far side"], value: "button" },
     shade: { group: "Light", label: "Shading", hint: "How much darker a slat gets as it turns away from the light.", at: 0.32, near: 1.8, eye: [0.75, 0.48], ends: ["None", "Strong"], min: 0, max: 2, step: 0.05, value: 1 },
     shine: { group: "Light", label: "Sheen", hint: "The flash of light that crosses a slat as it swings.", at: 0.32, near: 1.8, eye: [0.64, 0.46], ends: ["Matt", "Glossy"], min: 0, max: 2.5, step: 0.05, value: 1, needs: { shade: 0.05 } },
-    rim: { group: "Light", label: "Bright corners", hint: "The thin line of light along the corners of each slat.", at: 0.52, near: 3.4, eye: [0.44, 0.49], ends: ["None", "Bright"], min: 0, max: 3, step: 0.05, value: 1 },
+    rim: { group: "Light", label: "Bright corners", hint: "The thin line of light along the corners of each slat.", at: 0.44, near: 6, eye: [0.66, 0.5], ends: ["None", "Bright"], min: 0, max: 3, step: 0.05, value: 1 },
   },
   make: (gl) => painted(gl, body),
   scene: ({ tools, full, opts, w, h, ox }) => (t, sec, base) => {
