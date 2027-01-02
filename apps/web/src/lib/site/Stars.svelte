@@ -57,7 +57,7 @@
     moving = !!pen && (on || !rest);
     return !rest;
   });
-  const ready = () => moves().then((img) => pic && ((pen ??= easel(pic, 98, 64, img, 4)), go.wake()), () => {});
+  const ready = () => moves({ y: 0, w: 354, h: 256, row: 1 }, 1).then((img) => pic && ((pen ??= easel(pic, 98, 64, img, 4)), go.wake()), () => {});
   $effect(() => {
     void dark;
     void over;
