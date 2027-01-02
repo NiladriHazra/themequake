@@ -1,5 +1,7 @@
 <script lang="ts" module>
   const TITLE = "Dark mode, but something happens to your page";
+  // the opening is for somebody who arrives. coming back from another page here, the hammer simply lies there
+  let arrived = false;
 </script>
 
 <script lang="ts">
@@ -27,14 +29,16 @@
   let shade: HTMLCanvasElement;
   let there = $state(true);
 
-  type Letter = Place & { el: HTMLElement; vx: number; vy: number; va: number; moved: boolean };
+  type Letter = Place & { el: HTMLElement; vx: number; vy: number; va: number; moved: boolean; near: number };
   let letters: Letter[] = [];
   let draw: ((pose?: Pose) => boolean) | null = null;
   let base: Pose & { yaw: number; pitch: number; roll: number } = { yaw: 0, pitch: 0, roll: 0 };
   let hot: Awaited<ReturnType<typeof melt>> = null;
-  let drop = 0; // 1 is out of sight above, 0 is landed
-  let fall = false;
-  let flight = -1e9; // when it set off, and then when it landed
+  // the opening: the hammer falls onto the page from close by. the letters next to where it lands tremble and melt, the others don't feel it
+  const FALL = 0.52; // seconds in the air
+  const QUAKE = 1.15; // and how long the ground shakes after that
+  let clock = -1; // seconds since it was thrown, -1 is not under way
+  let opening = $state(false);
   let hit: [number, number, number] = [0, 0, 1];
   let mouse: [number, number] | null = null;
   let look = [0, 0];
@@ -73,7 +77,7 @@
   // from the middle of a line down to where its letters stand, in letter heights
   let sink = 0.3;
   const put = (l: Letter) => {
-    l.el.style.transform = `translate(${l.dx.toFixed(2)}px,${l.dy.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad)`;
+    l.el.style.transform = `translate(${(l.dx + l.sx).toFixed(2)}px,${(l.dy + l.sy).toFixed(2)}px) rotate(${(l.a + l.sa).toFixed(4)}rad)`;
   };
   // where a letter wants to be, with everything that leans on it
   function rest(l: Letter): [number, number, number] {
@@ -86,7 +90,7 @@
       y += (ey / d) * k;
       a += ((ex / d) * k) / 260;
     };
-    lean(hit[0], hit[1], hit[2], hit[2] * 0.13 * (1 - drop));
+    lean(hit[0], hit[1], hit[2], hit[2] * 0.13);
     if (mouse) lean(mouse[0], mouse[1], 190, 46);
     return [x, y, a];
   }
@@ -95,7 +99,7 @@
   let along = 0;
   let walks = 0;
   function walk(sec: number): boolean {
-    if (!hot || !lit || fall || walks > 0) return false;
+    if (!hot || !lit || clock >= 0 || walks > 0) return false;
     quiet += sec;
     if (quiet < 3.2) return true;
     const from = along;
@@ -112,16 +116,62 @@
     if (along >= letters.length) (along = 0), (quiet = -2.5), walks++;
     return true;
   }
-  function slam() {
-    for (const l of letters) {
-      const [ex, ey] = [l.x - hit[0], l.y - hit[1]];
-      const d = Math.hypot(ex, ey) || 1;
-      const k = 2600 * Math.exp(-d / (hit[2] * 0.9));
-      l.vx += (ex / d) * k;
-      l.vy += (ey / d) * k - k * 0.35;
-      l.va += (ex / d) * k * 0.006;
-    }
-    hot?.heat(hit[0], hit[1] - hit[2] * 0.3, hit[0], hit[1] - hit[2] * 0.3, { r: hit[2] * 0.62, hot: 1.3, burst: hit[2] * 2.4 });
+  const thrown = (t: number) => {
+    const u = Math.min(1, t / FALL);
+    return 1 - u * (0.35 + 0.65 * u); // it only gets faster
+  };
+  function start() {
+    arrived = true;
+    // they stand where they will stand afterwards, so the blow moves nothing out of its place
+    for (const l of letters) ([l.dx, l.dy, l.a] = rest(l)), (l.vx = l.vy = l.va = 0), put(l);
+    // how much of it each one feels: all of it right beside the hammer, nothing a few letters on
+    const far = letters.map((l) => Math.hypot(l.x - hit[0], l.y - hit[1]));
+    const first = Math.min(...far);
+    letters.forEach((l, i) => (l.near = Math.max(0, 1 - (far[i]! - first) / (hit[2] * 0.45)) ** 1.1));
+    [clock, opening] = [0, true];
+    fly();
+    thing.style.visibility = "";
+    wake();
+  }
+  /** Everything where it will lie, now. */
+  function land() {
+    for (const l of letters) if (l.sx || l.sy || l.sa) (l.sx = l.sy = l.sa = 0), put(l);
+    // the far letters stay dark, so no ember walks along the line after this either
+    if (clock >= 0) walks = 1;
+    [clock, opening] = [-1, false];
+    thing.style.transform = shade.style.opacity = "";
+    thing.style.visibility = "";
+  }
+  // where the hammer is at this moment, and how it is turned
+  function fly(): [number, number, number] {
+    const k = thrown(clock);
+    const a = clock - FALL;
+    // it strikes, springs back a little and lies still
+    const ring = a > 0 && a < 0.9 ? Math.exp(-a * 7.5) * (1 - a / 0.9) : 0;
+    const big = 1 + k * 1.5 - ring * 0.07 * Math.cos(a * 27);
+    const [x, y] = [-k * 0.95, -k * 2.35];
+    thing.style.transform = k || ring ? `translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%) scale(${big.toFixed(4)})` : "";
+    // its shadow is far off while it is, and comes in under it
+    shade.style.opacity = k ? `calc(var(--deep) * ${((1 - k) ** 5).toFixed(3)})` : "";
+    return [k * 1.1, -k * 0.5, k * 5 + ring * 0.13 * Math.sin(a * 27)];
+  }
+  // the blow reaches a letter: it melts, the nearest the most
+  function strike() {
+    const em = parseFloat(getComputedStyle(head).fontSize);
+    for (const l of letters) if (l.near) hot?.heat(l.x + l.dx, l.y + l.dy - em * 0.08, l.x + l.dx, l.y + l.dy + em * 0.12, { r: em * (0.17 + 0.08 * l.near), hot: 0.66 * l.near, burst: em * 0.5 * l.near });
+  }
+  // and the ground shakes under it, quick and small, around the place where it stands
+  function quake(t: number) {
+    const em = hit[2];
+    letters.forEach((l, i) => {
+      if (!l.near) return;
+      const s = Math.max(0, t - (1 - l.near) * 0.09); // a little later further away
+      const k = l.near * em * 0.024 * (1 - Math.exp(-s * 70)) * Math.exp(-s * 3.1) * Math.max(0, 1 - t / QUAKE);
+      l.sx = k * (Math.sin(s * 71 + i * 2.4) * 0.65 + Math.sin(s * 113 + i * 4.1) * 0.35);
+      l.sy = k * (Math.sin(s * 83 + i * 1.7) * 0.7 + Math.sin(s * 127 + i * 3.3) * 0.3);
+      l.sa = (k / em) * 2.6 * Math.sin(s * 64 + i * 5.2);
+      l.moved = true;
+    });
   }
 
   // somebody who has gone down to the effects is not waiting for any of this
@@ -139,23 +189,31 @@
     c.drawImage(canvas, 0, 0, shade.width, shade.height);
     c.globalCompositeOperation = "source-in";
     c.fillRect(0, 0, shade.width, shade.height);
-    if (!calm()) (drop = 1), (fall = true), (flight = performance.now());
-    thing.style.visibility = "";
   }
 
   // everything a little further. a slow machine gets fewer pictures of the same movement, not a slower movement
   function move(sec: number): boolean {
-    let busy = walk(sec) || fall;
+    let busy = walk(sec);
+    let tilt: [number, number, number] = [0, 0, 0];
+    if (clock >= 0) {
+      busy = true;
+      // a late picture holds the movement up a little. it never jumps
+      const dt = Math.min(sec, 1 / 24);
+      const before = clock;
+      clock += dt;
+      tilt = fly();
+      if (before < FALL && clock >= FALL) strike();
+      if (clock >= FALL + QUAKE) land();
+      else if (clock >= FALL) quake(clock - FALL);
+    }
     for (let left = sec; left > 0.0005; left -= 1 / 90) if (step(Math.min(left, 1 / 90))) busy = true;
     for (const l of letters) if (l.moved) put(l), (l.moved = false);
-    if (fall || drop) thing.style.transform = `translateY(${(-drop * 130).toFixed(2)}%)`;
-    else if (thing.style.transform) thing.style.transform = "";
     flowing = lit && !!hot?.draw(sec, last / 1000, document.documentElement.classList.contains("dark"));
     if (flowing) busy = true;
     if (!draw) return busy;
     const to = mouse ? [(mouse[0] - hit[0]) / innerWidth, (mouse[1] - hit[1]) / innerHeight] : [0, 0];
     look = look.map((v, i) => v + (to[i]! - v) * (1 - Math.exp(-sec * 5)));
-    const pose = [base.yaw + look[0]! * 1.5, base.pitch + look[1]! * 0.9, base.roll - drop * 1.4];
+    const pose = [base.yaw + look[0]! * 1.5 + tilt[0], base.pitch + look[1]! * 0.9 + tilt[1], base.roll + tilt[2]];
     if (pose.some((v, i) => Math.abs(v - was[i]!) > 0.0012)) (nth = 0), (was = pose);
     if (nth > 23) return busy;
     draw({ yaw: was[0], pitch: was[1], roll: was[2], ...FIT, j: base.j, nth: nth++ });
@@ -163,10 +221,6 @@
   }
   function step(dt: number): boolean {
     let busy = false;
-    if (fall) {
-      drop = Math.max(0, drop - dt * (0.6 + (1 - drop) * 7));
-      if (!drop) (fall = false), (flight = performance.now()), slam();
-    }
     for (const l of letters) {
       const [x, y, a] = rest(l);
       if (Math.abs(x - l.dx) + Math.abs(y - l.dy) + Math.abs(l.vx) + Math.abs(l.vy) + Math.abs(a - l.a) * 90 + Math.abs(l.va) * 90 < 0.12) continue;
@@ -189,7 +243,7 @@
     frame = 0;
     const real = ms - last;
     last = ms;
-    if (!seen || sliding) return;
+    if (!seen || (sliding && clock < 0)) return;
     const free = !stage.running && !stage.held;
     // late while the hammer turns or the liquid flows. a new size empties a canvas, so it is set right before it is drawn again
     slow = free && real > 26 && (nth < 2 || flowing) ? slow + 1 : Math.max(0, slow - 0.5);
@@ -202,12 +256,12 @@
   async function kindle() {
     if (calm()) return;
     await document.fonts.ready;
-    await turn(() => {}, () => near(2)); // a quiet moment
+    await turn(() => {}, () => near(1)); // a quiet moment
     const c = document.createElement("canvas").getContext("2d")!;
     c.font = `300 100px ${getComputedStyle(head).fontFamily}`;
     const m = c.measureText("x");
     sink = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200;
-    hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp", () => near(2)).catch(() => null);
+    hot = await melt(fire, letters, `300 $ ${getComputedStyle(head).fontFamily}`, "/page/plume.webp", () => near(1)).catch(() => null);
     measure();
   }
   // it only runs while something moves, and never while the page scrolls
@@ -217,7 +271,7 @@
     sliding = window.setTimeout(() => ((sliding = 0), seen && wake()), 160);
   };
   function wake() {
-    if (frame || sliding || calm()) return;
+    if (frame || (sliding && clock < 0) || calm()) return;
     const now = performance.now();
     // after a long rest the machine may be free again
     if (share < 1 && now - last > 20000) (share = Math.min(1, share / 0.7)), requestAnimationFrame(measure);
@@ -226,7 +280,7 @@
   }
 
   onMount(() => {
-    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, ch: el.textContent!, ox: 0, oy: 0 }));
+    letters = [...head.querySelectorAll<HTMLElement>("i")].map((el) => ({ el, x: 0, y: 0, dx: 0, dy: 0, a: 0, vx: 0, vy: 0, va: 0, moved: false, near: 0, sx: 0, sy: 0, sa: 0, ch: el.textContent!, ox: 0, oy: 0 }));
     const size = new ResizeObserver(measure);
     document.fonts.ready.then(() => (measure(), size.observe(box)));
     const eye = new IntersectionObserver(([x]) => ((seen = x!.isIntersecting), seen && wake()));
@@ -234,11 +288,10 @@
     const top = new IntersectionObserver(([x]) => ((lit = x!.isIntersecting), lit && wake()));
     top.observe(head);
     // nothing else is set up from the moment it sets off until the letters are back in their places
-    const go = hold(() => seen && performance.now() - flight < (fall ? 3000 : 900));
-    bring()
-      .then(measure)
-      .then(kindle)
-      .catch(() => (there = false));
+    const go = hold(() => seen && clock >= 0);
+    // it is only thrown once the letters can melt as well, so nothing is left to get ready on the way
+    Promise.all([bring().then(measure), kindle()])
+      .then(() => (arrived || calm() || taken || !draw || near(1) > 1 ? land() : start()), () => (there = false));
     return () => {
       go();
       cancelAnimationFrame(frame);
@@ -275,6 +328,7 @@
   $effect.pre(() => {
     if (!taken) return;
     hot?.out();
+    if (clock >= 0) land();
     // whatever was still warm cools down, and no ember starts on a page that has only just come to rest
     return () => ((walks = 1), (mouse = null), (still = performance.now() + 1400), wake());
   });
@@ -289,7 +343,7 @@
 </script>
 
 <svelte:window onscroll={slide} />
-<section class="hero" class:swung role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
+<section class="hero" class:swung class:opening role="presentation" bind:this={box} onpointerdown={press} onpointermove={aim} onpointerleave={leave}>
   <h1 class="serif" bind:this={head} aria-label={TITLE}>
     {#each words as w}<span aria-hidden="true">{#each w as c}<i>{c}</i>{/each}</span>{" "}{/each}
   </h1>
@@ -362,19 +416,24 @@
   .thing .shade {
     position: absolute;
     inset: 0;
-    opacity: calc(0.34 * var(--low, 1) * var(--low, 1));
+    --deep: 0.34;
+    opacity: calc(var(--deep) * var(--low, 1) * var(--low, 1));
     translate: -3% 7%;
     filter: blur(20px);
   }
   :global(.dark) .shade {
-    opacity: calc(0.75 * var(--low, 1) * var(--low, 1));
+    --deep: 0.75;
   }
   /* in front of the effect while it plays */
   .swung .thing {
     z-index: 2147483090;
     pointer-events: none;
   }
+  .opening .thing {
+    pointer-events: none;
+  }
   .swung .go,
+  .opening .go,
   .up {
     visibility: hidden !important;
   }

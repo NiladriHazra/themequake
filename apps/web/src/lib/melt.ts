@@ -3,7 +3,7 @@
 // the letters themselves stay ordinary text underneath. this only draws the hot part, and nothing at all once it is cold
 import { compiled, FULL, gently, mesh, program } from "$themequake/core/gl.js";
 
-export type Place = { ch: string; x: number; y: number; ox: number; oy: number; dx: number; dy: number; a: number };
+export type Place = { ch: string; x: number; y: number; ox: number; oy: number; dx: number; dy: number; a: number; sx: number; sy: number; sa: number };
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
 
 const TOP = `#version 300 es
@@ -258,7 +258,7 @@ export async function melt(canvas: HTMLCanvasElement, letters: Place[], font: st
     const k = em / EM;
     letters.forEach((l, i) => {
       const c = cells[chars.indexOf(l.ch)]!;
-      data.set([l.x, l.y, l.dx, l.dy, l.ox - c.l * k, l.oy - c.t * k, c.w * k, c.h * k, c.x / W, c.y / H, c.w / W, c.h / H, l.a], i * 13);
+      data.set([l.x, l.y, l.dx + l.sx, l.dy + l.sy, l.ox - c.l * k, l.oy - c.t * k, c.w * k, c.h * k, c.x / W, c.y / H, c.w / W, c.h / H, l.a + l.sa], i * 13);
     });
     into(sheet);
     gl!.clearColor(0, 0, 0, 0);
