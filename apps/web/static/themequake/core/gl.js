@@ -202,6 +202,8 @@ export function program(gl, vs, fs) {
       gl.attachShader(p, s);
       return s;
     });
+    // only a program linked after this can be asked how far it is without waiting for everything else the graphics card is doing
+    gl.getExtension("KHR_parallel_shader_compile");
     gl.linkProgram(p);
     weight.set(p, fs.length);
     return p;

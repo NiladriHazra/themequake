@@ -12,7 +12,7 @@
   import { melt, type Place } from "$lib/melt";
   import { portrait, type Pose } from "$lib/portrait.js";
   import Button from "$lib/kit/Button.svelte";
-  import { hold, turn } from "$themequake/core/queue.js";
+  import { hold, reserve, turn } from "$themequake/core/queue.js";
   import { stage } from "$lib/stage.svelte";
 
   let { any }: { any: (ev: MouseEvent) => void } = $props();
@@ -303,11 +303,16 @@
     top.observe(head);
     // nothing else is set up from the moment it sets off until the colours are gone. a press goes ahead of this
     const go = hold(() => seen && (clock >= 0 || glows > 0));
+    // and nothing that can wait goes before it
+    let due = true;
+    const wait = reserve(() => due);
     // it is only thrown once the letters can melt as well, so nothing is left to get ready on the way
     Promise.all([bring().then(measure), kindle()])
-      .then(() => (arrived || calm() || taken || !draw || near(1) > 1 ? land() : start()), () => (there = false));
+      .then(() => (arrived || calm() || taken || !draw || near(1) > 1 ? land() : start()), () => (there = false))
+      .finally(() => (due = false));
     return () => {
       go();
+      wait();
       cancelAnimationFrame(frame);
       size.disconnect();
       eye.disconnect();

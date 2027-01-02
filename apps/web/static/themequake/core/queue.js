@@ -22,9 +22,10 @@ export const hold = (f) => (holds.add(f), () => (holds.delete(f), pump()));
 /** True while something on the page is moving that nothing may disturb. */
 export const held = () => [...holds].some((f) => f());
 const rankOf = (w) => (typeof w.rank === "function" ? w.rank() : w.rank);
-/** While this says yes, what comes later (4) waits even if nothing else is there to do: more of what can be seen is on its way. */
-export const reserve = (f) => (more = f);
-let more = () => false;
+/** While this says yes, what comes later (4) waits even if nothing else is there to do: more of what can be seen is on its way. Gives back a function that takes it away again. */
+export const reserve = (f) => (ahead.add(f), () => (ahead.delete(f), pump()));
+const ahead = new Set();
+const more = () => [...ahead].some((f) => f());
 /**
  * Runs a job when it is its turn. rank: 0 somebody is waiting for it, 1 the first thing on the page, 2 what may be pressed next,
  * 3 what can be seen, 4 what comes later. Only 0 goes on while the page scrolls or an effect plays.

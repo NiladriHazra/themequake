@@ -22,7 +22,7 @@ float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 x=fract((i.x
   vec4 a=fract(x*y*z.x*(x+y+z.x)),b=fract(x*y*z.y*(x+y+z.y)),m=mix(vec4(a.xz,b.xz),vec4(a.yw,b.yw),f.x); return mix(mix(m.x,m.y,f.y),mix(m.z,m.w,f.y),f.z); }
 float fbm(vec3 p){ float s=0.; for(int i=NIL;i<4;i++) s+=vn(i<1?p:i<2?p*2.03+7.:i<3?p*4.1+3.:p*8.3)*(i<1?.5:i<2?.27:i<3?.15:.08); return s; }
 `;
-const BALD = `const float u_hair=0.; vec4 hair(float m,vec3 p){ return vec4(0); }\n`;
+const BALD = `\n#define BALD\nconst float u_hair=0.; vec4 hair(float m,vec3 p){ return vec4(0); }\n`;
 const OUTER = `vec2 skirt(vec3 p){ vec2 m=map(p); if(u_hair>0.&&m.x<.22) m.x-=hair(m.y,p).w; return m; }\n`;
 const LIGHT = `
 // a big soft box up on the left, a strip on the right, a low fill
@@ -42,6 +42,7 @@ vec3 lit(vec3 n,vec3 rd,mat3 M,Skin s,float sh,float ao){
   c+=mix(s.c,vec3(1.),.45)*s.fuzz*pow(1.-nv,2.6)*(.35+.65*sat(wn.y+.4))*ao*.75;
   c+=u_rim*pow(1.-nv,2.2)*1.1*ao; return c+s.glow; }
 
+#ifndef BALD
 // real hair. every strand is rooted in the skin, stands up a little, then lies the way it is combed. walk through it from the outside in
 vec4 fluff(vec3 p,vec3 n,vec3 D,mat3 M,float m,float cw,vec4 hr,Skin s,float sh,float ao){ float len=hr.w; vec3 comb=normalize(hr.xyz-n*dot(hr.xyz,n)+1e-4);
   vec3 L=normalize(vec3(-.5,.72,.62)),l=L*M,V=-D; vec3 wn=M*n; float nl=dot(n,l),wrap=sat((nl+.35)/1.35)*mix(sh,1.,.22),back=pow(sat(dot(D,l)*.5+.5),3.);
@@ -53,6 +54,7 @@ vec4 fluff(vec3 p,vec3 n,vec3 D,mat3 M,float m,float cw,vec4 hr,Skin s,float sh,
       float deep=mix(mix(.94,.42,ss(.02,.075,len)),1.,ss(0.,.5,hh)); vec3 co=s.c*mix(1.-.22*ss(.0,.05,len),1.12,k)*mix(.9,1.08,cl); vec3 x=co*(vec3(1.,.96,.9)*wrap*1.22*mix(.75,1.,sqrt(max(1.-tl*tl,0.)))+sky*ao*.66)*deep+vec3(1.,.97,.92)*sp*.16*s.coat*deep+co*s2*.26*deep; x+=(mix(co,vec3(1.),.35)*back*.22+u_rim*.9)*pow(1.-sat(dot(n,V)),2.)*hh*ao; sum+=(1.-a)*den*x; a+=(1.-a)*den; }
     if(a>.97||h<=.02) break; q+=D*st*(.85+.3*hash(q*517.)); }
   return vec4(sum,a); }
+#endif
 void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat3(u_m0,u_m1,u_m2); float px=2./u_size.y/u_px/u_k;
 #if PASS==1
   { // what falls on the paper, or on the table under it
@@ -73,8 +75,13 @@ void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat
   for(int i=NIL;i<91;i++){ m=skirt(O+D*d); if(end) break; if(m.x<best){ best=m.x; bd=d; } if(m.x<cw*.35){ hit=true; break; } d+=m.x*.88; if(d>far||i==89){ end=true; d=bd; if(best>cw*1.1) break; } }
   float a=1.; if(!hit){ a=1.-ss(0.,cw*1.1,best); if(a<.01) discard; }
   a*=u_alpha; vec4 f=vec4(0); vec3 c=vec3(0);
-  // the hair first, then the skin where the hair lets it through. both go through the same lines
-  for(int go=u_hair>0.?NIL:1;go<2;go++){ vec3 p=O+D*d; vec4 hr=u_hair>0.?hair(m.y,p):vec4(0); bool fur=go==0&&hr.w>.004; if(go==0&&!fur) continue;
+  // the hair first, then the skin where the hair lets it through. both go through the same lines. what has no hair is spared all of it:
+  // it would never run, but the graphics card has to get it ready all the same
+#ifdef BALD
+  { vec3 p=O+D*d; const vec4 hr=vec4(0); const bool fur=false;
+#else
+  for(int go=NIL;go<2;go++){ vec3 p=O+D*d; vec4 hr=hair(m.y,p); bool fur=go==0&&hr.w>.004; if(go==0&&!fur) continue;
+#endif
     // which way it faces, then how deep it lies, then the soft shadow, for which hair can do with half the steps. one after the other in one loop: the shape stands in it only once
     Skin s=Skin(vec3(.8),.5,0.,0.,0.,vec3(0)); vec3 n=vec3(0),N=n,l=normalize(vec3(-.5,.72,.62))*M,at; float e1=fur?max(cw,.004):max(cw*.9,.0011),ao=0.,w=1.,sh=1.,t=fur?.05:.03;
     for(int i=NIL;i<26;i++){ vec3 k=.5773*(2.*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.); float r=.055*float(i-3);
@@ -83,9 +90,13 @@ void main(){ vec2 q=toU(v_px); const float E=5.; vec3 ro=vec3(0,0,E); mat3 M=mat
       else if(i<8){ ao+=(r-h)*w; w*=.72; }
       else{ sh=min(sh,.5+.5*h/(.13*t)); t+=clamp(h,fur?.05:.025,fur?.3:.16); if(sh<0.||t>(fur?1.4:2.)||(fur&&i==16)) break; } }
     ao=sat(1.-2.1*ao); sh=max(sh,0.); sh=sh*sh*(3.-2.*sh);
+#ifdef BALD
+    c=CLEARLY lit(N,D,M,s,sh,ao); }
+#else
     if(!fur){ if(f.a>0.&&hr.w>.004) s.c*=.3; c=CLEARLY lit(N,D,M,s,sh,ao); break; }
     f=fluff(p,N,D,M,m.y,cw,hr,s,sh,ao); if(f.a>.8) f/=f.a; f.a=max(f.a,1e-5); float e=d; vec2 k=vec2(1e3,0.); if(f.a<.97) for(int i=NIL;i<34;i++){ k=map(O+D*e); if(k.x<cw*.5||e>far) break; e+=k.x*.9; }
     if(k.x>=cw*.6){ o=vec4(max(f.rgb,0.),f.a)*a; return; } d=e; m=k; }
+#endif
   o=vec4(max(f.rgb+c*(1.-f.a),0.),1.)*a;
 #endif
 #endif
@@ -152,7 +163,7 @@ export function sculpt(gl, model) {
   const clear = /rough=-/.test(model.shape);
   // the shadow, the rough look and the picture itself are three small shaders and not one big one: the page stands still while the graphics
   // card draws with a shader for the first time, so three short stops with pictures in between are better than a long one
-  const [ink, dim, rough] = [0, 1, 2].map((pass) => program(gl, HEAD + V, `${HEAD}\n#define PASS ${pass}\nin vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${clear ? CLEAR : ""}void main(){${back.replace("CLEARLY", clear ? "s.rough<0.?clear(p,n,D,M,s,q):" : "")}`));
+  const [ink, dim, rough] = [0, 1, 2].map((pass) => program(gl, HEAD + V, `${HEAD}\n#define PASS ${pass}\nin vec2 v_px; out vec4 o;${KIT}${model.shape}${hair}${OUTER}${front}${clear ? CLEAR : ""}void main(){${back.replaceAll("CLEARLY", clear ? "s.rough<0.?clear(p,n,D,M,s,q):" : "")}`));
   const back0 = gl.getParameter(gl.FRAMEBUFFER_BINDING);
   const all = room(gl);
   gl.bindFramebuffer(gl.FRAMEBUFFER, back0);
@@ -186,6 +197,9 @@ export function sculpt(gl, model) {
     const put = { ...base, u_at: at, u_k: k, u_m0: m[0], u_m1: m[1], u_m2: m[2], u_j: joints, u_rim: rim, u_bg: bg, u_R: R, u_floor: floor, u_bones: model.bones?.(joints) };
     const cut = (q) => [Math.max(q[0], 0), Math.max(q[1], 0), Math.min(q[2], w), Math.min(q[3], h)];
     const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // how the picture itself goes down, on an empty place as well. there it changes nothing, but a graphics card gets a big shader ready
+    // once for every way of drawing with it
+    const over = () => (gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA));
     // somewhere smaller to work. the piece of page it is about fills the corner of it. dots: how many per page pixel
     const inside = (id, q, dots, go) => {
       const W = Math.max(1, Math.round((q[2] - q[0]) * dots[0])), H = Math.max(1, Math.round((q[3] - q[1]) * dots[1]));
@@ -253,12 +267,11 @@ export function sculpt(gl, model) {
         const most = model.hair ? 0.55 + 0.5 * (base.scale || 1) : dpr;
         const dots = Math.min(dpr, most, Math.sqrt((points || fine.now) / (bw * bh)));
         if (!ahead && dots > dpr * 0.96) {
-          gl.enable(gl.BLEND);
-          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          over();
           ink({ ...put, ...near1, u_fill: 0, u_rect: q });
           quad();
         } else {
-          const s = inside(tag + "ink", q, [dots, dots], (rect) => (ink({ ...put, ...near1, u_fill: 1, u_rect: rect, u_px: dots }), quad()));
+          const s = inside(tag + "ink", q, [dots, dots], (rect) => (over(), ink({ ...put, ...near1, u_fill: 1, u_rect: rect, u_px: dots }), quad()));
           const way = ahead && was && sweep(was, { ex, ey, near0: 5 / (5 - z), size, m, r });
           put0((rub) => (way ? smear(s, q, way, rub) : lay(s, q, 0.12, rub)));
         }

@@ -23,7 +23,9 @@ export function portrait(canvas, model) {
   let one, sheet, sum;
   const draw = ({ yaw = s.yaw || 0, pitch = s.pitch || 0, roll = s.roll || 0, j = s.j || [], x = 0, up = 0, big = 1, sec = 1, floor = s.floor, under, nth } = {}) => {
     const [w, h] = [canvas.width, canvas.height];
-    if (nth !== undefined) {
+    // a model is always drawn into the same kind of sheet, or the graphics card has to get its big shader ready twice
+    const apart = nth !== undefined || (body && !under);
+    if (apart) {
       one ??= mesh(gl, [2]).fill(new Float32Array([-1, -1, 3, -1, -1, 3]));
       if (sheet?.w !== w || sheet.h !== h) {
         for (const t of [sheet, sum]) t?.free();
@@ -31,6 +33,8 @@ export function portrait(canvas, model) {
         [sheet, sum] = [target(gl, w, h), target(gl, w, h)];
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.fbo);
+    }
+    if (nth !== undefined) {
       x += (halton(nth, 2) - 0.5) / w;
       up += (halton(nth, 3) - 0.5) / h;
     }
@@ -54,6 +58,11 @@ export function portrait(canvas, model) {
       gl.disable(gl.BLEND);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       lay({ u_a: sum.tex });
+      one.draw();
+    } else if (apart) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, w, h);
+      lay({ u_a: sheet.tex });
       one.draw();
     }
     return true;

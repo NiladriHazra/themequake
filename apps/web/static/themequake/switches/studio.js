@@ -135,6 +135,8 @@ function program(name) {
   const parts = [part(gl.VERTEX_SHADER, VERT), part(gl.FRAGMENT_SHADER, HEAD + body)];
   for (const s of parts) gl.attachShader(p, s);
   gl.bindAttribLocation(p, 0, "a");
+  // has to be on before, or asking how far it is waits for everything else the graphics card is doing
+  gl.getExtension("KHR_parallel_shader_compile");
   gl.linkProgram(p);
   return { p, parts };
 }

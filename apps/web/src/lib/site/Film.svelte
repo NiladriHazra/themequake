@@ -50,9 +50,8 @@
       if (going) return;
       going = true;
       round = false;
+      want = true;
       if (film.readyState > 0) begin();
-      // on its way already? then asking again would only start it over
-      else if (film.networkState !== HTMLMediaElement.NETWORK_LOADING) film.load();
     },
     stop() {
       going = live = false;
@@ -82,8 +81,10 @@
   // a film is a megabyte or more. the one that plays first comes in a quiet moment once the page is up, the others only when
   // somebody has come down to the films
   let close = $state(false);
+  // it has no address until it is wanted, and gets it once. asking a video to load is asking it to start over
+  let want = $state(false);
   $effect(() => {
-    if (close && ahead && !gone && !calm() && film.readyState === 0) (film.preload = "auto"), film.load();
+    if (close && ahead && !gone && !calm()) want = true;
   });
   let inside = $state(false);
   $effect(() => seen(self, inside && turn));
@@ -124,7 +125,7 @@
 
 <Cover {id} {soon} />
 <!-- left out of the picture an effect starts from: what is under it is what the page comes back to -->
-<video data-themequake bind:this={film} class:live src="{tiles}{id}.mp4" onerror={lost} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin} oncanplaythrough={onready}></video>
+<video data-themequake bind:this={film} class:live src={want ? `${tiles}${id}.mp4` : undefined} onerror={lost} muted loop playsinline preload="auto" disablepictureinpicture tabindex="-1" aria-hidden="true" onloadedmetadata={begin} oncanplaythrough={onready}></video>
 
 <style>
   video {

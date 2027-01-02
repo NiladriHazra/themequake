@@ -5,3 +5,5 @@ export function rush(tag: string): void;
 export function hold(f: () => boolean): () => void;
 /** True while something on the page is moving that nothing may disturb. */
 export function held(): boolean;
+/** While `f` says yes, what comes later (4) waits, because more of what can be seen is on its way. Gives back a function that takes it away again. */
+export function reserve(f: () => boolean): () => void;
