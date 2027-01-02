@@ -1,6 +1,7 @@
 <script lang="ts">
   // a colour: a square for how strong and how bright, a rainbow for which one, and the hex if you know it
-  let { label, value, made, onset }: { label: string; value: string; made?: string; onset: (v: string) => void } = $props();
+  import type { Snippet } from "svelte";
+  let { label, value, made, hint, onset, onhold, onopen, children }: { label: string; value: string; made?: string; hint?: string; onset: (v: string) => void; onhold?: (held: boolean) => void; onopen?: (open: boolean) => void; children?: Snippet } = $props();
   let open = $state(false);
   type HSV = [number, number, number];
   const toHsv = (hex: string): HSV => {
@@ -29,8 +30,11 @@
     return {
       onpointerdown: (e: PointerEvent) => {
         (e.currentTarget as Element).setPointerCapture(e.pointerId);
+        onhold?.(true);
         go(e);
       },
+      onpointerup: () => onhold?.(false),
+      onpointercancel: () => onhold?.(false),
       onpointermove: (e: PointerEvent) => e.buttons && go(e),
     };
   }
@@ -53,11 +57,12 @@
 
 <div class="tint" class:open>
   <div class="row">
-    <button class="name" aria-expanded={open} onclick={() => (open = !open)}><i style:background={value}></i>{label}</button>
+    <button class="name" aria-expanded={open} onclick={() => ((open = !open), onopen?.(open))}><i style:background={value}></i><span data-word>{label}</span></button>
     <input aria-label="{label}, hex" spellcheck="false" maxlength="7" value={value.slice(1).toUpperCase()} onfocus={(e) => e.currentTarget.select()} onblur={(e) => say(e.currentTarget)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
   </div>
   {#if open}
     <div class="pick">
+      {#if hint}<div><p>{hint}</p>{@render children?.()}</div>{/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="field" role="slider" tabindex="0" aria-label="{label}, strength and brightness" aria-valuenow={Math.round(mine[1] * 100)} aria-valuetext="{Math.round(mine[1] * 100)}% strong, {Math.round(mine[2] * 100)}% bright" style:--hue="hsl({mine[0]} 100% 50%)" {...drag((x, y) => put([mine[0], x, 1 - y]))} onkeydown={(e) => step(e, (x, y) => put([mine[0], near(mine[1] + x / 100), near(mine[2] + y / 100)]))}>
         <b style:left="{mine[1] * 100}%" style:top="{(1 - mine[2]) * 100}%" style:background={value}></b>
@@ -67,7 +72,7 @@
         <b style:left="{(mine[0] / 360) * 100}%" style:background="hsl({mine[0]} 100% 50%)"></b>
       </div>
       <div class="ready">
-        {#each all as c (c)}<button style:background={c} class:same={c === value} aria-label={c} onclick={() => onset(c)}></button>{/each}
+        {#each all as c (c)}<button style:background={c} class:same={c === value} aria-label={c} onclick={() => (onhold?.(true), onset(c), onhold?.(false))}></button>{/each}
       </div>
     </div>
   {/if}
@@ -77,40 +82,43 @@
   .row {
     display: flex;
     align-items: center;
-    height: 40px;
-    border-radius: 6px;
-    background: var(--soft);
-    transition: background-color 0.14s;
+    height: 36px;
+    border-radius: 8px;
   }
-  .row:hover {
-    background: var(--press);
+  .pick > div:first-child:has(p) {
+    display: none;
+  }
+  p {
+    color: var(--muted);
+    text-wrap: pretty;
   }
   .name {
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
     height: 100%;
-    padding-left: 7px;
-    
     text-align: left;
     border-radius: 6px;
   }
   .name i {
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
+    order: 1;
+    width: 22px;
+    height: 22px;
+    margin-left: auto;
+    border-radius: 50%;
     box-shadow: inset 0 0 0 1px #80808059, inset 0 1px #ffffff40;
   }
   input {
-    width: 82px;
-    height: 100%;
-    padding: 0 12px 0 0;
+    width: 84px;
+    height: 28px;
+    letter-spacing: -0.03em;
+    margin-left: 10px;
+    padding: 0 8px;
     border: 0;
-    border-radius: 6px;
-    background: none;
+    border-radius: 7px;
+    background: var(--soft);
     text-align: right;
-    font: 400 12.5px var(--mono);
+    font: 400 12px var(--mono);
     color: var(--muted);
   }
   input:focus {
@@ -118,7 +126,7 @@
     outline: none;
   }
   .pick {
-    padding: 10px 8px 4px;
+    padding: 8px 0 10px;
     display: grid;
     gap: 14px;
   }
@@ -176,9 +184,17 @@
     outline-offset: 2px;
   }
   @media (pointer: coarse) {
+    .pick > div:first-child:has(p) {
+      display: block;
+    }
+    .row {
+      height: 48px;
+      font-size: 14px;
+    }
     input {
       font-size: 16px;
       width: 96px;
+      height: 36px;
     }
     .ready button {
       width: 28px;

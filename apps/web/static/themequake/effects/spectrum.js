@@ -17,8 +17,8 @@ export default define({
   id: "spectrum",
   name: "Spectrum",
   line: "A laser meets a glass prism. The rainbow sweeps round once and repaints the page.",
-  seconds: 2.9,
-  ends: 0.96,
+  seconds: 2.7,
+  beats: [[0, 0], [0.12, 0.135], [0.2, 0.27], [0.8, 0.765], [0.855, 0.865], [1, 0.965]],
   controls: {
     beam: { label: "Beam", min: 0.3, max: 2.5, step: 0.05, value: 1 },
     fan: { label: "Spread", min: 0.15, max: 1.6, step: 0.05, value: 0.6 },
@@ -34,7 +34,7 @@ export default define({
       tools.back({ ...base, u_fan: opts.fan, u_beam: opts.beam * (1 - ss(0.88, 0.96, t)), u_turn: turn, u_on: on, u_r: (size / h) * 2, u_from: 0.5 });
       full.draw();
       const k = ss(0, 0.12, t) * (1 - ss(0.86, 0.96, t));
-      if (k > 0.01) tools.prism(base, { x: ox, y: oy, z: 0.12, size: size * (0.4 + 0.6 * k), yaw: 0.35 * Math.sin(turn * 6.28) * opts.turn + (1 - k) * 2, pitch: 0.42 * Math.cos(turn * 6.28) * opts.turn, roll: -turn * 2.09 * opts.turn, j: [sat(t * 8) * opts.beam], alpha: sat(k * 3), shadow: 0.6 });
+      if (k > 0.01) tools.prism(base, { x: ox, y: oy, z: 0.12, size: size * (0.4 + 0.6 * k), yaw: 0.35 * Math.sin(turn * 6.28) * opts.turn + (1 - k) * 2, pitch: 0.42 * Math.cos(turn * 6.28) * opts.turn, roll: -turn * 2.09 * opts.turn, j: [ss(0, 0.125, t) * opts.beam], alpha: ss(0, 0.4, k), shadow: 0.6 });
       return { bloom: 0.6 };
     };
   },

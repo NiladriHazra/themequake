@@ -5,7 +5,7 @@ const F = `uniform float u_rows,u_flaps,u_wave,u_wrong,u_gap,u_reach; uniform ve
 vec2 cell; vec2 N;
 // what is printed on card number n of this cell: the old page, bits of page that belong somewhere else, then the new one
 vec3 card(vec2 id,vec2 uv,float n,float total){ vec2 at=(id+uv)*cell; if(n<.5) return was(at); if(n>total-.5) return next(at); float h=hash(id+n*7.7);
-  vec2 other=floor(vec2(hash(id+n*3.1),hash(id*1.3+n*5.3))*N); if(h<.07) return u_accent*(.85+.15*hash(id+n)); if(h<u_wrong*.7+.07){ vec2 q=(other+uv)*cell; return n<total*.5?was(q):next(q); } return n<total*.5?was(at):next(at); }
+  vec2 other=floor(vec2(hash(id+n*3.1),hash(id*1.3+n*5.3))*N); if(h<.05*u_wrong) return u_accent; if(h>1.-u_wrong*.6){ vec2 q=(other+uv)*cell; return n<total*.5?was(q):next(q); } return n<total*.5?was(at):next(at); }
 void main(){ t=u_t; T=u_sec; vec2 px=v_uv*u_size; float rows=floor(u_rows); float hgt=u_size.y/rows; float cols=max(1.,floor(u_size.x/(hgt*.72)+.5)); cell=vec2(u_size.x/cols,hgt); N=vec2(cols,rows);
   vec2 id=floor(px/cell),uv=fract(px/cell); vec2 mid=(id+.5)*cell; float far=u_reach; float dist=length(mid-u_o)/far; float h=hash(id+31.);
   float total=max(1.,floor(u_flaps*(.55+.7*h)+.5)); float begin=dist*.46*u_wave+h*.07+.03; float span=.40-.0*h; float k=sat((t-begin)/span); k=1.-pow(1.-k,1.7); float f=k*total; float n=min(floor(f),total); float a=fract(f); if(n>=total) a=0.;
@@ -28,12 +28,13 @@ export default define({
   id: "departures",
   name: "Departures",
   line: "An old airport board clatters through every wrong page to find the right one.",
-  seconds: 3,
+  seconds: 2.7,
+  beats: [[0, 0.02], [0.5, 0.45], [1, 0.9]],
   controls: {
-    rows: { label: "Rows", min: 5, max: 32, step: 1, value: 14 },
-    flaps: { label: "Flaps", min: 1, max: 14, step: 1, value: 7 },
+    rows: { label: "Rows", min: 5, max: 32, step: 1, value: 10 },
+    flaps: { label: "Flaps", min: 1, max: 14, step: 1, value: 5 },
     wave: { label: "Spread", min: 0, max: 1, step: 0.05, value: 1 },
-    wrong: { label: "Confusion", min: 0, max: 1, step: 0.05, value: 0.7 },
+    wrong: { label: "Confusion", min: 0, max: 1, step: 0.05, value: 0.15 },
     gap: { label: "Gap", min: 0, max: 2.5, step: 0.05, value: 0.8 },
     accent: { label: "Odd card", type: "color", value: "#ffc400" },
   },

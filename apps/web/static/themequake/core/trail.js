@@ -3,6 +3,14 @@ import { mix, quad, rng, sat } from "./gl.js";
 
 export const ease = (x) => 1 - (1 - sat(x)) ** 3;
 export const inout = (x) => ((x = sat(x)), x * x * x * (x * (6 * x - 15) + 10));
+/** A shake that rolls instead of jumping: two slow waves each way, never a new random spot. */
+export const quake = (sec, amp, seed = 0) => [(Math.sin(sec * 53 + seed) * 0.62 + Math.sin(sec * 31 + seed + 1.3) * 0.38) * amp, (Math.sin(sec * 47 + seed + 2.1) * 0.62 + Math.sin(sec * 29 + seed + 0.6) * 0.38) * amp];
+/** A blow: up over a frame or two, then dying away. up and down are how fast. */
+export const knock = (k, up, down) => (k <= 0 ? 0 : (1 - Math.exp(-k * up)) * Math.exp(-k * down));
+/** 0 to 1 on a spring: it sets off gently, goes a little past, and settles. */
+export const spring = (k, damp, speed) => (k <= 0 ? 0 : 1 - Math.exp(-k * damp) * (Math.cos(k * speed) + (damp / speed) * Math.sin(k * speed)));
+/** 0 to 1 at an even speed, with a soft start and a soft stop that take r of the way each. */
+export const glide = (x, r = 0.15) => ((x = sat(x)), x < r ? (x * x) / (2 * r * (1 - r)) : x > 1 - r ? 1 - (1 - x) ** 2 / (2 * r * (1 - r)) : (x - r / 2) / (1 - r));
 export const lerp = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
 
 /** u_way holds x, y and the moment it was passed. far() is how many pixels p is inside what has spread from it, under 0 is outside. */

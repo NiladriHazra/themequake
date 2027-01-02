@@ -1,16 +1,18 @@
 import { blend, mix, quad, rng, sat, ss } from "../core/gl.js";
 import { actor } from "../core/cast.js";
 import { define } from "../core/show.js";
-import { HOLE, SLIP, nature, slips } from "../core/slips.js";
+import { knock, quake } from "../core/trail.js";
+import { HOLE, RIDGE, SLIP, nature, slips } from "../core/slips.js";
 
-const back = `uniform float u_w; float wave(vec2 p){ float d=length(p-u_o)/length(u_size); return ss(0.,.02,u_w-d-.05*fbm(p/u_size.y*5.)); }
-void main(){ vec2 p=v_uv*u_size; float w=wave(p); o=vec4(mix(was(p),next(p),w),1.); }`;
+// the blow runs out from the iron as a ridge in the page, and the other page is what it leaves behind
+const back = `${RIDGE}void main(){ vec2 p=v_uv*u_size; float e=front(p); o=vec4(ridge(mix(was(p),next(p),ss(-.0012,.0012,e)),p,e),1.); }`;
 
 export default define({
   id: "deadweight",
   name: "Deadweight",
   line: "Twenty kilos of iron lands on the page. Everything on it falls off.",
-  seconds: 3.6,
+  seconds: 3.3,
+  beats: [[0, 0], [0.12, 0.085], [0.32, 0.28], [0.47, 0.5], [0.6, 0.64], [1, 0.94]],
   rust: true,
   cast: ["kettlebell"],
   controls: {
@@ -32,10 +34,11 @@ export default define({
     const luck = words.map(() => r());
     const kind = words.map((b) => nature(b, night));
     const TURN = 0.5;
+    const at = [ox + (w / 2 - ox) * 0.25, h * 0.97];
     return (t, sec, base) => {
       const p = film(sat(t / TURN));
-      const wave = mix(-0.05, 1.12, ss(0.3, 0.6, t));
-      const up = (t - 0.53) / 0.45;
+      const wave = t < 0.075 ? -0.05 : 1.15 * (1 - (1 - sat((t - 0.075) / 0.42)) ** 1.7);
+      const up = (t - 0.47) / 0.5;
       const span = opts.climb * 0.55;
       for (let i = 0; i < n; i++) {
         const b = words[i];
@@ -47,11 +50,11 @@ export default define({
         const y = mix(p[i * 3 + 1] * h, b.y, e);
         const a = mix(p[i * 3 + 2], Math.round(p[i * 3 + 2] / (Math.PI * 2)) * Math.PI * 2, e);
         const lift = sat(t * 25) * (1 - ss(0.86, 1, k));
-        const d = Math.hypot(x - ox, y - oy) / Math.hypot(w, h);
+        const d = Math.hypot(x - at[0], y - at[1]) / Math.hypot(w, h);
         H.set([b.x, b.y, b.hx, b.hy, k >= 1 ? 0 : 1, ...kind[i]], i * 13);
-        S.set([b.x, b.y, b.hx, b.hy, x, y, (4 + 60 * Math.sin(k * Math.PI)) * lift * unit, a, 1, ss(0, 0.06, wave - d), lift, 1, ...kind[i]], i * 20);
+        S.set([b.x, b.y, b.hx, b.hy, x, y, (4 + 60 * Math.sin(k * Math.PI)) * lift * unit, a, 1, ss(0, 0.012, wave - d), lift, 1, ...kind[i]], i * 20);
       }
-      const u = { ...base, u_w: wave };
+      const u = { ...base, u_w: wave, u_hit: at, u_hard: sat(0.4 + 0.6 * opts.kick) };
       tools.back(u);
       full.draw();
       hole.fill(H);
@@ -68,13 +71,13 @@ export default define({
       const fall = sat(t / 0.075), size = Math.min(h * 0.3, w * 0.22) * opts.weight;
       const rest = h - size * 1.0, since = Math.max(0, t - 0.075) * 3.6;
       const hop = Math.abs(Math.sin(since * 9)) * Math.exp(-since * 6) * h * 0.07 * (0.4 + opts.bounce * 2);
-      const out = ss(0.6, 0.8, t);
+      const out = ss(0.52, 0.74, t);
       if (out < 1) {
         const rock = Math.sin(since * 11) * Math.exp(-since * 2.6);
-        tools.bell(base, { x: ox + (w / 2 - ox) * 0.25, y: mix(-size * 1.4, rest, fall * fall) - hop - out * out * (h + size), z: 0.35, size, yaw: 0.45 + 0.5 * fall + rock * 0.12 + out * 0.8, pitch: 0.12, roll: -0.35 * (1 - fall) + rock * 0.16 - out * 0.1, floor: 1 + (hop + out * out * h) / size, shadow: fall });
+        tools.bell(base, { x: at[0], y: mix(-size * 1.4, rest, fall * fall) - hop - out * out * (h + size), z: 0.35, size, yaw: 0.45 + 0.5 * fall + rock * 0.12 + out * 0.8, pitch: 0.12, roll: -0.35 * (1 - fall) + rock * 0.16 - out * 0.1, floor: 1 + (hop + out * out * h) / size, shadow: fall });
       }
-      const thud = t > 0.075 ? Math.exp(-since * 7) * 0.012 : 0;
-      return { shake: [Math.sin(since * 71) * thud * 0.4, Math.cos(since * 83) * thud] };
+      const [sx, sy] = quake(sec, knock(since, 60, 7) * 0.015);
+      return { shake: [sx * 0.4, sy] };
     };
   },
 });

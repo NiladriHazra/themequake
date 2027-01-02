@@ -39,10 +39,28 @@ export function words(w, h, max = 420) {
     for (const n of el.childNodes) n.nodeType === 1 ? walk(n) : n.nodeType === 3 && n.textContent.trim() && text(n, parseFloat(s.fontSize));
   };
   walk(document.body);
+  // text printed on a button or a picture that is lifted whole goes with it
+  const whole = out.filter((b) => !b.ink);
+  for (let i = out.length; i--; ) {
+    const t = out[i];
+    if (t.ink && whole.some((b) => Math.abs(t.x - b.x) <= b.hx && Math.abs(t.y - b.y) <= b.hy)) out.splice(i, 1);
+  }
   // too much to carry: the small print stays where it is
   if (out.length > max) out.sort((a, b) => b.hx * b.hy - a.hx * a.hy).splice(max);
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
+
+/** Small copies of the pictures, to look colours up in later. */
+export const small = (pics, w, h) => pics.map((pic) => {
+  const k = Math.min(1, 1100 / w);
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(pic, 0, 0, c.width, c.height);
+  return c;
+});
 
 /** Looks up the surface each piece of text lies on: the colour there is most of in its box. */
 export function surfaces(list, pics, w, h) {

@@ -1,6 +1,6 @@
 import type { Effect } from "../index.js";
 
-/** Punch it. Every pixel of the page stretches into starlight, and you drop out into the other one. */
+/** Punch it. Every letter stretches into a line of starlight, and the stars shrink back into the other page. */
 declare const effect: Effect<{
   /** Light. A hex colour, #8fb4ff as made. */
   blue?: string;

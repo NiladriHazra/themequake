@@ -1,5 +1,7 @@
 // the drawing kit. one canvas and one context for every effect, drawn in high dynamic range so light can be brighter than white
 
+import { turn } from "./queue.js";
+
 export const sat = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ss = (a, b, x) => {
@@ -71,18 +73,150 @@ export const solid = (gl, vs, fs) => program(gl, HEAD + PROJ + vs, HEAD + "out v
 const FS = (body) => `#version 300 es
 precision highp float; precision highp sampler2D; in vec2 v_uv; out vec4 o; ${body}`;
 
-export function program(gl, vs, fs) {
-  const p = gl.createProgram();
-  const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-    return s;
+// shaders that are asked for but not ready yet. they are only noted down at first: building them is the queue's work
+const making = new WeakMap();
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits for the graphics card to finish without holding up the page, and says how long that took. */
+export function through(gl, exact, most = 400) {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), from = performance.now(), pipe = exact ? new MessageChannel() : null;
+  gl.flush();
+  return new Promise((done) => {
+    const look = () => {
+      const ms = performance.now() - from;
+      if (ms < most && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return again();
+      gl.deleteSync(sync);
+      pipe?.port1.close();
+      done(ms);
+    };
+    const again = () => (pipe ? pipe.port2.postMessage(0) : setTimeout(look, 4));
+    if (pipe) pipe.port1.onmessage = look;
+    again();
   });
-  gl.linkProgram(p);
-  let info = null;
-  const read = () => {
+}
+
+/**
+ * Gets every shader asked for so far built without holding up the page. The browser does that beside it, but an answer from a busy
+ * graphics card takes as long as all it still has to do, so nothing is asked before everything is there.
+ * only: just these, and what every effect needs. rank and tag: its place in the queue.
+ */
+export async function compiled(gl, { rank = 0, tag = null, only } = {}) {
+  const list = [...(making.get(gl) || [])].filter((one) => !only || one.common || only.includes(one));
+  // somebody in more of a hurry may get them built first
+  if (list.length) await Promise.race([Promise.all(list.map((one) => one.done)), build(gl, list, rank, tag)]);
+}
+/** Hands shaders over to be built beside the page, without waiting for them. */
+export const begun = (gl, { rank = 3, tag = null, only }) => turn(() => {
+  for (const one of only || making.get(gl) || []) one.start();
+  gl.flush();
+}, rank, tag);
+/** The same at once, past everybody who waits, and one at a time. Done when the browser has taken them all in. What is built after that is built beside the page. */
+export async function spread(gl, only, most = 250) {
+  for (const one of [...(making.get(gl) || [])].filter((one) => one.common || only.includes(one))) one.start(), gl.flush(), await rest(0);
+  await through(gl, false, most);
+}
+async function build(gl, list, rank, tag) {
+  await begun(gl, { rank, tag, only: list });
+  // nobody has to wait for his turn while these are being built
+  const ext = gl.getExtension("KHR_parallel_shader_compile");
+  for (const one of list) while (ext && !gl.isContextLost() && !one.linked(ext)) await rest(12);
+  await turn(async () => {
+    await through(gl, false, 5000);
+    for (const [i, one] of list.entries()) {
+      if (gl.isContextLost()) return;
+      one.ask();
+      if (i % 5 === 4) await rest(0);
+    }
+  }, rank, tag);
+}
+
+/**
+ * The first time a shader draws, the graphics card stops for everything else until it has it ready, the page included: nothing for a
+ * small one, half a second for a big one. Once for every way of drawing with it. So this draws the same picture over and over with
+ * one new shader more each time, and the page gets its frames in between.
+ */
+const known = new WeakMap();
+export async function gently(gl, paint, { rank = 0, tag = null, stop = () => false } = {}) {
+  if (!known.has(gl)) known.set(gl, new Map());
+  const seen = known.get(gl);
+  let few = 4;
+  for (let more = true, n = 0; more && n < 40 && !stop() && !gl.isContextLost(); n++) {
+    await turn(async () => {
+      more = false;
+      if (stop() || gl.isContextLost()) return;
+      // a big one goes alone, middling ones in twos, small ones a few at a time, and more of them as long as that is quick
+      let room = few, mode = "";
+      const names = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"];
+      gl.blendFunc = (a, b) => ((mode = `${a},${b}`), WebGL2RenderingContext.prototype.blendFunc.call(gl, a, b));
+      for (const name of names)
+        gl[name] = (...a) => {
+          const p = gl.getParameter(gl.CURRENT_PROGRAM), to = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+          const key = `${kinds.get(to) || (to ? "picture" : "screen")} ${gl.isEnabled(gl.BLEND) ? mode : ""}`;
+          if (!seen.has(p)) seen.set(p, new Set());
+          if (!seen.get(p).has(key)) {
+            const cost = weight.get(p) > 7000 ? few : Math.min(few, Math.ceil(weight.get(p) / 1500));
+            if (room < cost) return void (more = true);
+            room -= cost;
+            seen.get(p).add(key);
+          }
+          WebGL2RenderingContext.prototype[name].apply(gl, a);
+        };
+      try {
+        paint();
+      } finally {
+        for (const name of [...names, "blendFunc"]) delete gl[name];
+      }
+      few = (await through(gl, false, 5000)) < 30 ? few * 2 : 4;
+    }, rank, tag);
+  }
+}
+// what a shader draws into is part of how it is got ready
+const kinds = new WeakMap();
+/** Says that this is a place where every dot is drawn several times over. */
+export const manifold = (fbo) => kinds.set(fbo, "many");
+const weight = new WeakMap();
+
+/** Programs that have not drawn anything yet. */
+export const unused = new Set();
+
+// what every effect needs belongs to none of them
+let common = false;
+/** Shaders asked for in here are got ready with whichever effect comes first. */
+export const shared = (make) => {
+  const was = common;
+  common = true;
+  try {
+    return make();
+  } finally {
+    common = was;
+  }
+};
+
+const many = new WeakMap();
+/** How many samples a dot can have at most. Asked once: an answer from a busy graphics card takes a while. */
+export const samples = (gl) => many.get(gl) ?? (many.set(gl, gl.getParameter(gl.MAX_SAMPLES)), many.get(gl));
+
+export function program(gl, vs, fs) {
+  let p = null, parts, info = null, tell;
+  const start = () => {
+    if (p) return p;
+    p = gl.createProgram();
+    parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      return s;
+    });
+    // only a program linked after this can be asked how far it is without waiting for everything else the graphics card is doing
+    gl.getExtension("KHR_parallel_shader_compile");
+    gl.linkProgram(p);
+    weight.set(p, fs.length);
+    return p;
+  };
+  const ask = () => {
+    if (info) return tell();
+    start();
+    making.get(gl).delete(me);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p));
     info = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
@@ -90,9 +224,15 @@ export function program(gl, vs, fs) {
       const u = gl.getActiveUniform(p, i);
       info[u.name.replace("[0]", "")] = { type: u.type, loc: gl.getUniformLocation(p, u.name) };
     }
+    tell();
   };
+  const me = { common, done: new Promise((ok) => (tell = ok)), start, ask, linked: (ext) => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) };
+  if (!making.has(gl)) making.set(gl, new Set());
+  making.get(gl).add(me);
+  unused.add(me);
   return (values) => {
-    if (!info) read();
+    if (!info) ask();
+    unused.delete(me);
     gl.useProgram(p);
     let unit = 0;
     for (const k in values) {
@@ -189,12 +329,18 @@ export function target(gl, w, h) {
   return { tex, fbo, w, h, free: () => (gl.deleteTexture(tex), gl.deleteFramebuffer(fbo)) };
 }
 
+// what moved while the shutter was open is smeared along its way. u_move holds that way in page pixels
+const SMEAR = `vec2 way=texture(u_move,uv).xy; if(dot(way,way)>1.){ way/=u_size; way.y=-way.y; float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5; c=vec3(0.); for(int i=0;i<9;i++) c+=texture(u_a,clamp(uv+way*((float(i)+j)/8.-.5),vec2(.0005),vec2(.9995))).rgb; c/=9.; } else `;
+
 let kit = null;
 
 /** Takes the glass off the page, if there ever was one. */
 export const away = () => kit?.canvas.remove();
 export function stage() {
   if (kit && !kit.gl.isContextLost()) return kit;
+  return shared(open);
+}
+function open() {
   const canvas = document.createElement("canvas");
   canvas.dataset.themequake = "";
   canvas.setAttribute("aria-hidden", "true");
@@ -211,27 +357,35 @@ export function stage() {
     vec2 uv=vec2(v_uv.x,1.-v_uv.y); vec3 c=vec3(0.);
     for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture(u_a,uv+vec2(x,y)*u_d).rgb*(x==0?2.:1.)*(y==0?2.:1.);
     o=vec4(c/16.*u_k,1.); }`));
-  const last = program(gl, FULL, FS(`uniform sampler2D u_a,u_b; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split; uniform vec3 u_flash; void main(){
+  const finish = (blur) => program(gl, FULL, FS(`uniform sampler2D u_a,u_b${blur ? ",u_move; uniform vec2 u_size" : ""}; uniform vec2 u_shake,u_from; uniform float u_bloom,u_split,u_crisp; uniform vec3 u_flash; void main(){
     vec2 uv=clamp(v_uv+u_shake,vec2(.0005),vec2(.9995)); uv.y=1.-uv.y; vec3 c;
-    if(u_split>.00001){ vec2 g=min(uv,1.-uv),d=(v_uv-u_from)*vec2(1.,-1.)*u_split*smoothstep(0.,.05,min(g.x,g.y)); c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
+    ${blur ? SMEAR : ""}if(u_split>.00001){ vec2 g=min(uv,1.-uv),d=(v_uv-u_from)*vec2(1.,-1.)*u_split*smoothstep(0.,.05,min(g.x,g.y)); c=vec3(texture(u_a,uv+d).r,texture(u_a,uv).g,texture(u_a,uv-d).b); } else c=texture(u_a,uv).rgb;
+    // worked out smaller than the screen: a little sharper, and never past what is next to it
+    if(u_crisp>0.){ vec2 g=1./vec2(textureSize(u_a,0)); vec3 e=texture(u_a,uv+vec2(g.x,0.)).rgb,f=texture(u_a,uv-vec2(g.x,0.)).rgb,h=texture(u_a,uv+vec2(0.,g.y)).rgb,i=texture(u_a,uv-vec2(0.,g.y)).rgb; c=clamp(c+(c*4.-e-f-h-i)*u_crisp,min(c,min(min(e,f),min(h,i))),max(c,max(max(e,f),max(h,i)))); }
     c+=texture(u_b,uv).rgb*u_bloom+u_flash;
     // too bright goes the way film does: orange to yellow to white, never orange to pink
     float m=max(c.r,max(c.g,c.b)); if(m>1.){ vec3 k=min(mix(c/m,c,.6),1.); c=mix(k,vec3(1.),1.-1./(1.+max(m-1.6,0.)*.3)); }
     o=vec4(c,1.); }`));
-  kit = { canvas, gl, full, down, up, last, sets: new Map(), made: new Map() };
+  const last = finish(false);
+  const moved = finish(true);
+  const page = quad(gl, `uniform float u_which,u_rest; void main(){ vec2 p=v_uv*u_size; o=vec4((u_which>.5?next(p):was(p))*u_rest,u_rest); }`);
+  kit = { canvas, gl, full, down, up, last, moved, page, sets: new Map(), made: new Map(), hot: new Set() };
   return kit;
 }
 
 /** Sizes the canvas and its buffers. `solid` also gives the scene depth and smooth edges. */
-export function fit(k, w, h, dpr, solid, loose) {
+export function fit(k, w, h, dpr, solid, loose, scale = 1) {
   const { gl, canvas } = k;
-  const W = Math.round(w * dpr);
-  const H = Math.round(h * dpr);
+  // what reaches the screen is always full size. only the work behind it may be smaller
+  const OW = Math.round(w * dpr);
+  const OH = Math.round(h * dpr);
+  const W = Math.round(w * dpr * scale);
+  const H = Math.round(h * dpr * scale);
   // a small picture may use a corner of a bigger canvas, so many of them can share it without resizing it each time
-  if (loose ? canvas.width < W || canvas.height < H : canvas.width !== W || canvas.height !== H) {
+  if (loose ? canvas.width < OW || canvas.height < OH : canvas.width !== OW || canvas.height !== OH) {
     const was = [canvas.width, canvas.height];
-    canvas.width = loose ? Math.max(W, was[0]) : W;
-    canvas.height = loose ? Math.max(H, was[1]) : H;
+    canvas.width = loose ? Math.max(OW, was[0]) : OW;
+    canvas.height = loose ? Math.max(OH, was[1]) : OH;
   }
   const key = `${W}x${H}`;
   let set = k.sets.get(key);
@@ -240,15 +394,17 @@ export function fit(k, w, h, dpr, solid, loose) {
     if (k.sets.size > 5) {
       const [old, s] = k.sets.entries().next().value;
       s.chain.forEach((t) => t.free());
+      for (const t of Object.values(s.side)) t.free();
       if (s.ms) gl.deleteFramebuffer(s.ms.fbo), s.ms.rb.forEach((r) => gl.deleteRenderbuffer(r));
       k.sets.delete(old);
     }
-    set = { chain: [target(gl, W, H)], ms: null };
+    set = { chain: [target(gl, W, H)], ms: null, side: {} };
     for (let i = 0, a = W, b = H; i < 6; i++) set.chain.push(target(gl, (a = Math.max(2, a >> 1)), (b = Math.max(2, b >> 1))));
   } else k.sets.delete(key);
   k.sets.set(key, set);
   if (solid && !set.ms) {
-    const n = Math.min(W * H > 3.2e6 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES));
+    // the same for every size on this screen: another number would mean getting every shader ready again
+    const n = Math.min(innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2 > 3.2e6 ? 2 : 4, samples(gl));
     const fbo = gl.createFramebuffer();
     const rb = [gl.createRenderbuffer(), gl.createRenderbuffer()];
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -257,9 +413,10 @@ export function fit(k, w, h, dpr, solid, loose) {
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, W, H);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, rb[i]);
     });
+    manifold(fbo);
     set.ms = { fbo, rb };
   }
-  Object.assign(k, { W, H, w, h, dpr, chain: set.chain, ms: solid ? set.ms : null });
+  Object.assign(k, { W, H, OW, OH, w, h, dpr, chain: set.chain, side: set.side, ms: solid ? set.ms : null });
 }
 
 const screen = (k) => {
@@ -267,10 +424,10 @@ const screen = (k) => {
   k.gl.viewport(0, 0, k.W, k.H);
 };
 
-/** Draws into a smaller picture first, 1/2, 1/4, 1/8 of the size, and gives back its texture: a height map or a shadow. */
-export function aside(k, level, draw) {
+/** Draws into a smaller picture first, 1/2, 1/4, 1/8 of the size, and gives back its texture: a height map or a shadow. With a name the picture is kept until the frame is finished. */
+export function aside(k, level, draw, name) {
   const { gl } = k;
-  const t = k.chain[level];
+  const t = name ? (k.side[name] ||= target(gl, k.chain[level].w, k.chain[level].h)) : k.chain[level];
   gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
   gl.viewport(0, 0, t.w, t.h);
   gl.disable(gl.DEPTH_TEST);
@@ -304,12 +461,14 @@ export function blend(gl, how) {
 }
 
 /** Bloom, shake, colour split and flash, then onto the screen. */
-export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5], flash = [0, 0, 0] } = {}) {
+export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5], flash = [0, 0, 0], move = null } = {}) {
   const { gl, chain, full } = k;
   if (k.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, k.ms.fbo);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, chain[0].fbo);
     gl.blitFramebuffer(0, 0, k.W, k.H, 0, 0, k.W, k.H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    // the big picture has been used: without this a tiled gpu writes all of it out to memory for nothing
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
   }
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
@@ -334,7 +493,7 @@ export function end(k, { bloom = 0, shake = [0, 0], split = 0, from = [0.5, 0.5]
     gl.disable(gl.BLEND);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, k.W, k.H);
-  k.last({ u_a: chain[0].tex, u_b: chain[1].tex, u_bloom: bloom, u_shake: shake, u_split: split, u_from: from, u_flash: flash });
+  gl.viewport(0, 0, k.OW, k.OH);
+  (move ? k.moved : k.last)({ u_move: move, u_size: [k.w, k.h], u_a: chain[0].tex, u_b: chain[1].tex, u_crisp: !move && !split && k.W < k.OW * 0.95 ? 0.16 : 0, u_bloom: bloom, u_shake: shake, u_split: split, u_from: from, u_flash: flash });
   full.draw();
 }

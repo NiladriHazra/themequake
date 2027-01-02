@@ -1,12 +1,12 @@
 import type { Effect } from "../index.js";
 
-/** A puppy you never see tears round your page. Every paw print is a hole into night. */
+/** A puppy you never see tears round your page, and the other theme wells up from every paw print until they meet. */
 declare const effect: Effect<{
   /** Paws. 0.5 to 1.8, 1 as made. */
   size?: number;
   /** Wildness. 0 to 2, 1 as made. */
   wild?: number;
-  /** Spread. 0.7 to 2, 1 as made. */
+  /** Closer. 0 to 1.5, 1 as made. */
   spread?: number;
   /** Weight. 0 to 2, 1 as made. */
   press?: number;

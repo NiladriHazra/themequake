@@ -11,7 +11,7 @@
     children?: Snippet;
   };
   let { kind = "soft", size = "m", icon, on, children, href, class: extra = "", ...rest }: Props = $props();
-  const look = $derived(["b", kind, size, (!children || rest["aria-label"]?.startsWith("Copy the code")) && "only", on && "on", extra].filter(Boolean).join(" "));
+  const look = $derived(["b", kind, size, !children && "only", on && "on", extra].filter(Boolean).join(" "));
 </script>
 
 {#if href}
@@ -38,12 +38,10 @@
   .s {
     --h: 32px;
     padding: 0 11px;
-    
   }
   .l {
     --h: 46px;
     padding: 0 22px;
-    
   }
   .only {
     width: var(--h);
@@ -54,8 +52,8 @@
     transition-duration: 0.14s, 0.14s, 0.14s, 0.08s;
   }
   .main {
-    background: var(--lamp);
-    color: var(--on);
+    background: var(--act);
+    color: var(--act-on);
   }
   .soft {
     background: var(--soft);
@@ -64,8 +62,8 @@
     color: var(--muted);
   }
   .on {
-    background: var(--lamp);
-    color: var(--on);
+    background: var(--act);
+    color: var(--act-on);
   }
   .b:disabled {
     opacity: 0.35;
@@ -73,7 +71,7 @@
   }
   @media (hover: hover) {
     .main:hover {
-      background: color-mix(in oklab, var(--lamp) 88%, #8fb800);
+      background: color-mix(in oklab, var(--act) 88%, #8fb800);
     }
     .soft:hover {
       background: var(--press);
@@ -83,8 +81,8 @@
       color: var(--ink);
     }
     .on:hover {
-      background: color-mix(in oklab, var(--lamp) 86%, #fff);
-      color: var(--on);
+      background: color-mix(in oklab, var(--act) 88%, #8fb800);
+      color: var(--act-on);
     }
   }
   @media (pointer: coarse) {
