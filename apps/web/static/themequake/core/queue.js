@@ -3,7 +3,8 @@
 const waiting = [];
 // people scroll in strokes, with the better part of a second between two of them. that is still scrolling
 const REST = 900;
-let busy = false, timer = 0, moved = -1e9, held = () => false;
+let busy = false, timer = 0, moved = -1e9;
+const holds = new Set();
 // a page that stood still cannot tell that it is being scrolled: the news comes with the next pictures. so time alone is not rest,
 // some pictures have to have come on time as well. `calm` counts those, `seen` counts all of them, for machines that are never on time
 let calm = 0, seen = 0, need = 5, last = 0, frame = 0;
@@ -15,8 +16,10 @@ if (typeof window !== "undefined") {
   for (const k of ["scroll", "wheel", "touchmove"]) addEventListener(k, move, { passive: true, capture: true });
 }
 
-/** While this says yes, only what somebody is waiting for goes on. */
-export const hold = (f) => (held = f);
+/** While this says yes, only what somebody is waiting for goes on. Gives back a function that takes it away again. */
+export const hold = (f) => (holds.add(f), () => (holds.delete(f), pump()));
+/** True while something on the page is moving that nothing may disturb. */
+export const held = () => [...holds].some((f) => f());
 /**
  * Runs a job when it is its turn. rank: 0 somebody is waiting for it, 1 the first thing on the page, 2 what may be pressed next,
  * 3 what can be seen, 4 what comes later. Only 0 goes on while the page scrolls or an effect plays.
@@ -44,5 +47,10 @@ function pump() {
   busy = true;
   // what comes next waits for two more, in case somebody began to scroll during this one
   (calm = seen = last = 0), (need = 2);
-  Promise.resolve().then(first.job).then(first.ok, first.no).finally(() => setTimeout(() => ((busy = false), pump()), 0));
+  const began = performance.now();
+  Promise.resolve().then(first.job).then(first.ok, first.no).finally(() => {
+    // one that took no longer than a picture held nothing up
+    if (performance.now() - began < 20 && need === 2) need = 0;
+    setTimeout(() => ((busy = false), pump()), 0);
+  });
 }

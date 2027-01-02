@@ -1,7 +1,7 @@
 // how an effect runs. every effect is a pure picture of one moment (t from 0 to 1), so it can play, stop, turn round or be scrubbed
 import { pace } from "./clay.js";
 import { breathe, capture, unchanged, warmCapture, watcher } from "./capture.js";
-import { hold as pause, rush } from "./queue.js";
+import { held, hold as pause, rush } from "./queue.js";
 import { away, begin, blend, compiled, end, fit, gently, mesh, picture, sat, ss, stage, through, unused } from "./gl.js";
 import { ground, isDark, origin, pressed, root, site, still } from "./page.js";
 import { small, surfaces, words } from "./words.js";
@@ -150,8 +150,9 @@ const idle = () => !now && hands && !document.hidden;
 const later = (ms = 220) => {
   clearTimeout(timer);
   wanted = true;
-  timer = setTimeout(() => idle() && (window.requestIdleCallback || ((f) => f()))(() => {
+  timer = setTimeout(() => held() ? now || later(300) : idle() && (window.requestIdleCallback || ((f) => f()))(() => {
     if (!idle() || !next) return;
+    if (held()) return later(300);
     wanted = false;
     ahead(origin(null));
   }, { timeout: 900 }), ms);
@@ -160,12 +161,12 @@ const ahead = (from) => shoot(!fresh(), false).then((p) => prepare(next.fx, next
 
 // effects somebody may press soon, got ready one at a time in quiet moments: files, shaders, and a few moments drawn on a page the size of a stamp
 let line = [], walking = false, rolled = 0;
-const quiet = () => !now && !busy && !document.hidden && performance.now() - rolled > 900;
+const quiet = () => !now && !busy && !held() && !document.hidden && performance.now() - rolled > 900;
 /** Gets these effects ready in quiet moments, first to last. A new list takes the place of the old one. */
 export function early(list) {
   listen();
   // the one on the button always comes first
-  line = [next, ...list].filter((e) => e && !stage().hot.has(e.fx.id));
+  line = [next, ...list].filter((e, i, all) => e && !stage().hot.has(e.fx.id) && all.findIndex((o) => o?.fx === e.fx) === i);
   if (!walking) (walking = true), walk().finally(() => ((walking = false), rest()));
 }
 // draws a few moments of an effect on a page the size of a stamp. that is when a graphics card gets its shaders ready for real
@@ -217,11 +218,14 @@ function rest() {
 async function walk() {
   while (line.length) {
     while (!quiet()) await new Promise((r) => setTimeout(r, 200));
-    const e = line.shift();
+    const was = line, e = line.shift();
     if (!e || stage().hot.has(e.fx.id)) continue;
     try {
-      await heat(e, () => !quiet());
-      if (!stage().hot.has(e.fx.id) && !line.some((o) => o.fx === e.fx)) line.push(e);
+      // what the hand has just come to goes first, even half way through another one
+      const other = () => next && next.fx !== e.fx && line[0]?.fx === next.fx && !stage().hot.has(next.fx.id);
+      await heat(e, () => !quiet() || other());
+      // the shaders it has got so far stay ready, so it goes on from there
+      if (!stage().hot.has(e.fx.id) && !line.some((o) => o.fx === e.fx)) line.splice(other() ? 1 : line === was ? 0 : line.length, 0, e);
     } catch (err) {
       // it says what is wrong when it is played
       stage().hot.add(e.fx.id);

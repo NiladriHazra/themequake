@@ -40,6 +40,11 @@
     setTimeout(() => going && (film.play().catch(() => {}), beat(film, look)), 90);
   }
   const self = {
+    /** How far it is from the middle of the window, where people look and press. */
+    off() {
+      const b = film.getBoundingClientRect();
+      return Math.hypot(b.x + b.width / 2 - innerWidth / 2, b.y + b.height / 2 - innerHeight / 2);
+    },
     play() {
       if (going) return;
       going = true;
