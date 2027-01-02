@@ -93,14 +93,16 @@ export function make(box, look, say, pick, fail, tell) {
     s.fresh = true;
   }
 
-  // the drop bends the page under it as well, where the browser can do that to a page (Chromium). elsewhere the drop is only clear
+  // the drop bends the page under it as well, where the browser can do that to a page (Chromium). elsewhere the glass is frosted, see [data-frost] in style.js
   const lens = box.querySelector(".lens");
   let ground = "";
   function grind() {
-    if (!lens || !("userAgentData" in navigator)) return;
+    if (!lens) return;
     const u = box.clientHeight / 2, w = Math.round(((shape.w - 0.11) / 3) * 2 * u), h = Math.round(0.89 * 2 * u), key = w + "x" + h;
     if (key === ground || !w) return;
     ground = key;
+    // Safari and Firefox take the filter below for valid and then draw nothing with it, so they cannot be asked
+    if (!("userAgentData" in navigator)) return (box.dataset.frost = ""), (lens.style.cssText = `width:${w}px;height:${h}px`);
     const c = document.createElement("canvas"), g = c.getContext("2d"), r = h / 2, most = u * 1.1;
     (c.width = w), (c.height = h);
     const m = g.createImageData(w, h);

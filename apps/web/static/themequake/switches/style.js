@@ -34,6 +34,10 @@ theme-switch:not([data-dark]) [data-small] .names i+i,theme-switch[data-dark] [d
 theme-switch .tq-made.mercury:focus-visible{border-radius:99px}
 theme-switch .tq-made.glass{display:grid;grid-template-columns:repeat(3,1fr);font-weight:500}
 theme-switch .tq-made .lens{position:absolute;left:0;top:0;border-radius:99px;pointer-events:none}
+/* where the page cannot be bent: what lies under the words is softened, and the drop has a lighter edge */
+theme-switch .tq-made.glass[data-frost]::before{content:"";position:absolute;inset:0;border-radius:99px;pointer-events:none}
+theme-switch .tq-made.glass[data-frost]::before,theme-switch .tq-made[data-frost] .lens{-webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3)}
+theme-switch .tq-made[data-frost] .lens{box-shadow:inset 0 0 0 1px #ffffff80,inset 0 1px 3px #ffffffb3,0 1px 5px #0000002e}
 theme-switch .tq-made label{cursor:pointer;display:grid}
 theme-switch .tq-made.glass input:focus-visible+span{outline-color:var(--ring,#4c8dff)}
 theme-switch .tq-made.glass span{color:transparent;border-radius:99px;margin:calc(var(--s)*.055);overflow:hidden}
